@@ -51,7 +51,7 @@ await load()
             color="primary"
             icon="lucide:calendar"
             :ui="{
-              button: 'text-white rounded-[14px] text-base px-8 py-4 h-auto',
+              button: 'text-white rounded-[10px] text-sm px-5 py-2 h-auto',
               icon: 'order-last',
             }"
             @click="goCalendar"
@@ -61,7 +61,7 @@ await load()
           <SupaButton
             color="primary"
             outline
-            :ui="{ button: 'rounded-[14px] text-base px-8 py-4 h-auto' }"
+            :ui="{ button: 'rounded-[10px] text-sm px-5 py-2 h-auto' }"
             @click="openCreateNote"
           >
             Add Note
