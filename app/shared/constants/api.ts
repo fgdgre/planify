@@ -4,6 +4,8 @@ export const API = {
     GOOGLE_ACCOUNTS: 'google_accounts',
     NOTES: 'notes',
     NOTIFICATIONS: 'notifications',
+    NOTIFICATION_PREFERENCES: 'notification_preferences',
+    ACTIVITY_LOG: 'activity_log',
     SETTINGS: 'settings',
   },
   FUNCTIONS: {

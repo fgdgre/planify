@@ -69,7 +69,7 @@ export const useDashboard = () => {
   const weekEvents = computed(() => {
     const { start, end } = weekRange.value
     return allEvents.value.filter((e) => {
-      if (!e?.start_at || !isEventVisible(e, hiddenSources.value)) return false
+      if (!e?.start_at || e.status === 'cancelled' || !isEventVisible(e, hiddenSources.value)) return false
       const t = new Date(stripZone(e.start_at)).getTime()
       return t >= start && t < end
     })

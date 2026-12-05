@@ -50,9 +50,9 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
         tables.notes!.rows.forEach((note) => {
           if (ids.includes(note.calendar_event_id)) note.calendar_event_id = null
         })
-        tables.notifications!.rows = tables.notifications!.rows.filter(
-          (notification) => !ids.includes(notification.calendar_event_id),
-        )
+        tables.notifications!.rows.forEach((notification) => {
+          if (ids.includes(notification.calendar_event_id)) notification.calendar_event_id = null
+        })
       },
     },
     notes: {
@@ -84,6 +84,34 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           read_at: null,
           created_at: now(),
         }) satisfies Omit<Tables['notifications']['Row'], 'type' | 'source' | 'title'>,
+    },
+    notification_preferences: {
+      primaryKey: 'user_id',
+      rows: seed.notification_preferences ?? [],
+      defaults: () =>
+        ({
+          user_id: DEMO_USER_ID,
+          event_created: true,
+          event_invited: true,
+          event_cancelled: true,
+          event_deleted: true,
+          account_connected: true,
+          account_disconnected: true,
+          preferences_updated: true,
+          updated_at: now(),
+        }) satisfies Tables['notification_preferences']['Row'],
+    },
+    activity_log: {
+      primaryKey: 'id',
+      rows: seed.activity_log ?? [],
+      defaults: () =>
+        ({
+          id: newId(),
+          user_id: DEMO_USER_ID,
+          details: null,
+          entity_id: null,
+          created_at: now(),
+        }) satisfies Omit<Tables['activity_log']['Row'], 'action' | 'title'>,
     },
     settings: {
       primaryKey: 'user_id',
@@ -201,6 +229,14 @@ export function createFakeClient(seed: DemoSeed = createSeed(new Date())): DbCli
     },
     auth: createFakeAuth(),
     functions: createFakeFunctions(),
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name !== 'dismiss_cancelled_event') return { data: null, error: { message: `Fake database: unknown function "${name}"` } }
+      const events = tables.calendar_events!
+      const removed = events.rows.filter((event) => event.id === args.target_event_id && event.status === 'cancelled')
+      events.rows = events.rows.filter((event) => !removed.includes(event))
+      events.onDelete?.(removed)
+      return { data: removed.length > 0, error: null }
+    },
     channel: createFakeChannel,
     removeChannel: async () => 'ok' as const,
   }

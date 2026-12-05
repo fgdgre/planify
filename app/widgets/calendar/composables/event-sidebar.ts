@@ -1,6 +1,7 @@
 import { useDb } from '@shared/api/supabase'
 import { useStorage } from '@vueuse/core'
 import { getSafeStorage } from '@shared/lib/safe-storage'
+import { useToast } from '@shared/lib/toast'
 import { useUserStore } from '@entities/user'
 import { useUnreadNotifications } from '@entities/notification'
 import { useNotes } from '@features/notes'
@@ -427,6 +428,24 @@ export const useEventSidebar = () => {
     await closeNotePanel()
   }
 
+  const dismissing = ref(false)
+
+  const dismissCancelled = async () => {
+    if (!selectedEvent.value?.cancelled) return
+
+    dismissing.value = true
+    const { data, error } = await supabase.rpc('dismiss_cancelled_event', { target_event_id: selectedEvent.value.id })
+    dismissing.value = false
+
+    if (error || data !== true) {
+      useToast().showErrorToast({ title: 'Error', description: error?.message ?? 'The event could not be removed' })
+      return
+    }
+
+    await fetchEvents()
+    await closeSidebar()
+  }
+
   const handleDelete = async () => {
     if (!selectedEvent.value) return
 
@@ -764,6 +783,8 @@ export const useEventSidebar = () => {
     closeSidebar,
     deleteLinkedNote,
     deleting,
+    dismissing,
+    dismissCancelled,
     discardNoteDraft,
     errorMessages,
     eventNotes,

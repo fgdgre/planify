@@ -27,6 +27,7 @@ export const useNotificationList = () => {
 
     if (reset) notificationListStore.resetList()
 
+    notificationListStore.setError(null)
     notificationListStore.setLoading(true)
 
     const page = notificationListStore.page
@@ -50,14 +51,14 @@ export const useNotificationList = () => {
     notificationListStore.setLoading(false)
 
     if (error) {
-      useToast().showErrorToast({ title: 'Error', description: error.message })
+      notificationListStore.setError(error.message)
       return
     }
 
     const parsed = notificationsResponseSchema.safeParse(data ?? [])
 
     if (!parsed.success) {
-      useToast().showErrorToast({ title: 'Error', description: 'Invalid notifications response' })
+      notificationListStore.setError('Invalid notifications response')
       return
     }
 

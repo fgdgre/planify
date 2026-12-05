@@ -9,7 +9,7 @@ type Look = { color: NonNullable<Toast['color']>; icon: string; label?: string; 
 const LOOKS: Record<string, Look> = {
   event_created: { color: 'success', icon: 'lucide:calendar-plus', label: 'New event', opensEvent: true },
   event_invited: { color: 'success', icon: 'lucide:mail-plus', label: 'Invitation', opensEvent: true },
-  event_cancelled: { color: 'error', icon: 'lucide:calendar-x', label: 'Cancelled' },
+  event_cancelled: { color: 'error', icon: 'lucide:calendar-x', label: 'Cancelled', opensEvent: true },
   event_deleted: { color: 'error', icon: 'lucide:trash-2', label: 'Deleted' },
   account_connected: { color: 'info', icon: 'lucide:link' },
   account_disconnected: { color: 'info', icon: 'lucide:unlink' },
