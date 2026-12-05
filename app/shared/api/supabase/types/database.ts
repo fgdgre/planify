@@ -471,6 +471,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      dismiss_cancelled_event: {
+        Args: { target_event_id: string }
+        Returns: boolean
+      }
       log_activity: {
         Args: {
           activity: string
