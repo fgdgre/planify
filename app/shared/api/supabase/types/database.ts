@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          created_at: string
+          details: string | null
+          entity_id: string | null
+          id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          details?: string | null
+          entity_id?: string | null
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: string | null
+          entity_id?: string | null
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_events: {
         Row: {
           all_day: boolean
@@ -266,6 +305,51 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          account_connected: boolean
+          account_disconnected: boolean
+          event_cancelled: boolean
+          event_created: boolean
+          event_deleted: boolean
+          event_invited: boolean
+          preferences_updated: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_connected?: boolean
+          account_disconnected?: boolean
+          event_cancelled?: boolean
+          event_created?: boolean
+          event_deleted?: boolean
+          event_invited?: boolean
+          preferences_updated?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_connected?: boolean
+          account_disconnected?: boolean
+          event_cancelled?: boolean
+          event_created?: boolean
+          event_deleted?: boolean
+          event_invited?: boolean
+          preferences_updated?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           author_email: string | null
@@ -387,6 +471,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      log_activity: {
+        Args: {
+          activity: string
+          activity_details: string
+          activity_entity_id: string
+          activity_title: string
+          target_user_id: string
+        }
+        Returns: undefined
+      }
       profile_author: {
         Args: { target_user_id: string }
         Returns: Record<string, unknown>
@@ -401,6 +495,7 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      verify_cron_secret: { Args: { candidate: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

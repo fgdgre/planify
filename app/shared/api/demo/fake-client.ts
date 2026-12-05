@@ -85,6 +85,34 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           created_at: now(),
         }) satisfies Omit<Tables['notifications']['Row'], 'type' | 'source' | 'title'>,
     },
+    notification_preferences: {
+      primaryKey: 'user_id',
+      rows: seed.notification_preferences ?? [],
+      defaults: () =>
+        ({
+          user_id: DEMO_USER_ID,
+          event_created: true,
+          event_invited: true,
+          event_cancelled: true,
+          event_deleted: true,
+          account_connected: true,
+          account_disconnected: true,
+          preferences_updated: true,
+          updated_at: now(),
+        }) satisfies Tables['notification_preferences']['Row'],
+    },
+    activity_log: {
+      primaryKey: 'id',
+      rows: seed.activity_log ?? [],
+      defaults: () =>
+        ({
+          id: newId(),
+          user_id: DEMO_USER_ID,
+          details: null,
+          entity_id: null,
+          created_at: now(),
+        }) satisfies Omit<Tables['activity_log']['Row'], 'action' | 'title'>,
+    },
     settings: {
       primaryKey: 'user_id',
       rows: seed.settings,

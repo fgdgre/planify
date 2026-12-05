@@ -4,7 +4,7 @@ import type { Database } from '../supabase/types/database'
 type Tables = Database['public']['Tables']
 
 export type DemoSeed = {
-  [Table in 'calendar_events' | 'google_accounts' | 'notes' | 'notifications' | 'settings']: Array<Tables[Table]['Row']>
+  [Table in 'calendar_events' | 'google_accounts' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
 }
 
 export const DEMO_USER_ID = '00000000-0000-4000-8000-00000000d3a0'
@@ -264,5 +264,30 @@ export function createSeed(now: Date): DemoSeed {
     eventNotification(7, 'event_created', 'dentist', ['Smile Clinic', 'bookings@smileclinic.com'], 60 * 50, true),
   ]
 
-  return { google_accounts, calendar_events, notes, notifications, settings }
+  const activity = (
+    index: number,
+    action: DemoSeed['activity_log'][number]['action'],
+    title: string,
+    details: string | null,
+    minutesAgo: number,
+  ): DemoSeed['activity_log'][number] => ({
+    id: seedId('a', 200 + index),
+    user_id: DEMO_USER_ID,
+    action,
+    title,
+    details,
+    entity_id: null,
+    created_at: notificationAt(minutesAgo),
+  })
+
+  const activity_log: DemoSeed['activity_log'] = [
+    activity(1, 'note_created', 'Studio demo checklist', null, 40),
+    activity(2, 'event_updated', 'Prepare demo for Studio', null, 90),
+    activity(3, 'event_created', 'Weekly retro', null, 60 * 5),
+    activity(4, 'account_connected', 'Google account connected', 'alex@studio.io', 60 * 30),
+    activity(5, 'preferences_updated', 'Preferences updated', null, 60 * 31),
+    activity(6, 'note_deleted', 'Old draft', null, 60 * 48),
+  ]
+
+  return { google_accounts, calendar_events, notes, notifications, notification_preferences: [], activity_log, settings }
 }

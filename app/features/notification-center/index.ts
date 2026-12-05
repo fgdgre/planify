@@ -1,3 +1,5 @@
 export { useNotificationList } from './composables/useNotificationList'
 export { useNotificationListStore } from './stores/notification-list'
+export { useActivityLog } from './composables/useActivityLog'
+export { useActivityLogStore } from './stores/activity-log'
 export { toNotificationToast, opensEvent } from './helpers/to-toast'
