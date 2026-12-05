@@ -37,6 +37,7 @@ export type Database = {
           updated_at_google: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean
           calendar_id?: string | null
@@ -114,6 +115,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           created_at?: string
@@ -169,6 +171,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_id: string
           created_at?: string
@@ -225,10 +228,11 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_event_id?: string | null
           content?: string
-          content_text?: string | null
+          content_text?: never
           created_at?: string
           id?: string
           title: string
@@ -238,7 +242,7 @@ export type Database = {
         Update: {
           calendar_event_id?: string | null
           content?: string
-          content_text?: string | null
+          content_text?: never
           created_at?: string
           id?: string
           title?: string
@@ -277,6 +281,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_email?: string | null
           author_name?: string | null
@@ -330,6 +335,7 @@ export type Database = {
           id: string
           last_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -349,19 +355,20 @@ export type Database = {
       settings: {
         Row: {
           created_at: string
-          preferences: Json
+          preferences: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          preferences: Json
+          preferences: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
-          preferences?: Json
+          preferences?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -380,6 +387,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      profile_author: {
+        Args: { target_user_id: string }
+        Returns: Record<string, unknown>
+      }
       should_notify: {
         Args: {
           notification_source: string
@@ -388,7 +399,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
