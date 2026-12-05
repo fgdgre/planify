@@ -16,6 +16,23 @@ const { calendarApp, goToDate, openEventView, refreshEvents, isRefreshing } = us
 const gridRef = useTemplateRef('gridRef')
 useTourTarget('calendarGrid', gridRef)
 
+const route = useRoute()
+const router = useRouter()
+
+const openCreateEvent = async () => {
+  await router.replace({
+    query: {
+      ...route.query,
+      eventId: undefined,
+      eventNoteId: undefined,
+      eventStart: undefined,
+      eventEnd: undefined,
+      eventAllDay: undefined,
+      action: 'create',
+    },
+  })
+}
+
 const handleSearchSelect = (event: CalendarEventDisplay) => {
   goToDate(event.start_at)
   openEventView(event)
@@ -24,6 +41,12 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
 
 <template>
   <Teleport to="#page-header-actions" defer>
+    <SupaButton color="primary" data-testid="calendar-new-event" @click="openCreateEvent">
+      New Event
+    </SupaButton>
+  </Teleport>
+
+  <div class="flex items-center gap-2 px-4 pt-4">
     <CalendarSearch @select="handleSearchSelect" />
     <SupaButton
       icon="heroicons:arrow-path"
@@ -33,7 +56,7 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
       :ui="{ icon: isRefreshing ? 'animate-spin' : '' }"
       @click="refreshEvents"
     />
-  </Teleport>
+  </div>
 
   <div ref="gridRef" class="flex-1 min-h-0 overflow-hidden">
     <ScheduleXCalendar :calendar-app="calendarApp" />

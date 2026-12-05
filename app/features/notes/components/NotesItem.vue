@@ -30,7 +30,7 @@ const handleItemAction = (action: unknown) => {
 
 <template>
   <div
-    class="flex flex-col gap-4 rounded-[14px] p-6 border border-border w-full min-w-0 cursor-pointer transition-colors hover:border-primary/40"
+    class="flex flex-col gap-2.5 rounded-[12px] p-4 border border-border w-full min-w-0 cursor-pointer transition-colors hover:border-primary/40"
     role="button"
     tabindex="0"
     @click="emit('view')"
@@ -38,7 +38,7 @@ const handleItemAction = (action: unknown) => {
     @keydown.space.prevent="emit('view')"
   >
     <div class="flex justify-between">
-      <div class="bg-primary/10 rounded-[10px] p-2">
+      <div class="bg-primary/10 rounded-[8px] p-1.5">
         <SupaIcon>
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M10.6667 2H3.33333C2.97971 2 2.64057 2.14048 2.39052 2.39052C2.14048 2.64057 2 2.97971 2 3.33333V12.6667C2 13.0203 2.14048 13.3594 2.39052 13.6095C2.64057 13.8595 2.97971 14 3.33333 14H12.6667C13.0203 14 13.3594 13.8595 13.6095 13.6095C13.8595 13.3594 14 13.0203 14 12.6667V5.33333L10.6667 2Z" stroke="#9688CF" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round"/>
@@ -51,7 +51,7 @@ const handleItemAction = (action: unknown) => {
           <SupaDropdown
             @update:model-value="handleItemAction"
             :items="cardItemActions"
-            :ui="{ trigger: 'w-10 h-10 min-w-10 p-0 justify-center border-none shadow-none!' }"
+            :ui="{ trigger: 'w-8 h-8 min-w-8 p-0 justify-center border-none shadow-none!' }"
           >
             <template #menuTrigger>
               <SupaIcon size="sm" name="pepicons-pencil:dots-y" />
@@ -61,8 +61,8 @@ const handleItemAction = (action: unknown) => {
     </div>
 
 
-      <div class="flex flex-col gap-2">
-        <p class="text-foreground font-medium text-[18px]">{{ item.title }}</p>
+      <div class="flex flex-col gap-1.5">
+        <p class="text-foreground font-medium text-base">{{ item.title }}</p>
 
         <SupaRichText :content="item.content" :line-clamp="2" size="sm" class="text-placeholder" />
 
@@ -94,7 +94,7 @@ const handleItemAction = (action: unknown) => {
             </p>
           </div>
         </div>
-        <p class="text-placeholder">{{ formattedNoteDate }}</p>
+        <p class="text-xs text-placeholder">{{ formattedNoteDate }}</p>
       </div>
   </div>
 </template>
