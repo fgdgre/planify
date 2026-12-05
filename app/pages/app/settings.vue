@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { EventColorSettings } from '@features/settings'
 import { useSettingsPage } from '@widgets/settings'
+import { NotificationSettings } from '@features/notification-center'
 
 definePageMeta({
   title: 'Settings',
@@ -102,6 +103,18 @@ const {
           @update:dirty="(value) => (isColorsDirty = value)"
           @update:saving="(value) => (isColorsSaving = value)"
         />
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <p class="text-xs text-muted-foreground uppercase tracking-wider">Notifications</p>
+          <h2 class="text-xl font-semibold mt-1">What notifies you</h2>
+          <p class="text-sm text-muted-foreground mt-1">
+            Turn off the types you don't want to see. Your own actions always stay in the Log.
+          </p>
+        </div>
+
+        <NotificationSettings />
       </div>
     </div>
   </div>

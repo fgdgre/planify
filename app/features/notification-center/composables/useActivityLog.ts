@@ -34,7 +34,7 @@ export const useActivityLog = () => {
 
     const term = sanitizeSearchTerm(activityLogStore.search)
     if (term) {
-      query = query.or(`title.ilike.%${term}%,details.ilike.%${term}%`)
+      query = query.or(`title.ilike.%${term}%,details.ilike.%${term}%,action.ilike.%${term.replace(/ /g, "_")}%`)
     }
 
     const { data, error, count } = await query
