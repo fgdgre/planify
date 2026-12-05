@@ -29,6 +29,7 @@ export type Database = {
           is_internal: boolean
           location: string | null
           organizer_email: string | null
+          organizer_name: string | null
           start_at: string
           status: string
           synced_at: string
@@ -36,6 +37,7 @@ export type Database = {
           updated_at_google: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean
           calendar_id?: string | null
@@ -50,6 +52,7 @@ export type Database = {
           is_internal?: boolean
           location?: string | null
           organizer_email?: string | null
+          organizer_name?: string | null
           start_at: string
           status?: string
           synced_at?: string
@@ -71,6 +74,7 @@ export type Database = {
           is_internal?: boolean
           location?: string | null
           organizer_email?: string | null
+          organizer_name?: string | null
           start_at?: string
           status?: string
           synced_at?: string
@@ -111,6 +115,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           created_at?: string
@@ -159,12 +164,14 @@ export type Database = {
           google_account_id: string
           id: string
           is_primary: boolean
+          last_synced_at: string | null
           selected: boolean
           summary: string | null
           time_zone: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_id: string
           created_at?: string
@@ -172,6 +179,7 @@ export type Database = {
           google_account_id: string
           id?: string
           is_primary?: boolean
+          last_synced_at?: string | null
           selected?: boolean
           summary?: string | null
           time_zone?: string | null
@@ -185,6 +193,7 @@ export type Database = {
           google_account_id?: string
           id?: string
           is_primary?: boolean
+          last_synced_at?: string | null
           selected?: boolean
           summary?: string | null
           time_zone?: string | null
@@ -219,10 +228,11 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_event_id?: string | null
           content?: string
-          content_text?: string | null
+          content_text?: never
           created_at?: string
           id?: string
           title: string
@@ -232,7 +242,7 @@ export type Database = {
         Update: {
           calendar_event_id?: string | null
           content?: string
-          content_text?: string | null
+          content_text?: never
           created_at?: string
           id?: string
           title?: string
@@ -256,6 +266,67 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          author_email: string | null
+          author_name: string | null
+          calendar_event_id: string | null
+          created_at: string
+          description: string | null
+          event_start_at: string | null
+          id: string
+          read_at: string | null
+          source: string
+          title: string
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_email?: string | null
+          author_name?: string | null
+          calendar_event_id?: string | null
+          created_at?: string
+          description?: string | null
+          event_start_at?: string | null
+          id?: string
+          read_at?: string | null
+          source: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          author_email?: string | null
+          author_name?: string | null
+          calendar_event_id?: string | null
+          created_at?: string
+          description?: string | null
+          event_start_at?: string | null
+          id?: string
+          read_at?: string | null
+          source?: string
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_calendar_event_id_fkey"
+            columns: ["calendar_event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -264,6 +335,7 @@ export type Database = {
           id: string
           last_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -283,19 +355,20 @@ export type Database = {
       settings: {
         Row: {
           created_at: string
-          preferences: Json
+          preferences: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          preferences: Json
+          preferences: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
-          preferences?: Json
+          preferences?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -314,7 +387,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      show_limit: { Args: never; Returns: number }
+      profile_author: {
+        Args: { target_user_id: string }
+        Returns: Record<string, unknown>
+      }
+      should_notify: {
+        Args: {
+          notification_source: string
+          notification_type: string
+          target_user_id: string
+        }
+        Returns: boolean
+      }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {

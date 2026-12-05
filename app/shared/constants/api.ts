@@ -3,6 +3,7 @@ export const API = {
     CALENDAR_EVENTS: 'calendar_events',
     GOOGLE_ACCOUNTS: 'google_accounts',
     NOTES: 'notes',
+    NOTIFICATIONS: 'notifications',
     SETTINGS: 'settings',
   },
   FUNCTIONS: {
@@ -10,6 +11,9 @@ export const API = {
     GOOGLE_OAUTH_COMPLETE: 'google-oauth-complete',
     GOOGLE_LIST_CALENDARS: 'google-list-calendars',
     GOOGLE_SYNC_EVENTS: 'google-sync-events',
+  },
+  CHANNELS: {
+    NOTIFICATIONS: (userId: string) => `notifications:${userId}`,
   },
 } as const
 

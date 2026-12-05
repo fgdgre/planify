@@ -41,6 +41,19 @@ const toMs = (v: unknown): number => {
   return new Date(String(v)).getTime()
 }
 
+const YMD = /^\d{4}-\d{2}-\d{2}$/
+
+const initialDate = (raw: unknown): Temporal.PlainDate => {
+  if (typeof raw === 'string' && YMD.test(raw)) {
+    try {
+      return Temporal.PlainDate.from(raw)
+    } catch {
+      return Temporal.Now.plainDateISO()
+    }
+  }
+  return Temporal.Now.plainDateISO()
+}
+
 const isoToYmd = (iso: string): string => {
   const d = new Date(iso.replace(/\[.*\]$/, ''))
   const y = d.getFullYear()
@@ -123,7 +136,7 @@ export const useCalendarApp = () => {
   }
 
   const calendarApp = createCalendar({
-    selectedDate: Temporal.PlainDate.from(Temporal.Now.plainDateISO().toString()),
+    selectedDate: initialDate(route.query.date),
     calendars: buildCalendarsConfig(),
     // Full day on purpose: events outside business hours must stay reachable.
     // The grid is scrolled to working hours instead (see scrollToWorkingHours).
@@ -235,6 +248,7 @@ export const useCalendarApp = () => {
     if (range) {
       loadViewEvents(range)
     }
+    if (route.query.date) replaceCalendarQuery({ date: null })
   })
 
   // A background sync (middleware, settings) bumps syncVersion when Google had

@@ -4,7 +4,7 @@ import type { Database } from '../supabase/types/database'
 type Tables = Database['public']['Tables']
 
 export type DemoSeed = {
-  [Table in 'calendar_events' | 'google_accounts' | 'notes' | 'settings']: Array<Tables[Table]['Row']>
+  [Table in 'calendar_events' | 'google_accounts' | 'notes' | 'notifications' | 'settings']: Array<Tables[Table]['Row']>
 }
 
 export const DEMO_USER_ID = '00000000-0000-4000-8000-00000000d3a0'
@@ -128,6 +128,7 @@ export function createSeed(now: Date): DemoSeed {
     status: 'confirmed',
     creator_email: null,
     organizer_email: null,
+    organizer_name: null,
     html_link: null,
     etag: null,
     updated_at_google: null,
@@ -180,5 +181,88 @@ export function createSeed(now: Date): DemoSeed {
     },
   ]
 
-  return { google_accounts, calendar_events, notes, settings }
+  const notificationAt = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString()
+
+  const eventNotification = (
+    index: number,
+    type: 'event_created' | 'event_invited',
+    eventKey: string,
+    author: [name: string, email: string],
+    minutesAgo: number,
+    read: boolean,
+  ): DemoSeed['notifications'][number] => {
+    const spec = EVENT_SPECS.find((candidate) => candidate.key === eventKey)!
+    const createdAt = notificationAt(minutesAgo)
+    return {
+      id: seedId('a', 100 + index),
+      user_id: DEMO_USER_ID,
+      type,
+      source: 'google',
+      title: spec.title,
+      description: spec.location ?? null,
+      author_name: author[0],
+      author_email: author[1],
+      calendar_event_id: eventId(eventKey),
+      event_start_at: at(spec.day, spec.start),
+      read_at: read ? createdAt : null,
+      created_at: createdAt,
+    }
+  }
+
+  const otherNotification = (
+    index: number,
+    fields: Pick<DemoSeed['notifications'][number], 'type' | 'source' | 'title' | 'description' | 'author_name' | 'author_email' | 'event_start_at'>,
+    minutesAgo: number,
+    read: boolean,
+  ): DemoSeed['notifications'][number] => {
+    const createdAt = notificationAt(minutesAgo)
+    return {
+      id: seedId('a', 100 + index),
+      user_id: DEMO_USER_ID,
+      calendar_event_id: null,
+      read_at: read ? createdAt : null,
+      created_at: createdAt,
+      ...fields,
+    }
+  }
+
+  const jordan: [string, string] = ['Jordan Lee', 'jordan@studio.io']
+  const priya: [string, string] = ['Priya Shah', 'priya@acme.com']
+  const alex: [string, string] = ['Alex Morgan', 'alex@acme.com']
+
+  const notifications: DemoSeed['notifications'] = [
+    eventNotification(1, 'event_invited', 'studio-demo', jordan, 25, false),
+    otherNotification(2, {
+      type: 'event_cancelled',
+      source: 'google',
+      title: 'Quarterly review',
+      description: 'Office, room 4',
+      author_name: priya[0],
+      author_email: priya[1],
+      event_start_at: at(3, [14, 0]),
+    }, 70, false),
+    eventNotification(3, 'event_invited', 'planning', priya, 130, false),
+    eventNotification(4, 'event_created', 'client-call', alex, 60 * 26, true),
+    otherNotification(5, {
+      type: 'account_connected',
+      source: 'app',
+      title: 'Google account connected',
+      description: 'alex@studio.io',
+      author_name: 'Alex Morgan (Studio)',
+      author_email: 'alex@studio.io',
+      event_start_at: null,
+    }, 60 * 30, true),
+    otherNotification(6, {
+      type: 'preferences_updated',
+      source: 'app',
+      title: 'Preferences updated',
+      description: null,
+      author_name: 'Demo User',
+      author_email: 'demo@planify.app',
+      event_start_at: null,
+    }, 60 * 31, true),
+    eventNotification(7, 'event_created', 'dentist', ['Smile Clinic', 'bookings@smileclinic.com'], 60 * 50, true),
+  ]
+
+  return { google_accounts, calendar_events, notes, notifications, settings }
 }
