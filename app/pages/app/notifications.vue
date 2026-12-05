@@ -14,6 +14,7 @@ import { useUserStore } from '@entities/user'
 definePageMeta({
   layout: 'app',
   title: 'Notifications',
+  middleware: ['google-calendar-events'],
 })
 
 type Tab = 'notifications' | 'log'

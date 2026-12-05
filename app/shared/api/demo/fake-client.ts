@@ -50,9 +50,9 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
         tables.notes!.rows.forEach((note) => {
           if (ids.includes(note.calendar_event_id)) note.calendar_event_id = null
         })
-        tables.notifications!.rows = tables.notifications!.rows.filter(
-          (notification) => !ids.includes(notification.calendar_event_id),
-        )
+        tables.notifications!.rows.forEach((notification) => {
+          if (ids.includes(notification.calendar_event_id)) notification.calendar_event_id = null
+        })
       },
     },
     notes: {
@@ -229,6 +229,14 @@ export function createFakeClient(seed: DemoSeed = createSeed(new Date())): DbCli
     },
     auth: createFakeAuth(),
     functions: createFakeFunctions(),
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name !== 'dismiss_cancelled_event') return { data: null, error: { message: `Fake database: unknown function "${name}"` } }
+      const events = tables.calendar_events!
+      const removed = events.rows.filter((event) => event.id === args.target_event_id && event.status === 'cancelled')
+      events.rows = events.rows.filter((event) => !removed.includes(event))
+      events.onDelete?.(removed)
+      return { data: removed.length > 0, error: null }
+    },
     channel: createFakeChannel,
     removeChannel: async () => 'ok' as const,
   }

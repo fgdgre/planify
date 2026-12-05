@@ -266,7 +266,7 @@ describe('fake database: foreign keys', () => {
     ])
   })
 
-  it('deleting an event removes its notifications', async () => {
+  it('deleting an event keeps its notifications but unlinks them', async () => {
     const db = createFakeClient({
       calendar_events: [event('e1', 'a1'), event('e2', 'a1')] as never,
       google_accounts: [{ id: 'a1' }] as never,
@@ -276,8 +276,8 @@ describe('fake database: foreign keys', () => {
     })
     await db.from('calendar_events').delete().eq('id', 'e1')
 
-    const { data } = await db.from('notifications').select('id')
-    expect(data).toEqual([{ id: 'x2' }])
+    const { data } = await db.from('notifications').select('id, calendar_event_id').order('id')
+    expect(data).toEqual([{ id: 'x1', calendar_event_id: null }, { id: 'x2', calendar_event_id: 'e2' }])
   })
 
   it('deleting an account removes its events and unlinks their notes', async () => {
@@ -289,5 +289,25 @@ describe('fake database: foreign keys', () => {
 
     const { data: notes } = await db.from('notes').select('id, calendar_event_id').eq('id', 'n1').single()
     expect(notes?.calendar_event_id).toBeNull()
+  })
+})
+
+describe('fake database: dismissing cancelled events', () => {
+  const event = (id: string, status: string) => ({ id, status, google_account_id: 'a1', start_at: '2026-10-22T09:00:00Z', end_at: '2026-10-22T10:00:00Z' })
+
+  it('removes only cancelled events', async () => {
+    const db = createFakeClient({
+      calendar_events: [event('e1', 'cancelled'), event('e2', 'confirmed')] as never,
+      google_accounts: [],
+      settings: [],
+      notes: [],
+      notifications: [],
+    } as never)
+
+    expect((await db.rpc('dismiss_cancelled_event', { target_event_id: 'e2' })).data).toBe(false)
+    expect((await db.rpc('dismiss_cancelled_event', { target_event_id: 'e1' })).data).toBe(true)
+
+    const { data } = await db.from('calendar_events').select('id')
+    expect(data).toEqual([{ id: 'e2' }])
   })
 })

@@ -118,7 +118,7 @@ export async function syncAccountEvents(googleAccountId: string, ownerUserId: st
   for (const [calendarId, googleIds] of completeCalendars) {
     const { data: stored, error: storedError } = await admin
       .from('calendar_events')
-      .select('id, external_event_id')
+      .select('id, external_event_id, status')
       .eq('google_account_id', googleAccountId)
       .eq('calendar_id', calendarId)
       .gt('end_at', timeMin)
@@ -128,18 +128,18 @@ export async function syncAccountEvents(googleAccountId: string, ownerUserId: st
       throw new HttpError(500, 'db_error', storedError.message)
     }
 
-    const removedIds = (stored ?? [])
-      .filter((row) => !googleIds.has(row.external_event_id))
+    const cancelledIds = (stored ?? [])
+      .filter((row) => row.status !== 'cancelled' && !googleIds.has(row.external_event_id))
       .map((row) => row.id)
 
-    for (let start = 0; start < removedIds.length; start += 200) {
-      const { error: deleteError } = await admin
+    for (let start = 0; start < cancelledIds.length; start += 200) {
+      const { error: cancelError } = await admin
         .from('calendar_events')
-        .delete()
-        .in('id', removedIds.slice(start, start + 200))
+        .update({ status: 'cancelled' })
+        .in('id', cancelledIds.slice(start, start + 200))
 
-      if (deleteError) {
-        throw new HttpError(500, 'db_error', deleteError.message)
+      if (cancelError) {
+        throw new HttpError(500, 'db_error', cancelError.message)
       }
     }
   }

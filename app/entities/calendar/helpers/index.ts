@@ -14,7 +14,7 @@ export const parseTemporalStart = (dateString: string, allDay: boolean) => {
 }
 
 export const mapToScheduleXEvent = (event: CalendarEventDisplay, extraClasses: string[] = []): CalendarEventExternal => {
-  const isReadOnly = event.source !== 'internal'
+  const isReadOnly = event.source !== 'internal' || Boolean(event.cancelled)
 
   return {
     id: event.id,
@@ -27,7 +27,7 @@ export const mapToScheduleXEvent = (event: CalendarEventDisplay, extraClasses: s
     _options: {
       disableDND: isReadOnly,
       disableResize: isReadOnly,
-      additionalClasses: extraClasses,
+      additionalClasses: event.cancelled ? [...extraClasses, 'is-cancelled'] : extraClasses,
     },
   }
 }
@@ -44,4 +44,5 @@ export const mapCalendarEventRowToDisplay = (event: CalendarEventRow): CalendarE
   html_link: event.html_link ?? undefined,
   sourceAccountId: event.is_internal ? `internal_${event.user_id}` : event.google_account_id ?? undefined,
   source: event.is_internal ? 'internal' : 'google',
+  cancelled: event.status === 'cancelled',
 })
