@@ -131,21 +131,16 @@ const view = computed(() => {
 </script>
 
 <template>
-  <Teleport to="#page-header-actions" defer>
-    <SupaButton
-      v-if="!view.isLog"
-      variant="transparent"
-      icon="lucide:check-check"
-      :disabled="unreadCount === 0"
-      @click="readAll"
-    >
-      Read all
-    </SupaButton>
-  </Teleport>
-
   <div ref="scrollContainer" class="flex flex-col flex-1 overflow-auto">
     <div class="mx-auto flex flex-col flex-1 p-4 gap-4 w-full max-w-[720px]">
-      <div class="flex flex-wrap items-center gap-3">
+      <SupaInput
+        v-model="searchInput"
+        :placeholder="view.isLog ? 'Search your activity...' : 'Search notifications...'"
+        leading-icon="lucide:search"
+        :ui="{ wrapper: 'w-full' }"
+      />
+
+      <div class="flex items-center justify-between gap-3">
         <div class="flex shrink-0 items-center gap-1 rounded-md border border-border p-1">
           <button
             v-for="tab in TABS"
@@ -162,12 +157,19 @@ const view = computed(() => {
           </button>
         </div>
 
-        <SupaInput
-          v-model="searchInput"
-          :placeholder="view.isLog ? 'Search your activity...' : 'Search notifications...'"
-          leading-icon="lucide:search"
-          :ui="{ wrapper: 'w-fit' }"
-        />
+        <SupaButton
+          color="primary"
+          size="sm"
+          :disabled="unreadCount === 0 || view.isLog"
+          :ui="{ button: view.isLog ? 'invisible' : '' }"
+          data-testid="notifications-read-all"
+          @click="readAll"
+        >
+          <span class="flex items-center gap-1.5">
+            Read all
+            <SupaIcon name="lucide:check" size="xs" />
+          </span>
+        </SupaButton>
       </div>
 
       <div v-if="view.total > 0" class="text-xs text-placeholder">

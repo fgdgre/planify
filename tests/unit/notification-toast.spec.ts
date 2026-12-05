@@ -40,6 +40,7 @@ describe('toNotificationToast', () => {
   it('opens the event only for added events that still exist', () => {
     expect(opensEvent(notification({ type: 'event_invited' }))).toBe(true)
     expect(opensEvent(notification({ type: 'event_created', calendar_event_id: null }))).toBe(false)
-    expect(opensEvent(notification({ type: 'event_cancelled' }))).toBe(false)
+    expect(opensEvent(notification({ type: 'event_cancelled' }))).toBe(true)
+    expect(opensEvent(notification({ type: 'event_deleted' }))).toBe(false)
   })
 })

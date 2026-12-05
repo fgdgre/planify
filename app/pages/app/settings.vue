@@ -25,7 +25,7 @@ const {
 <template>
   <div class="flex column flex-1 overflow-auto">
   
-    <div class="p-6 space-y-8 max-w-4xl">
+    <div class="p-6 pb-16 space-y-8 max-w-4xl">
       <!-- Integrations -->
       <div class="space-y-4">
         <div>

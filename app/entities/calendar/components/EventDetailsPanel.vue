@@ -14,6 +14,7 @@ const props = withDefaults(
     clickableNotes?: boolean
     showAddNote?: boolean
     deleting?: boolean
+    dismissing?: boolean
   }>(),
   {
     eventNotes: () => [],
@@ -28,6 +29,7 @@ const emit = defineEmits<{
   delete: []
   noteClick: [note: Note]
   addNote: []
+  dismiss: []
 }>()
 
 const isInternal = computed(() => props.selectedEvent?.source === 'internal')
@@ -93,6 +95,26 @@ const formattedTime = computed(() => {
       <p v-if="showTitle" class="text-base font-medium text-foreground">
         {{ selectedEvent.title }}
       </p>
+
+      <div
+        v-if="selectedEvent.cancelled"
+        class="flex items-center justify-between gap-3 rounded-md border border-border bg-gray-50 px-3 py-2"
+        data-testid="event-cancelled"
+      >
+        <div class="flex items-center gap-2 text-gray-600">
+          <Icon name="lucide:calendar-x" class="size-4 shrink-0" />
+          <span>Cancelled in Google Calendar</span>
+        </div>
+        <SupaButton
+          v-if="showActions"
+          variant="transparent"
+          size="sm"
+          :loading="dismissing"
+          @click="emit('dismiss')"
+        >
+          Remove from calendar
+        </SupaButton>
+      </div>
 
       <div v-if="formattedTime" class="flex items-start gap-2 text-gray-600">
         <Icon name="lucide:clock" class="mt-0.5 size-4 shrink-0" />

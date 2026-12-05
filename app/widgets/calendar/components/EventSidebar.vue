@@ -9,6 +9,8 @@ const {
   closeSidebar,
   deleteLinkedNote,
   deleting,
+  dismissCancelled,
+  dismissing,
   discardNoteDraft,
   errorMessages,
   eventNotes,
@@ -225,8 +227,10 @@ const handleNoteAction = (action: unknown) => {
           :show-add-note="!isNotePanelOpen"
           show-actions
           :deleting
+          :dismissing
           @edit="openEdit"
           @delete="handleDelete"
+          @dismiss="dismissCancelled"
           @note-click="openNote"
           @add-note="openNotePanel"
         />
