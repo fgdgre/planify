@@ -10,4 +10,6 @@ export interface Toast {
   date?: string
   author?: string
   email?: string
+  unread?: boolean
+  clickable?: boolean
 }

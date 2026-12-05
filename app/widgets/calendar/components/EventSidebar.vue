@@ -2,6 +2,8 @@
 import { EventDetailsPanel } from '@entities/calendar'
 import { TabDetails } from '@features/notes'
 import { useEventSidebar } from '../composables/event-sidebar'
+import { resolveAppPath } from '@shared/api/demo'
+import { ROUTES } from '@shared/constants/routes'
 
 const {
   closeSidebar,
@@ -29,6 +31,25 @@ const {
   submitLabel,
   unlinkNoteFromEvent,
 } = useEventSidebar()
+
+const route = useRoute()
+const calendarPath = computed(() => resolveAppPath(ROUTES.CALENDAR))
+const isOnCalendar = computed(() => route.path === calendarPath.value)
+
+const toLocalDate = (iso: string) => {
+  const date = new Date(iso.replace(/\[.*\]$/, ''))
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+const openInCalendar = () => {
+  if (!selectedEvent.value) return
+  navigateTo({
+    path: calendarPath.value,
+    query: { eventId: selectedEvent.value.id, date: toLocalDate(selectedEvent.value.start_at) },
+  })
+}
 
 const handleCancel = () => {
   if (!isEditable.value && isNotePanelOpen.value) return discardNoteDraft()
@@ -185,19 +206,31 @@ const handleNoteAction = (action: unknown) => {
         </SupaTabButton>
       </form>
 
-      <EventDetailsPanel
-        v-else
-        :selected-event="selectedEvent"
-        :event-notes="eventNotes"
-        clickable-notes
-        :show-add-note="!isNotePanelOpen"
-        show-actions
-        :deleting
-        @edit="openEdit"
-        @delete="handleDelete"
-        @note-click="openNote"
-        @add-note="openNotePanel"
-      />
+      <template v-else>
+        <SupaButton
+          v-if="selectedEvent && !isOnCalendar"
+          variant="transparent"
+          size="sm"
+          icon="lucide:calendar"
+          :ui="{ button: 'self-start' }"
+          @click="openInCalendar"
+        >
+          Open in calendar
+        </SupaButton>
+
+        <EventDetailsPanel
+          :selected-event="selectedEvent"
+          :event-notes="eventNotes"
+          clickable-notes
+          :show-add-note="!isNotePanelOpen"
+          show-actions
+          :deleting
+          @edit="openEdit"
+          @delete="handleDelete"
+          @note-click="openNote"
+          @add-note="openNotePanel"
+        />
+      </template>
     </template>
   </SupaSplitSidebar>
 </template>

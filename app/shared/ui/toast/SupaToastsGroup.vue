@@ -8,6 +8,7 @@ defineProps<{
 
 const emit = defineEmits<{
   closeToast: [id: string]
+  toastClick: [id: string]
 }>()
 
 const closeToast = (id: string) => {
@@ -34,7 +35,10 @@ const closeToast = (id: string) => {
           :date="toast.date"
           :author="toast.author"
           :email="toast.email"
+          :unread="toast.unread"
+          :clickable="toast.clickable"
           @close="closeToast(toast.id)"
+          @click="emit('toastClick', toast.id)"
         />
       </li>
     </TransitionGroup>

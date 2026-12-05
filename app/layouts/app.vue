@@ -6,6 +6,7 @@ import { NoteSidebar } from '@features/notes'
 import { useUnreadNotifications } from '@entities/notification'
 import { useUserStore } from '@entities/user'
 import { useTourTarget } from '@shared/api/demo'
+import { useToast } from '@shared/lib/toast'
 
 const route = useRoute()
 
@@ -19,10 +20,26 @@ const { isSidebarCollapsed } = storeToRefs(sidebarStore)
 
 const { user } = storeToRefs(useUserStore())
 const unreadNotifications = useUnreadNotifications()
+const { showToast } = useToast()
+
+const greetWithUnread = (count: number | null) => {
+  if (!count) return
+  showToast({
+    title: count === 1 ? 'You have 1 new notification' : `You have ${count > 99 ? '99+' : count} new notifications`,
+    description: 'Open Notifications to see what changed while you were away.',
+    color: 'info',
+    icon: 'lucide:bell',
+    duration: 8000,
+    showProgress: true,
+  })
+}
 
 watch(
   () => user.value?.id,
-  (userId) => (userId ? unreadNotifications.start(userId) : unreadNotifications.stop()),
+  async (userId) => {
+    if (!userId) return unreadNotifications.stop()
+    greetWithUnread(await unreadNotifications.start(userId))
+  },
   { immediate: true },
 )
 

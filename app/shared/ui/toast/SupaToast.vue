@@ -14,6 +14,8 @@ const props = withDefaults(
     date?: string
     author?: string
     email?: string
+    unread?: boolean
+    clickable?: boolean
   }>(),
   {
     closable: true,
@@ -24,7 +26,14 @@ const hasMeta = computed(() => Boolean(props.date || props.author || props.email
 
 const emit = defineEmits<{
   close: []
+  click: []
 }>()
+
+const readState = computed(() => (props.unread === undefined ? 'none' : props.unread ? 'unread' : 'read'))
+
+const handleClick = () => {
+  if (props.clickable) emit('click')
+}
 
 const currentTimestamp = useTimestamp()
 const startTime = currentTimestamp.value
@@ -43,7 +52,18 @@ const width = computed(() => {
 </script>
 
 <template>
-  <div :class="[toastVariants.wrapper({ withIcon: Boolean(icon), color })]">
+  <div
+    :class="[toastVariants.wrapper({ withIcon: Boolean(icon), color, readState, clickable: Boolean(clickable) })]"
+    :role="clickable ? 'button' : undefined"
+    :tabindex="clickable ? 0 : undefined"
+    @click="handleClick"
+    @keydown.enter="handleClick"
+  >
+    <span
+      v-if="unread"
+      class="absolute top-3 right-3 size-2 rounded-full bg-primary"
+      data-testid="toast-unread-dot"
+    />
     <SupaIcon v-if="icon" :name="icon" :ui="{ icon: toastVariants.iconColor({ color }) }" size="sm" mode="svg" />
 
     <h5 :class="[toastVariants.toastHeader({ color })]">
@@ -55,7 +75,7 @@ const width = computed(() => {
       icon="heroicons:x-mark"
       variant="transparent"
       :ui="{ button: 'p-[2px] w-fit h-fit', icon: `size-5 ${toastVariants.toastHeader({ color })}` }"
-      @click="$emit('close')"
+      @click.stop="$emit('close')"
     />
 
     <p v-if="description" :class="[toastVariants.toastParagraph({ withIcon: Boolean(icon), color })]">

@@ -14,6 +14,15 @@ export const wrapper = tv({
       success: '',
       info: 'bg-white',
     },
+    readState: {
+      unread: 'shadow-md',
+      read: 'opacity-60 blur-[0.4px] hover:opacity-100 hover:blur-none',
+      none: '',
+    },
+    clickable: {
+      true: 'cursor-pointer transition hover:shadow-md',
+      false: '',
+    },
   },
 })
 

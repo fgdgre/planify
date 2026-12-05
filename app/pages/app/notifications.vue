@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toNotificationToast, useNotificationList, useNotificationListStore } from '@features/notification-center'
+import { opensEvent, toNotificationToast, useNotificationList, useNotificationListStore } from '@features/notification-center'
 import { useUnreadNotifications } from '@entities/notification'
 import { useUserStore } from '@entities/user'
 
@@ -11,7 +11,7 @@ definePageMeta({
 const notificationListStore = useNotificationListStore()
 const { notifications, search, hasActiveSearch, hasMore, loading, total } = storeToRefs(notificationListStore)
 const { refreshNotifications, loadMoreNotifications } = useNotificationList()
-const { latest, markAllAsRead } = useUnreadNotifications()
+const { latest, unreadCount, markAsRead, markAllAsRead } = useUnreadNotifications()
 const { user } = storeToRefs(useUserStore())
 
 const scrollContainer = useTemplateRef<HTMLElement>('scrollContainer')
@@ -25,18 +25,34 @@ useInfiniteScroll(
   }
 )
 
-const markSeen = () => {
-  if (user.value) markAllAsRead(user.value.id)
-}
+const route = useRoute()
+const router = useRouter()
 
 await refreshNotifications()
-markSeen()
 
 watch(latest, (notification) => {
-  if (!notification) return
-  notificationListStore.addNotification(notification)
-  markSeen()
+  if (notification) notificationListStore.addNotification(notification)
 })
+
+const readAll = async () => {
+  if (!user.value) return
+  const readAt = await markAllAsRead(user.value.id)
+  if (readAt) notificationListStore.setReadAt('all', readAt)
+}
+
+const openNotification = async (id: string) => {
+  const notification = notifications.value.find((item) => item.id === id)
+  if (!notification) return
+
+  if (!notification.read_at) {
+    const readAt = await markAsRead([id])
+    if (readAt) notificationListStore.setReadAt([id], readAt)
+  }
+
+  if (opensEvent(notification)) {
+    await router.replace({ query: { ...route.query, eventId: notification.calendar_event_id } })
+  }
+}
 
 const searchInput = ref(search.value)
 const debouncedRefresh = useDebounceFn(() => refreshNotifications(), 350)
@@ -53,8 +69,19 @@ const showEmptyState = computed(() => !loading.value && notifications.value.leng
 </script>
 
 <template>
+  <Teleport to="#page-header-actions" defer>
+    <SupaButton
+      variant="transparent"
+      icon="lucide:check-check"
+      :disabled="unreadCount === 0"
+      @click="readAll"
+    >
+      Read all
+    </SupaButton>
+  </Teleport>
+
   <div ref="scrollContainer" class="flex flex-col flex-1 overflow-auto">
-    <div class="flex flex-col flex-1 p-4 gap-4 w-full max-w-[720px]">
+    <div class="mx-auto flex flex-col flex-1 p-4 gap-4 w-full max-w-[720px]">
       <SupaInput
         v-model="searchInput"
         placeholder="Search notifications..."
@@ -66,7 +93,7 @@ const showEmptyState = computed(() => !loading.value && notifications.value.leng
         Showing {{ notifications.length }} of {{ total }}
       </div>
 
-      <SupaToastsGroup v-if="!showEmptyState" :toasts static-position />
+      <SupaToastsGroup v-if="!showEmptyState" :toasts static-position @toast-click="openNotification" />
 
       <div v-if="showInitialSkeleton" class="flex flex-col gap-[10px]">
         <SupaSkeleton

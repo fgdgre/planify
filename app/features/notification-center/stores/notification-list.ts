@@ -27,6 +27,13 @@ export const useNotificationListStore = defineStore('notification-list', () => {
     total.value += 1
   }
 
+  const setReadAt = (ids: string[] | 'all', readAt: string) => {
+    notifications.value.forEach((notification) => {
+      if (notification.read_at) return
+      if (ids === 'all' || ids.includes(notification.id)) notification.read_at = readAt
+    })
+  }
+
   const setLoading = (value: boolean) => {
     loading.value = value
   }
@@ -60,6 +67,7 @@ export const useNotificationListStore = defineStore('notification-list', () => {
     setNotifications,
     appendNotifications,
     addNotification,
+    setReadAt,
     setLoading,
     setPage,
     setTotal,

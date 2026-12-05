@@ -17,6 +17,8 @@ export const useToastStore = defineStore('toast', () => {
       date: toast.date,
       author: toast.author,
       email: toast.email,
+      unread: toast.unread,
+      clickable: toast.clickable,
     }
     toasts.value.push(_toast)
   }
