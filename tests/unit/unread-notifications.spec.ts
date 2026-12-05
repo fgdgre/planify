@@ -106,4 +106,43 @@ describe('useUnreadNotifications', () => {
     const { data } = await db.from('notifications').select('id, read_at').is('read_at', null)
     expect(data).toEqual([{ id: 'n4', read_at: null }])
   })
+
+  it('marks all as read even before the unread count has loaded', async () => {
+    const { markAllAsRead, unreadCount } = useUnreadNotifications()
+
+    await markAllAsRead('u1')
+
+    expect(unreadCount.value).toBe(0)
+    const { data } = await db.from('notifications').select('id').eq('user_id', 'u1').is('read_at', null)
+    expect(data).toEqual([])
+  })
+
+  it('marks single notifications as read and lowers the count by what changed', async () => {
+    const { start, markAsRead, unreadCount } = useUnreadNotifications()
+    await start('u1')
+
+    await markAsRead(['n1', 'n3'])
+
+    expect(unreadCount.value).toBe(1)
+    const { data } = await db.from('notifications').select('id').is('read_at', null).order('id')
+    expect(data).toEqual([{ id: 'n2' }, { id: 'n4' }])
+  })
+
+  it('marks the notifications of an opened event as read', async () => {
+    db = createFakeClient({
+      calendar_events: [],
+      google_accounts: [],
+      notes: [],
+      settings: [],
+      notifications: [{ ...row('n1', 'u1', null), calendar_event_id: 'e1' }, { ...row('n2', 'u1', null), calendar_event_id: 'e2' }],
+    })
+    const { start, markEventAsRead, unreadCount } = useUnreadNotifications()
+    await start('u1')
+
+    await markEventAsRead('e1')
+
+    expect(unreadCount.value).toBe(1)
+    const { data } = await db.from('notifications').select('id').is('read_at', null)
+    expect(data).toEqual([{ id: 'n2' }])
+  })
 })

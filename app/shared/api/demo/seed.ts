@@ -181,19 +181,22 @@ export function createSeed(now: Date): DemoSeed {
     },
   ]
 
-  const notification = (
+  const notificationAt = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString()
+
+  const eventNotification = (
     index: number,
+    type: 'event_created' | 'event_invited',
     eventKey: string,
     author: [name: string, email: string],
     minutesAgo: number,
     read: boolean,
   ): DemoSeed['notifications'][number] => {
     const spec = EVENT_SPECS.find((candidate) => candidate.key === eventKey)!
-    const createdAt = new Date(now.getTime() - minutesAgo * 60_000).toISOString()
+    const createdAt = notificationAt(minutesAgo)
     return {
       id: seedId('a', 100 + index),
       user_id: DEMO_USER_ID,
-      type: 'event_created',
+      type,
       source: 'google',
       title: spec.title,
       description: spec.location ?? null,
@@ -206,15 +209,59 @@ export function createSeed(now: Date): DemoSeed {
     }
   }
 
+  const otherNotification = (
+    index: number,
+    fields: Pick<DemoSeed['notifications'][number], 'type' | 'source' | 'title' | 'description' | 'author_name' | 'author_email' | 'event_start_at'>,
+    minutesAgo: number,
+    read: boolean,
+  ): DemoSeed['notifications'][number] => {
+    const createdAt = notificationAt(minutesAgo)
+    return {
+      id: seedId('a', 100 + index),
+      user_id: DEMO_USER_ID,
+      calendar_event_id: null,
+      read_at: read ? createdAt : null,
+      created_at: createdAt,
+      ...fields,
+    }
+  }
+
   const jordan: [string, string] = ['Jordan Lee', 'jordan@studio.io']
   const priya: [string, string] = ['Priya Shah', 'priya@acme.com']
+  const alex: [string, string] = ['Alex Morgan', 'alex@acme.com']
 
   const notifications: DemoSeed['notifications'] = [
-    notification(1, 'studio-demo', jordan, 25, false),
-    notification(2, 'planning', priya, 130, false),
-    notification(3, 'client-call', priya, 60 * 26, true),
-    notification(4, 'dentist', ['Smile Clinic', 'bookings@smileclinic.com'], 60 * 50, true),
-    notification(5, 'design-sync', jordan, 60 * 74, true),
+    eventNotification(1, 'event_invited', 'studio-demo', jordan, 25, false),
+    otherNotification(2, {
+      type: 'event_cancelled',
+      source: 'google',
+      title: 'Quarterly review',
+      description: 'Office, room 4',
+      author_name: priya[0],
+      author_email: priya[1],
+      event_start_at: at(3, [14, 0]),
+    }, 70, false),
+    eventNotification(3, 'event_invited', 'planning', priya, 130, false),
+    eventNotification(4, 'event_created', 'client-call', alex, 60 * 26, true),
+    otherNotification(5, {
+      type: 'account_connected',
+      source: 'app',
+      title: 'Google account connected',
+      description: 'alex@studio.io',
+      author_name: 'Alex Morgan (Studio)',
+      author_email: 'alex@studio.io',
+      event_start_at: null,
+    }, 60 * 30, true),
+    otherNotification(6, {
+      type: 'preferences_updated',
+      source: 'app',
+      title: 'Preferences updated',
+      description: null,
+      author_name: 'Demo User',
+      author_email: 'demo@planify.app',
+      event_start_at: null,
+    }, 60 * 31, true),
+    eventNotification(7, 'event_created', 'dentist', ['Smile Clinic', 'bookings@smileclinic.com'], 60 * 50, true),
   ]
 
   return { google_accounts, calendar_events, notes, notifications, settings }

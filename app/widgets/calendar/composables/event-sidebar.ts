@@ -2,6 +2,7 @@ import { useDb } from '@shared/api/supabase'
 import { useStorage } from '@vueuse/core'
 import { getSafeStorage } from '@shared/lib/safe-storage'
 import { useUserStore } from '@entities/user'
+import { useUnreadNotifications } from '@entities/notification'
 import { useNotes } from '@features/notes'
 import { type Note } from '@shared/types/note'
 import { eventSidebarControls, mapCalendarEventRowToDisplay, registerControls, useCalendar, useInternalEvents } from '@entities/calendar'
@@ -121,6 +122,7 @@ export const useEventSidebar = () => {
   const route = useRoute()
   const router = useRouter()
   const supabase = useDb()
+  const { markEventAsRead } = useUnreadNotifications()
   const userStore = useUserStore()
   const { createEvent, updateEvent, deleteEvent } = useInternalEvents()
   const { fetchEvents } = useCalendar()
@@ -660,6 +662,7 @@ export const useEventSidebar = () => {
       }
 
       selectedEvent.value = event
+      void markEventAsRead(event.id)
       activeMode.value = mode === 'edit' && event.source !== 'internal' ? 'view' : mode
       setFormData(getInitialFormData(event, activeMode.value))
 

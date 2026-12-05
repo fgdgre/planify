@@ -82,6 +82,7 @@ Deno.serve(async (req) => {
     const timeMax = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
 
     const allRows: any[] = []
+    const completeCalendars = new Map<string, Set<string>>()
 
     for (const calendar of calendars ?? []) {
       const params = new URLSearchParams({
@@ -108,6 +109,10 @@ Deno.serve(async (req) => {
       }
 
       const items = Array.isArray(json.items) ? json.items : []
+
+      if (!json.nextPageToken) {
+        completeCalendars.set(calendar.calendar_id, new Set(items.map((event: any) => event.id)))
+      }
 
       for (const event of items) {
         const normalized = normalizeGoogleEvent(event)
@@ -136,6 +141,35 @@ Deno.serve(async (req) => {
 
       if (upsertError) {
         throw new HttpError(500, 'db_error', upsertError.message)
+      }
+    }
+
+    for (const [calendarId, googleIds] of completeCalendars) {
+      const { data: stored, error: storedError } = await admin
+        .from('calendar_events')
+        .select('id, external_event_id')
+        .eq('google_account_id', googleAccountId)
+        .eq('calendar_id', calendarId)
+        .gt('end_at', timeMin)
+        .lt('start_at', timeMax)
+
+      if (storedError) {
+        throw new HttpError(500, 'db_error', storedError.message)
+      }
+
+      const removedIds = (stored ?? [])
+        .filter((row) => !googleIds.has(row.external_event_id))
+        .map((row) => row.id)
+
+      for (let start = 0; start < removedIds.length; start += 200) {
+        const { error: deleteError } = await admin
+          .from('calendar_events')
+          .delete()
+          .in('id', removedIds.slice(start, start + 200))
+
+        if (deleteError) {
+          throw new HttpError(500, 'db_error', deleteError.message)
+        }
       }
     }
 
