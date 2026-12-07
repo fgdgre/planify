@@ -36,7 +36,7 @@ const showEmptyState = computed(() => !loading.value && notes.value.length === 0
 
     <div
       v-if="!showEmptyState"
-      class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4"
+      class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3"
     >
       <NotesItem
         v-for="note in notes"
@@ -50,7 +50,7 @@ const showEmptyState = computed(() => !loading.value && notes.value.length === 0
         <SupaSkeleton
           v-for="n in 6"
           :key="`skeleton-${n}`"
-          class="h-[180px] rounded-[14px]"
+          class="h-[130px] rounded-[12px]"
         />
       </template>
     </div>
