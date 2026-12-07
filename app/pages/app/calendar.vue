@@ -63,6 +63,12 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
   opacity: 0.2;
 }
 
+:deep(.sx__event.is-cancelled) {
+  opacity: 0.55;
+  text-decoration: line-through;
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(0 0 0 / 0.06) 6px 12px);
+}
+
 :deep(.sx__event.is-search-dim) {
   opacity: 0.3;
   filter: grayscale(1);

@@ -20,6 +20,7 @@ const mapEventToDisplay = (event: CalendarEvent): CalendarEventDisplay => ({
   html_link: event.html_link ?? undefined,
   sourceAccountId: event.is_internal ? `internal_${event.user_id}` : event.google_account_id ?? undefined,
   source: event.is_internal ? 'internal' : 'google',
+  cancelled: event.status === 'cancelled',
 })
 
 export const useCalendar = () => {

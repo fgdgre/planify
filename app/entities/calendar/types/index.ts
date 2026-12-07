@@ -21,6 +21,7 @@ export interface CalendarEventDisplay {
   sourceAccountId?: string
   /** Discriminator for event origin */
   source: 'internal' | 'google'
+  cancelled?: boolean
 }
 
 export type EventFormMode = 'create' | 'edit'

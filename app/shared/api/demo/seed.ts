@@ -4,7 +4,7 @@ import type { Database } from '../supabase/types/database'
 type Tables = Database['public']['Tables']
 
 export type DemoSeed = {
-  [Table in 'calendar_events' | 'google_accounts' | 'notes' | 'notifications' | 'settings']: Array<Tables[Table]['Row']>
+  [Table in 'calendar_events' | 'google_accounts' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
 }
 
 export const DEMO_USER_ID = '00000000-0000-4000-8000-00000000d3a0'
@@ -49,6 +49,7 @@ type EventSpec = {
   account: keyof typeof ACCOUNT_IDS | null
   location?: string
   description?: string
+  cancelled?: boolean
 }
 
 const EVENT_SPECS: EventSpec[] = [
@@ -67,6 +68,7 @@ const EVENT_SPECS: EventSpec[] = [
   { key: 'standup-fri', title: 'Acme standup', day: 4, start: [9, 0], end: [9, 30], account: 'acme' },
   { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom' },
   { key: 'retro', title: 'Weekly retro', day: 4, start: [16, 0], end: [17, 0], account: null },
+  { key: 'yoga', title: 'Yoga class', day: 2, start: [16, 0], end: [17, 0], account: 'personal', location: 'Studio Flow', cancelled: true },
 ]
 
 /** Monday 00:00 (local time) of the week containing `date`. */
@@ -125,7 +127,7 @@ export function createSeed(now: Date): DemoSeed {
     start_at: at(spec.day, spec.start),
     end_at: at(spec.day, spec.end),
     all_day: false,
-    status: 'confirmed',
+    status: spec.cancelled ? 'cancelled' : 'confirmed',
     creator_email: null,
     organizer_email: null,
     organizer_name: null,
@@ -232,15 +234,7 @@ export function createSeed(now: Date): DemoSeed {
 
   const notifications: DemoSeed['notifications'] = [
     eventNotification(1, 'event_invited', 'studio-demo', jordan, 25, false),
-    otherNotification(2, {
-      type: 'event_cancelled',
-      source: 'google',
-      title: 'Quarterly review',
-      description: 'Office, room 4',
-      author_name: priya[0],
-      author_email: priya[1],
-      event_start_at: at(3, [14, 0]),
-    }, 70, false),
+    { ...eventNotification(2, 'event_invited', 'yoga', ['Studio Flow', 'hello@studioflow.com'], 70, false), type: 'event_cancelled' },
     eventNotification(3, 'event_invited', 'planning', priya, 130, false),
     eventNotification(4, 'event_created', 'client-call', alex, 60 * 26, true),
     otherNotification(5, {
@@ -264,5 +258,30 @@ export function createSeed(now: Date): DemoSeed {
     eventNotification(7, 'event_created', 'dentist', ['Smile Clinic', 'bookings@smileclinic.com'], 60 * 50, true),
   ]
 
-  return { google_accounts, calendar_events, notes, notifications, settings }
+  const activity = (
+    index: number,
+    action: DemoSeed['activity_log'][number]['action'],
+    title: string,
+    details: string | null,
+    minutesAgo: number,
+  ): DemoSeed['activity_log'][number] => ({
+    id: seedId('a', 200 + index),
+    user_id: DEMO_USER_ID,
+    action,
+    title,
+    details,
+    entity_id: null,
+    created_at: notificationAt(minutesAgo),
+  })
+
+  const activity_log: DemoSeed['activity_log'] = [
+    activity(1, 'note_created', 'Studio demo checklist', null, 40),
+    activity(2, 'event_updated', 'Prepare demo for Studio', null, 90),
+    activity(3, 'event_created', 'Weekly retro', null, 60 * 5),
+    activity(4, 'account_connected', 'Google account connected', 'alex@studio.io', 60 * 30),
+    activity(5, 'preferences_updated', 'Preferences updated', null, 60 * 31),
+    activity(6, 'note_deleted', 'Old draft', null, 60 * 48),
+  ]
+
+  return { google_accounts, calendar_events, notes, notifications, notification_preferences: [], activity_log, settings }
 }

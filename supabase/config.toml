@@ -28,3 +28,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/google-sync-events/deno.json"
 entrypoint = "./functions/google-sync-events/index.ts"
+
+[functions.google-sync-all]
+enabled = true
+verify_jwt = false
+import_map = "./functions/google-sync-all/deno.json"
+entrypoint = "./functions/google-sync-all/index.ts"

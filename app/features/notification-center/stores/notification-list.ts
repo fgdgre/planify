@@ -8,6 +8,7 @@ export const useNotificationListStore = defineStore('notification-list', () => {
   const page = ref(0)
   const total = ref(0)
   const search = ref('')
+  const error = ref<string | null>(null)
 
   const hasMore = computed(() => notifications.value.length < total.value)
 
@@ -32,6 +33,10 @@ export const useNotificationListStore = defineStore('notification-list', () => {
       if (notification.read_at) return
       if (ids === 'all' || ids.includes(notification.id)) notification.read_at = readAt
     })
+  }
+
+  const setError = (value: string | null) => {
+    error.value = value
   }
 
   const setLoading = (value: boolean) => {
@@ -62,12 +67,14 @@ export const useNotificationListStore = defineStore('notification-list', () => {
     page,
     total,
     search,
+    error,
     hasMore,
     hasActiveSearch,
     setNotifications,
     appendNotifications,
     addNotification,
     setReadAt,
+    setError,
     setLoading,
     setPage,
     setTotal,

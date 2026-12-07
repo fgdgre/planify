@@ -4,6 +4,7 @@ import AppNotificationsPage from '../app/notifications.vue'
 definePageMeta({
   layout: 'app',
   title: 'Notifications',
+  middleware: ['google-calendar-events'],
 })
 </script>
 

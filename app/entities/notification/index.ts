@@ -1,2 +1,6 @@
 export { useNotificationsStore } from './stores/notifications'
 export { useUnreadNotifications } from './composables/useUnreadNotifications'
+export { useNotificationPreferences } from './composables/useNotificationPreferences'
+export type { NotificationSwitches } from './composables/useNotificationPreferences'
+export { NOTIFICATION_PREFERENCE_KEYS } from './constants/types'
+export type { NotificationPreferenceKey } from './constants/types'
