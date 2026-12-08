@@ -46,7 +46,7 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
     </SupaButton>
   </Teleport>
 
-  <div class="flex items-center gap-2 px-4 pt-4">
+  <div class="flex items-center gap-2 px-4 pt-4 pb-2">
     <CalendarSearch @select="handleSearchSelect" />
     <SupaButton
       outline
