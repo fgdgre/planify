@@ -141,25 +141,15 @@ const view = computed(() => {
       />
 
       <div class="flex items-center justify-between gap-3">
-        <div class="flex shrink-0 items-center gap-1 rounded-md border border-border p-1">
-          <button
-            v-for="tab in TABS"
-            :key="tab.value"
-            type="button"
-            class="rounded px-3 py-1 text-xs font-medium transition-colors"
-            :class="activeTab === tab.value
-              ? 'bg-primary text-[#18181b]'
-              : 'text-placeholder hover:text-foreground'"
-            :data-testid="`notifications-tab-${tab.value}`"
-            @click="setTab(tab.value)"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
+        <SupaSegmented
+          :model-value="activeTab"
+          :options="TABS"
+          test-id-prefix="notifications-tab"
+          @update:model-value="setTab"
+        />
 
         <SupaButton
           color="primary"
-          size="sm"
           :disabled="unreadCount === 0 || view.isLog"
           :ui="{ button: view.isLog ? 'invisible' : '' }"
           data-testid="notifications-read-all"

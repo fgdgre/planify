@@ -46,16 +46,18 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
     </SupaButton>
   </Teleport>
 
-  <div class="flex items-center gap-2 px-4 pt-4">
+  <div class="flex items-center gap-2 px-4 pt-4 pb-2">
     <CalendarSearch @select="handleSearchSelect" />
     <SupaButton
-      icon="heroicons:arrow-path"
-      variant="transparent"
+      outline
+      icon="lucide:refresh-cw"
       :loading="isRefreshing"
-      :disabled="isRefreshing"
-      :ui="{ icon: isRefreshing ? 'animate-spin' : '' }"
+      :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10', icon: 'size-4' }"
+      data-testid="calendar-refresh"
       @click="refreshEvents"
-    />
+    >
+      {{ isRefreshing ? 'Syncing events...' : 'Sync events' }}
+    </SupaButton>
   </div>
 
   <div ref="gridRef" class="flex-1 min-h-0 overflow-hidden">
@@ -100,5 +102,22 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
 :deep(.sx__event.is-search-match) {
   box-shadow: 0 0 0 2px var(--color-primary, #2563eb);
   z-index: 10;
+}
+
+:deep(.sx__event.is-search-focus) {
+  z-index: 11;
+  animation: focus-pulse 1.4s ease-out 3;
+}
+
+@keyframes focus-pulse {
+  0% {
+    box-shadow: 0 0 0 2px var(--color-primary, #2563eb), 0 0 0 0 color-mix(in srgb, var(--color-primary, #2563eb) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 2px var(--color-primary, #2563eb), 0 0 0 10px color-mix(in srgb, var(--color-primary, #2563eb) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px var(--color-primary, #2563eb), 0 0 0 0 transparent;
+  }
 }
 </style>

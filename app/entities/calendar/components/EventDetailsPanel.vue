@@ -168,9 +168,11 @@ const formattedTime = computed(() => {
       >
         <div class="flex items-center justify-between gap-2">
           <p>Add note</p>
-          <SupaIcon name="heroicons:plus" />
+          <SupaIcon name="heroicons:plus" size="xs" />
         </div>
       </SupaTabButton>
+
+      <slot name="after-add-note" />
 
       <div v-if="showActions && isInternal" class="flex gap-2 w-full border-t pt-3 mt-3">
         <SupaButton color="primary" @click="emit('edit')">

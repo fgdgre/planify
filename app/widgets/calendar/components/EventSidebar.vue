@@ -49,7 +49,7 @@ const openInCalendar = () => {
   if (!selectedEvent.value) return
   navigateTo({
     path: calendarPath.value,
-    query: { eventId: selectedEvent.value.id, date: toLocalDate(selectedEvent.value.start_at) },
+    query: { focus: selectedEvent.value.id, date: toLocalDate(selectedEvent.value.start_at) },
   })
 }
 
@@ -209,17 +209,6 @@ const handleNoteAction = (action: unknown) => {
       </form>
 
       <template v-else>
-        <SupaButton
-          v-if="selectedEvent && !isOnCalendar"
-          variant="transparent"
-          size="sm"
-          icon="lucide:calendar"
-          :ui="{ button: 'self-start' }"
-          @click="openInCalendar"
-        >
-          Open in calendar
-        </SupaButton>
-
         <EventDetailsPanel
           :selected-event="selectedEvent"
           :event-notes="eventNotes"
@@ -233,7 +222,24 @@ const handleNoteAction = (action: unknown) => {
           @dismiss="dismissCancelled"
           @note-click="openNote"
           @add-note="openNotePanel"
-        />
+        >
+          <template #after-add-note>
+            <SupaTabButton
+              v-if="!isOnCalendar"
+              label="Show in calendar"
+              :tab-filled="false"
+              :active-tab="false"
+              class="w-full flex-none"
+              data-testid="event-open-in-calendar"
+              @click="openInCalendar"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <p>Show in calendar</p>
+                <SupaIcon name="lucide:calendar-search" size="xs" />
+              </div>
+            </SupaTabButton>
+          </template>
+        </EventDetailsPanel>
       </template>
     </template>
   </SupaSplitSidebar>
