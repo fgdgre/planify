@@ -1,4 +1,4 @@
-import { watch, onMounted } from 'vue'
+import { nextTick, watch, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import {
   createCalendar,
@@ -78,6 +78,8 @@ export const useCalendarApp = () => {
   const { syncAllAccounts } = useGoogleCalendar()
 
   const isRefreshing = ref(false)
+  const focusedEventId = ref<string | null>(typeof route.query.focus === 'string' ? route.query.focus : null)
+  const focusedTitle = ref<string | null>(null)
 
   let dragStartDateTime: Temporal.ZonedDateTime | null = null
 
@@ -223,10 +225,37 @@ export const useCalendarApp = () => {
 
   const searchClassesOf = (event: CalendarEventDisplay) => {
     if (!isSearching.value) return []
+    if (event.id === focusedEventId.value) return ['is-search-match', 'is-search-focus']
     return [matchesSearch(event) ? 'is-search-match' : 'is-search-dim']
   }
 
-  watch([visibleEvents, isSearching, () => filtersStore.searchQuery, () => googleCalendarStore.accounts], () => {
+  const scrollToFocusedEvent = (id: string, attempt = 0) => {
+    const element = findEventElement(calendarRoot(), id)
+    if (element) {
+      element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+    if (attempt < 10) setTimeout(() => scrollToFocusedEvent(id, attempt + 1), 100)
+  }
+
+  watch([events, focusedEventId], () => {
+    const id = focusedEventId.value
+    if (!id || focusedTitle.value) return
+    const event = events.value.find((e) => e.id === id)
+    if (!event) return
+    focusedTitle.value = event.title
+    filtersStore.setSearchQuery(event.title)
+    nextTick(() => scrollToFocusedEvent(id))
+  }, { immediate: true })
+
+  watch(() => filtersStore.searchQuery, (query) => {
+    if (focusedTitle.value && query !== focusedTitle.value) {
+      focusedEventId.value = null
+      focusedTitle.value = null
+    }
+  })
+
+  watch([visibleEvents, isSearching, () => filtersStore.searchQuery, () => googleCalendarStore.accounts, focusedEventId], () => {
     calendarApp.events.set(visibleEvents.value.map((e) => mapToScheduleXEvent(e, searchClassesOf(e))))
   }, { immediate: true })
 
@@ -248,7 +277,7 @@ export const useCalendarApp = () => {
     if (range) {
       loadViewEvents(range)
     }
-    if (route.query.date) replaceCalendarQuery({ date: null })
+    if (route.query.date || route.query.focus) replaceCalendarQuery({ date: null, focus: null })
   })
 
   // A background sync (middleware, settings) bumps syncVersion when Google had

@@ -40,12 +40,13 @@ const formatEventDate = (iso: string, allDay: boolean): string => {
   return d.toLocaleString(undefined, opts)
 }
 
-watch(query, (value) => {
+const onInput = (value: string) => {
+  filtersStore.setSearchQuery(value)
   if (value.trim()) isOpen.value = true
-})
+}
 
 const onFocus = () => {
-  isOpen.value = true
+  if (query.value.trim()) isOpen.value = true
 }
 
 const clearQuery = () => {
@@ -79,10 +80,11 @@ registerControls(calendarSearchControls, {
 <template>
   <div ref="wrapperRef" class="relative w-full max-w-md">
     <SupaInput
-      v-model="query"
+      :model-value="query"
       placeholder="Search events"
       leading-icon="heroicons:magnifying-glass"
       :ui="{ input: query ? 'pr-28' : '' }"
+      @update:model-value="onInput"
       @focus="onFocus"
       @keydown.enter="onEnter"
       @keydown.esc="onEscape"

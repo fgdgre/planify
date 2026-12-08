@@ -103,31 +103,22 @@ const openCreateNote = async () => {
           :ui="{ wrapper: 'w-fit' }"
         />
 
-        <div class="flex shrink-0 items-center gap-1 rounded-md border border-border p-1">
-          <button
-            v-for="option in linkedOptions"
-            :key="option.value"
-            type="button"
-            class="rounded px-3 py-1 text-xs font-medium transition-colors"
-            :class="filters.linked === option.value
-              ? 'bg-primary text-[#18181b]'
-              : 'text-placeholder hover:text-foreground'"
-            @click="setLinkedFilter(option.value)"
-          >
-            {{ option.label }}
-          </button>
-        </div>
+        <SupaSegmented
+          :model-value="filters.linked"
+          :options="linkedOptions"
+          @update:model-value="setLinkedFilter"
+        />
 
         <SupaDatePickerRange
           v-model="dateRange"
-          size="sm"
           :ui="{ modal: 'z-100' }"
         />
 
         <SupaButton
           v-if="hasActiveFilters"
-          variant="transparent"
-          size="sm"
+          outline
+          icon="lucide:x"
+          :ui="{ button: 'border-border text-foreground hover:bg-placeholder/10' }"
           @click="clearFilters"
         >
           Clear filters
