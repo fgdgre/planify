@@ -52,7 +52,7 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
       outline
       icon="lucide:refresh-cw"
       :loading="isRefreshing"
-      :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10' }"
+      :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10', icon: 'size-4' }"
       data-testid="calendar-refresh"
       @click="refreshEvents"
     >

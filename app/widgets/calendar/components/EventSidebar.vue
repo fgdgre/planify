@@ -209,24 +209,6 @@ const handleNoteAction = (action: unknown) => {
       </form>
 
       <template v-else>
-        <SupaTabButton
-          v-if="selectedEvent && !isOnCalendar"
-          label="Show in calendar"
-          :tab-filled="false"
-          :active-tab="false"
-          class="w-full flex-none"
-          data-testid="event-open-in-calendar"
-          @click="openInCalendar"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <SupaIcon name="lucide:calendar-search" />
-              <p>Show in calendar</p>
-            </div>
-            <SupaIcon name="lucide:arrow-right" />
-          </div>
-        </SupaTabButton>
-
         <EventDetailsPanel
           :selected-event="selectedEvent"
           :event-notes="eventNotes"
@@ -240,7 +222,24 @@ const handleNoteAction = (action: unknown) => {
           @dismiss="dismissCancelled"
           @note-click="openNote"
           @add-note="openNotePanel"
-        />
+        >
+          <template #after-add-note>
+            <SupaTabButton
+              v-if="!isOnCalendar"
+              label="Show in calendar"
+              :tab-filled="false"
+              :active-tab="false"
+              class="w-full flex-none"
+              data-testid="event-open-in-calendar"
+              @click="openInCalendar"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <p>Show in calendar</p>
+                <SupaIcon name="lucide:calendar-search" size="xs" />
+              </div>
+            </SupaTabButton>
+          </template>
+        </EventDetailsPanel>
       </template>
     </template>
   </SupaSplitSidebar>
