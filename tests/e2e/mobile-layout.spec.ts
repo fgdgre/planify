@@ -74,3 +74,46 @@ test.describe('mobile menu', () => {
     await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0)
   })
 })
+
+test.describe('mobile calendar', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+  const shownDay = (page: Page) => page.locator('.sx__week-grid__date').first().innerText()
+
+  async function swipe(page: Page, fromX: number, toX: number) {
+    await page.locator('.sx__view-container').evaluate((element, [x0, x1]) => {
+      const point = (x: number) => new Touch({ identifier: 1, target: element, clientX: x, clientY: 400 })
+      const fire = (type: string, x: number, active: boolean) =>
+        element.dispatchEvent(new TouchEvent(type, {
+          bubbles: true,
+          touches: active ? [point(x)] : [],
+          changedTouches: [point(x)],
+        }))
+      fire('touchstart', x0, true)
+      fire('touchmove', (x0 + x1) / 2, true)
+      fire('touchmove', x1, true)
+      fire('touchend', x1, false)
+    }, [fromX, toX])
+  }
+
+  test('swiping the day view steps between days', async ({ page }) => {
+    await openPage(page, '/demo/calendar')
+    const today = await shownDay(page)
+
+    await swipe(page, 300, 80)
+    await expect.poll(() => shownDay(page)).not.toBe(today)
+
+    await swipe(page, 80, 300)
+    await expect.poll(() => shownDay(page)).toBe(today)
+  })
+
+  test('offers a list view', async ({ page }) => {
+    await openPage(page, '/demo/calendar')
+
+    await page.locator('.sx__view-selection-selected-item').click()
+    await page.locator('.sx__view-selection-item', { hasText: 'List' }).click()
+
+    await expect(page.locator('.sx__list-event').first()).toBeVisible()
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
+  })
+})

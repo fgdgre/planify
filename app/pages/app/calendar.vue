@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ScheduleXCalendar } from '@schedule-x/vue'
-import { useCalendarApp } from '@widgets/calendar'
+import { useCalendarApp, useCalendarSwipe } from '@widgets/calendar'
 import { CalendarSearch } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import { useTourTarget } from '@shared/api/demo'
@@ -15,6 +15,7 @@ const { calendarApp, goToDate, openEventView, refreshEvents, isRefreshing } = us
 
 const gridRef = useTemplateRef('gridRef')
 useTourTarget('calendarGrid', gridRef)
+useCalendarSwipe(gridRef, calendarApp)
 
 const route = useRoute()
 const router = useRouter()
