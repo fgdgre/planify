@@ -9,7 +9,7 @@ defineProps<{
 <template>
   <button
     type="button"
-    class="flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors"
+    class="touch-hitbox flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors"
     :class="[
           tabFilled
             ? 'bg-primary/60 border-border! text-foreground'

@@ -157,6 +157,29 @@
   padding: 0 10px;
 }
 
+@media (pointer: coarse) {
+  .planify-calendar .sx__chevron-wrapper,
+  .planify-calendar .sx__today-button,
+  .planify-calendar .sx__view-selection-selected-item {
+    position: relative;
+  }
+
+  .planify-calendar .sx__chevron-wrapper::after,
+  .planify-calendar .sx__today-button::after,
+  .planify-calendar .sx__view-selection-selected-item::after {
+    content: '';
+    position: absolute;
+    inset-block: min(0px, calc((100% - 44px) / 2));
+    inset-inline: min(0px, calc((100% - 44px) / 2));
+  }
+
+  .planify-calendar .sx__view-selection-item {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
+
 @media (max-width: 749px) {
   .planify-calendar .sx__calendar-header {
     padding: 8px 12px;

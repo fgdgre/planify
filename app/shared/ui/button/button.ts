@@ -3,7 +3,7 @@ import { sizeVariants } from '~/shared/variants/size'
 
 export const button = tv({
   extend: sizeVariants,
-  base: 'flex gap-x-[5px] items-center justify-center cursor-pointer w-fit select-none transition-colors px-4 py-2 pointer-events-auto font-medium text-sm touch-manipulation',
+  base: 'flex gap-x-[5px] items-center justify-center cursor-pointer w-fit select-none transition-colors px-4 py-2 pointer-events-auto font-medium text-sm touch-manipulation touch-hitbox',
   variants: {
     color: {
       primary: 'bg-primary text-[#fff] hover:bg-primary/80',
