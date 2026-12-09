@@ -3,6 +3,7 @@ import { ROUTES } from "@shared/constants/routes";
 
 export const useAppSidebar = defineStore('sidebar', () => {
   const isSidebarCollapsed = ref(true)
+  const isMobileMenuOpen = ref(false)
 
   const sections = ref<SidebarSection[]>([
     {
@@ -49,5 +50,21 @@ export const useAppSidebar = defineStore('sidebar', () => {
     isSidebarCollapsed.value = !isSidebarCollapsed.value
   }
 
-  return { isSidebarCollapsed, sections, toggleSection, handleSidebarToggle }
+  const openMobileMenu = () => {
+    isMobileMenuOpen.value = true
+  }
+
+  const closeMobileMenu = () => {
+    isMobileMenuOpen.value = false
+  }
+
+  return {
+    isSidebarCollapsed,
+    isMobileMenuOpen,
+    sections,
+    toggleSection,
+    handleSidebarToggle,
+    openMobileMenu,
+    closeMobileMenu,
+  }
 })

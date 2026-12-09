@@ -25,7 +25,7 @@ const {
 <template>
   <div class="flex column flex-1 overflow-auto">
   
-    <div class="p-6 pb-16 space-y-8 max-w-4xl">
+    <div class="w-full min-w-0 p-4 pb-16 tablet:p-6 tablet:pb-16 space-y-8 max-w-4xl">
       <!-- Integrations -->
       <div class="space-y-4">
         <div>
@@ -43,7 +43,7 @@ const {
 
         <p v-if="isLoading" class="text-sm text-muted-foreground">Loading...</p>
 
-        <div v-if="accounts.length" class="flex gap-4 w-full">
+        <div v-if="accounts.length" class="flex flex-col tablet:flex-row gap-4 w-full">
           <div
             v-for="account in accounts"
             :key="account.id"
@@ -69,7 +69,7 @@ const {
 
       <!-- Event colors -->
       <div class="space-y-4">
-        <div class="flex items-start justify-between gap-4">
+        <div class="flex flex-col tablet:flex-row tablet:items-start justify-between gap-4">
           <div>
             <p class="text-xs text-muted-foreground uppercase tracking-wider">Appearance</p>
             <h2 class="text-xl font-semibold mt-1">Event Colors</h2>
@@ -79,7 +79,7 @@ const {
           </div>
 
           <!-- Actions — shown when dirty -->
-          <div v-if="isColorsDirty" class="flex items-center gap-2 shrink-0 pt-6">
+          <div v-if="isColorsDirty" class="flex items-center gap-2 shrink-0 tablet:pt-6">
             <SupaButton
               variant="transparent"
               :disabled="isColorsSaving"

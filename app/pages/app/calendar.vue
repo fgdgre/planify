@@ -49,17 +49,18 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
   <div ref="gridRef" class="planify-calendar flex-1 min-h-0 overflow-hidden">
     <ScheduleXCalendar :calendar-app="calendarApp">
       <template #headerContentRightPrepend>
-        <div class="flex items-center gap-2">
-          <CalendarSearch class="w-64" @select="handleSearchSelect" />
+        <div class="flex min-w-0 items-center gap-2">
+          <CalendarSearch class="min-w-0 flex-1 tablet:w-64 tablet:flex-none" @select="handleSearchSelect" />
           <SupaButton
             outline
             icon="lucide:refresh-cw"
             :loading="isRefreshing"
-            :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10', icon: 'size-4' }"
+            :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10 max-tablet:px-2.5', icon: 'size-4' }"
             data-testid="calendar-refresh"
+            :aria-label="isRefreshing ? 'Syncing events' : 'Sync events'"
             @click="refreshEvents"
           >
-            {{ isRefreshing ? 'Syncing events...' : 'Sync events' }}
+            <span class="max-tablet:sr-only">{{ isRefreshing ? 'Syncing events...' : 'Sync events' }}</span>
           </SupaButton>
         </div>
       </template>

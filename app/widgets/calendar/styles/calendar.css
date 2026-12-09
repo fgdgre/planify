@@ -149,3 +149,50 @@
   border-radius: 4px;
   font-size: 0.75rem;
 }
+
+.planify-calendar .sx__is-calendar-small .sx__today-button {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+}
+
+@media (max-width: 749px) {
+  .planify-calendar .sx__calendar-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .planify-calendar .sx__calendar-header-content {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .planify-calendar .sx__calendar-header-content:last-child {
+    width: 100%;
+  }
+
+  .planify-calendar .sx__calendar-header-content:last-child > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .planify-calendar .sx__date-picker-wrapper {
+    display: none;
+  }
+
+  .planify-calendar .sx__range-heading {
+    font-size: 1rem;
+  }
+
+  .planify-calendar .sx__forward-backward-navigation,
+  .planify-calendar .sx__chevron-wrapper {
+    height: 32px;
+  }
+
+  .planify-calendar .sx__chevron-wrapper {
+    min-height: 32px;
+    min-width: 32px;
+    width: 32px;
+  }
+}

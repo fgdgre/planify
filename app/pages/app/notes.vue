@@ -94,13 +94,13 @@ const openCreateNote = async () => {
   </Teleport>
 
   <div ref="scrollContainer" class="flex flex-col flex-1 overflow-auto">
-    <div class="flex flex-col flex-1 p-4 gap-4">
-      <div class="flex items-center gap-3">
+    <div class="flex flex-col flex-1 p-3 tablet:p-4 gap-4">
+      <div class="flex flex-wrap items-center gap-3">
         <SupaInput
           v-model="searchInput"
           placeholder="Search notes..."
           leading-icon="lucide:search"
-          :ui="{ wrapper: 'w-fit' }"
+          :ui="{ wrapper: 'w-full tablet:w-fit' }"
         />
 
         <SupaSegmented

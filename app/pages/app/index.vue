@@ -36,17 +36,17 @@ await load()
 <template>
   <div class="flex-1 overflow-auto">
     <section
-      class="flex flex-col gap-16 px-6 py-24 bg-[linear-gradient(135deg,#fff_0%,rgba(150,136,207,0.05)_50%,#fff_100%)]"
+      class="flex flex-col gap-10 tablet:gap-16 px-4 py-10 tablet:px-6 tablet:py-24 bg-[linear-gradient(135deg,#fff_0%,rgba(150,136,207,0.05)_50%,#fff_100%)]"
     >
       <div class="flex flex-col gap-6 max-w-[768px]">
-        <h1 class="text-[60px] leading-[60px] font-medium text-black">
+        <h1 class="text-[36px] leading-[40px] tablet:text-[60px] tablet:leading-[60px] font-medium text-black">
           Add your plans for today<br />
           <span class="text-primary">and a couple of easy tips</span>
         </h1>
-        <p class="text-xl leading-7 text-black/60 max-w-[576px]">
+        <p class="text-base leading-6 tablet:text-xl tablet:leading-7 text-black/60 max-w-[576px]">
           Choose an account, day, time, write notes and colour according to your mood
         </p>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center gap-3 tablet:gap-4">
           <SupaButton
             color="primary"
             icon="lucide:calendar"
@@ -69,7 +69,7 @@ await load()
         </div>
       </div>
 
-      <div class="border border-black/10 bg-white rounded-2xl p-8 flex flex-col gap-4">
+      <div class="border border-black/10 bg-white rounded-2xl p-4 tablet:p-8 flex flex-col gap-4">
         <EventsLineChart :buckets="buckets" />
 
         <div class="flex justify-between gap-2">
@@ -89,12 +89,12 @@ await load()
       </div>
     </section>
 
-    <section class="px-6 py-16">
+    <section class="px-4 py-10 tablet:px-6 tablet:py-16">
       <div ref="statsRef" class="flex flex-wrap gap-6">
         <div
           v-for="(stat, i) in stats"
           :key="stat.label"
-          class="flex-1 min-w-[280px] border border-black/10 rounded-[14px] p-8 flex flex-col gap-4 bg-white"
+          class="flex-1 min-w-[240px] border border-black/10 rounded-[14px] p-5 tablet:p-8 flex flex-col gap-4 bg-white"
         >
           <div
             class="size-12 rounded-[10px] flex items-center justify-center"
@@ -109,10 +109,10 @@ await load()
     </section>
 
     <section
-      class="px-6 pt-16 flex flex-col gap-8 min-h-[400px] bg-[linear-gradient(180deg,#fff_0%,rgba(150,136,207,0.05)_100%)]"
+      class="px-4 pt-10 tablet:px-6 tablet:pt-16 flex flex-col gap-8 min-h-[400px] bg-[linear-gradient(180deg,#fff_0%,rgba(150,136,207,0.05)_100%)]"
     >
       <div class="flex items-center justify-between gap-4">
-        <h2 class="text-3xl leading-9 font-medium text-black">Today's Schedule</h2>
+        <h2 class="text-2xl leading-8 tablet:text-3xl tablet:leading-9 font-medium text-black">Today's Schedule</h2>
         <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.CALENDAR)">
           View all
         </NuxtLink>
@@ -129,7 +129,7 @@ await load()
         <div
           v-for="event in todaysEvents"
           :key="event.id"
-          class="flex items-center gap-6 p-[24.8px] bg-white border border-black/10 rounded-[14px] w-full text-left cursor-pointer transition-colors hover:border-primary/50"
+          class="flex items-center gap-4 tablet:gap-6 p-4 tablet:p-[24.8px] bg-white border border-black/10 rounded-[14px] w-full text-left cursor-pointer transition-colors hover:border-primary/50"
           role="button"
           tabindex="0"
           @click="openEventView(event)"
@@ -173,7 +173,7 @@ await load()
 
       <div class="flex flex-col gap-4 pb-16">
         <div class="flex items-center justify-between gap-4">
-          <h2 class="text-3xl leading-9 font-medium text-black">Notes for today's events</h2>
+          <h2 class="text-2xl leading-8 tablet:text-3xl tablet:leading-9 font-medium text-black">Notes for today's events</h2>
           <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.NOTES)">
             View all
           </NuxtLink>
@@ -188,7 +188,7 @@ await load()
 
         <div
           v-else
-          class="grid grid-cols-[repeat(auto-fill,minmax(300px,360px))] gap-4 justify-start"
+          class="grid grid-cols-1 tablet:grid-cols-[repeat(auto-fill,minmax(300px,360px))] gap-4 justify-start"
         >
           <NotesItem
             v-for="note in todaysEventNotes"

@@ -7,10 +7,14 @@ import { useLogout } from "@features/auth";
 import { useUserStore } from "@entities/user";
 import { useNotificationsStore } from "@entities/notification";
 import { ROUTES } from "@shared/constants/routes";
+import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 import AppSidebarCalendars from "./AppSidebarCalendars.vue";
 
 const sidebarStore = useAppSidebar()
-const { isSidebarCollapsed, sections } = storeToRefs(sidebarStore)
+const { isSidebarCollapsed: isDesktopCollapsed, isMobileMenuOpen, sections } = storeToRefs(sidebarStore)
+
+const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
+const isSidebarCollapsed = computed(() => !isMobile.value && isDesktopCollapsed.value)
 
 const { unreadCount } = storeToRefs(useNotificationsStore())
 
@@ -45,7 +49,13 @@ defineEmits<{
 
 const { loading: logoutLoading, logout } = useLogout()
 
-const showOnHover = ref(true)
+const showOnHover = computed(() => !isMobile.value)
+
+const route = useRoute()
+watch(() => route.path, () => sidebarStore.closeMobileMenu())
+watch(isMobile, (mobile) => {
+  if (!mobile) sidebarStore.closeMobileMenu()
+})
 
 const isSidebarHovered = ref(false)
 
@@ -76,12 +86,23 @@ const sidebarFooterWrapper = computed(() =>
 
 
 <template>
+  <Transition name="backdrop">
+    <div
+      v-if="isMobile && isMobileMenuOpen"
+      class="fixed inset-0 z-20 bg-black/40"
+      data-testid="mobile-menu-backdrop"
+      @click="sidebarStore.closeMobileMenu()"
+    />
+  </Transition>
   <aside
     :class="[
       sidebarWrapper({
         theme: 'black',
         class: [
-          'sidebar w-[var(--sidebar-width)] overflow-hidden',
+          'sidebar overflow-hidden',
+          isMobile
+            ? ['w-[var(--sidebar-full-width)] max-w-[85vw]', isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full']
+            : 'w-[var(--sidebar-width)]',
           showOnHover && 'hover:w-[var(--sidebar-full-width)]',
         ],
       }),
@@ -113,7 +134,7 @@ const sidebarFooterWrapper = computed(() =>
         <AppSidebarContent
           :sections="sectionsWithBadges"
           :collapse-sections="isSidebarCollapsed && (!isSidebarHovered || !showOnHover)"
-          @link-click="$emit('linkClicked')"
+          @link-click="sidebarStore.closeMobileMenu(); $emit('linkClicked')"
           @toggle-section="(e) => $emit('toggleSection', e)"
         />
         <AppSidebarCalendars :collapsed="isSidebarCollapsed && (!isSidebarHovered || !showOnHover)" />
@@ -143,6 +164,16 @@ const sidebarFooterWrapper = computed(() =>
 </template>
 
 <style scoped>
+.backdrop-enter-active,
+.backdrop-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.backdrop-enter-from,
+.backdrop-leave-to {
+  opacity: 0;
+}
+
 .v-enter-active,
 .v-leave-active {
   transition: all 0.1s ease;
