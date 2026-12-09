@@ -83,7 +83,7 @@ registerControls(calendarSearchControls, {
       :model-value="query"
       placeholder="Search events"
       leading-icon="heroicons:magnifying-glass"
-      :ui="{ input: query ? 'pr-28' : '' }"
+      :ui="{ input: query ? 'pr-16' : '' }"
       @update:model-value="onInput"
       @focus="onFocus"
       @keydown.enter="onEnter"
@@ -101,10 +101,11 @@ registerControls(calendarSearchControls, {
 
     <span
       v-if="query.trim()"
-      class="absolute right-10 top-1/2 -translate-y-1/2 text-xs text-muted-foreground whitespace-nowrap pointer-events-none"
+      class="absolute right-9 top-1/2 -translate-y-1/2 min-w-5 rounded-full bg-placeholder/15 px-1.5 text-center text-xs font-medium leading-5 text-placeholder tabular-nums pointer-events-none"
       data-testid="search-count"
+      :aria-label="`${matchingEvents.length} ${matchingEvents.length === 1 ? 'result' : 'results'}`"
     >
-      {{ matchingEvents.length }} {{ matchingEvents.length === 1 ? 'result' : 'results' }}
+      {{ matchingEvents.length }}
     </span>
 
     <div
