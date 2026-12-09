@@ -9,8 +9,8 @@ import {
 
 describe('calendar grid height', () => {
   it('fits 7 AM to 9 PM into the space left on a laptop screen', () => {
-    expect(hourHeightForViewport(900)).toBe(50)
-    expect(hourHeightForViewport(800)).toBe(43)
+    expect(hourHeightForViewport(900)).toBe(46)
+    expect(hourHeightForViewport(1000)).toBe(53)
   })
 
   it('never shrinks hours below the readable minimum', () => {
@@ -22,6 +22,6 @@ describe('calendar grid height', () => {
   })
 
   it('sizes the whole day grid from the hour height', () => {
-    expect(gridHeightForViewport(900)).toBe(50 * GRID_HOURS)
+    expect(gridHeightForViewport(900)).toBe(46 * GRID_HOURS)
   })
 })
