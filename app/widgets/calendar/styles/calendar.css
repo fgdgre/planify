@@ -16,13 +16,54 @@
 }
 
 .planify-calendar .sx__calendar-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   align-items: center;
-  padding: 10px 16px;
-  gap: 12px;
+  padding: 16px 16px 10px;
+  column-gap: 12px;
+  row-gap: 6px;
 }
 
 .planify-calendar .sx__calendar-header-content {
-  gap: 8px;
+  display: contents;
+}
+
+.planify-calendar .sx__calendar-header-content:last-child > :first-child {
+  order: 1;
+}
+
+.planify-calendar .sx__date-picker-wrapper {
+  order: 2;
+}
+
+.planify-calendar .sx__calendar-header-content:last-child > :last-child {
+  order: 3;
+}
+
+.planify-calendar .sx__calendar-header::after {
+  content: "";
+  order: 4;
+  flex-basis: 100%;
+  height: 0;
+}
+
+.planify-calendar .sx__today-button {
+  order: 5;
+}
+
+.planify-calendar .sx__forward-backward-navigation {
+  order: 6;
+  margin-left: -4px;
+}
+
+.planify-calendar .sx__range-heading {
+  order: 7;
+}
+
+.planify-calendar .sx__view-selection {
+  order: 8;
+  margin-left: auto;
 }
 
 .planify-calendar .sx__today-button {
@@ -55,29 +96,6 @@
 
 .planify-calendar .sx__event {
   cursor: pointer;
-}
-
-@media (min-width: 750px) {
-  .planify-calendar .sx__calendar-header-content:first-child {
-    order: 1;
-    margin-left: auto;
-  }
-
-  .planify-calendar .sx__calendar-header-content:last-child {
-    order: 0;
-  }
-
-  .planify-calendar .sx__calendar-header-content:last-child > .sx__date-picker-wrapper {
-    order: 1;
-  }
-
-  .planify-calendar .sx__calendar-header-content:last-child > .sx__view-selection {
-    order: 2;
-  }
-
-  .planify-calendar .sx__calendar-header-content:last-child > :last-child {
-    order: 3;
-  }
 }
 
 .planify-calendar .sx__view-selection-label,
@@ -209,17 +227,8 @@
 
 @media (max-width: 749px) {
   .planify-calendar .sx__calendar-header {
-    padding: 8px 12px;
-    gap: 8px;
-  }
-
-  .planify-calendar .sx__calendar-header-content {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-
-  .planify-calendar .sx__calendar-header-content:last-child {
-    width: 100%;
+    padding: 12px 12px 8px;
+    column-gap: 8px;
   }
 
   .planify-calendar .sx__calendar-header-content:last-child > :first-child {
