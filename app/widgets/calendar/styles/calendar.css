@@ -196,3 +196,32 @@
     width: 32px;
   }
 }
+
+.planify-calendar.is-swiped-forwards .sx__view-container {
+  animation: planify-swipe-in-forwards 0.26s ease-out;
+}
+
+.planify-calendar.is-swiped-backwards .sx__view-container {
+  animation: planify-swipe-in-backwards 0.26s ease-out;
+}
+
+@keyframes planify-swipe-in-forwards {
+  from {
+    opacity: 0.4;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes planify-swipe-in-backwards {
+  from {
+    opacity: 0.4;
+    transform: translateX(-32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planify-calendar.is-swiped-forwards .sx__view-container,
+  .planify-calendar.is-swiped-backwards .sx__view-container {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia'
 import {
   createCalendar,
   createViewDay,
+  createViewList,
   createViewMonthAgenda,
   createViewMonthGrid,
   createViewWeek,
@@ -19,9 +20,11 @@ import {
   findEventElement,
   findSlotPoint,
   gridHeightForViewport,
+  loadRangeFor,
   mapToScheduleXEvent,
   registerControls,
   scrollToWorkingHoursWhenRendered,
+  showDate,
   showWeekView,
   useCalendar,
   useCalendarFilters,
@@ -157,6 +160,7 @@ export const useCalendarApp = () => {
       createViewWeek(),
       createViewMonthGrid(),
       createViewMonthAgenda(),
+      createViewList(),
     ],
     events: [],
     callbacks: {
@@ -164,7 +168,7 @@ export const useCalendarApp = () => {
         scrollToWorkingHours()
       },
       onRangeUpdate(range) {
-        loadViewEvents(range)
+        loadViewEvents(loadRangeFor(range))
         scrollToWorkingHours()
       },
       onEventClick(event) {
@@ -293,7 +297,7 @@ export const useCalendarApp = () => {
   onMounted(() => {
     const range = currentRange()
     if (range) {
-      loadViewEvents(range)
+      loadViewEvents(loadRangeFor(range))
     }
     if (route.query.date || route.query.focus) replaceCalendarQuery({ date: null, focus: null })
   })
@@ -305,16 +309,12 @@ export const useCalendarApp = () => {
     () => {
       if (isRefreshing.value) return
       const range = currentRange()
-      if (range) loadViewEvents(range)
+      if (range) loadViewEvents(loadRangeFor(range))
     },
   )
 
   const goToDate = (iso: string) => {
-    const ymd = isoToYmd(iso)
-    const ctrl = (calendarApp as any).setDate ?? (calendarApp as any).calendarControls?.setDate
-    if (typeof ctrl === 'function') {
-      ctrl.call(calendarApp, ymd)
-    }
+    showDate(calendarApp, Temporal.PlainDate.from(isoToYmd(iso)))
   }
 
   // Manual refresh: force a Google sync for every connected account, then
@@ -326,7 +326,7 @@ export const useCalendarApp = () => {
       await syncAllAccounts({ force: true })
 
       const range = currentRange()
-      if (range) await loadViewEvents(range)
+      if (range) await loadViewEvents(loadRangeFor(range))
     } finally {
       isRefreshing.value = false
     }
