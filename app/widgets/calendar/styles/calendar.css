@@ -1,0 +1,151 @@
+.planify-calendar {
+  --sx-color-primary: var(--primary-deep);
+  --sx-color-on-primary: #fff;
+  --sx-color-primary-container: var(--primary-soft);
+  --sx-color-on-primary-container: var(--primary-deep);
+  --sx-color-neutral: var(--placeholder);
+  --sx-internal-color-text: var(--foreground);
+  --sx-border: 1px solid var(--border);
+  --sx-calendar-header-input-font-size: 0.875rem;
+  --sx-rounding-extra-small: 6px;
+}
+
+.planify-calendar .sx__calendar {
+  border: 0;
+  border-radius: 0;
+}
+
+.planify-calendar .sx__calendar-header {
+  align-items: center;
+  padding: 10px 16px;
+  gap: 12px;
+}
+
+.planify-calendar .sx__calendar-header-content {
+  gap: 8px;
+}
+
+.planify-calendar .sx__today-button {
+  height: 36px;
+  padding: 0 14px;
+  font-weight: 500;
+  border-radius: 6px;
+}
+
+.planify-calendar .sx__forward-backward-navigation {
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+
+.planify-calendar .sx__chevron-wrapper {
+  min-height: 36px;
+  min-width: 36px;
+  height: 36px;
+  width: 36px;
+  border-radius: 6px;
+}
+
+.planify-calendar .sx__range-heading {
+  font-size: 1.125rem;
+  font-weight: 600;
+  max-width: none;
+  margin-left: 4px;
+}
+
+.planify-calendar .sx__view-selection-label,
+.planify-calendar .sx__date-input-label {
+  display: none;
+}
+
+.planify-calendar .sx__view-selection-selected-item {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.planify-calendar .sx__date-input {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+}
+
+.planify-calendar .sx__week-grid__date {
+  flex-flow: row;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.planify-calendar .sx__week-grid__day-name {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.planify-calendar .sx__week-grid__date-number {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  height: 28px;
+  width: 28px;
+  color: var(--foreground);
+}
+
+.planify-calendar .sx__week-grid__date--is-today .sx__week-grid__date-number {
+  color: #fff;
+}
+
+.planify-calendar .sx__week-grid__date--is-today .sx__week-grid__day-name {
+  color: var(--primary-deep);
+}
+
+.planify-calendar .sx__week-grid__hour-text {
+  font-size: 0.6875rem;
+  color: var(--placeholder);
+}
+
+.planify-calendar .sx__week-grid__hour,
+.planify-calendar .sx__time-grid-day {
+  border-color: rgb(228 228 231 / 0.7);
+}
+
+.planify-calendar .sx__time-grid-event {
+  border-radius: 6px;
+  border-inline-start-width: 3px !important;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.planify-calendar .sx__time-grid-event-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.planify-calendar .sx__time-grid-event-time,
+.planify-calendar .sx__event-text {
+  font-size: 0.6875rem;
+  opacity: 0.85;
+}
+
+.planify-calendar .sx__event-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.planify-calendar .sx__date-grid-event {
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.planify-calendar .sx__month-grid-day__header-date {
+  font-size: 0.8125rem;
+}
+
+.planify-calendar .sx__month-grid-event {
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
