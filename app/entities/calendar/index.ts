@@ -9,7 +9,7 @@ export type { CalendarControls, ScreenPoint, CalendarSearchControls, EventSideba
 export { PRESET_COLORS, INTERNAL_CALENDAR_COLOR } from './constants/colors'
 export { mapToScheduleXEvent, mapCalendarEventRowToDisplay } from './helpers'
 export { INTERNAL_SOURCE_ID, sourceIdOf, isEventVisible } from './helpers/filters'
-export { scrollToWorkingHoursWhenRendered } from './helpers/scroll'
+export { gridHeightForViewport, scrollToWorkingHoursWhenRendered } from './helpers/scroll'
 export { findEventElement, findSlotPoint } from './helpers/tour-geometry'
 export { showWeekView } from './helpers/view'
 export { default as EventDetailsPanel } from './components/EventDetailsPanel.vue'

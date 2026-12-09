@@ -62,7 +62,7 @@ const valueLabelsPlugin: Plugin<'line'> = {
     if (!meta?.data?.length) return
 
     ctx.save()
-    ctx.font = '500 14px Inter, sans-serif'
+    ctx.font = '500 14px Onest, sans-serif'
     ctx.fillStyle = 'rgba(0,0,0,0.7)'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'

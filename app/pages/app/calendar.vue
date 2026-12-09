@@ -46,30 +46,28 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
     </SupaButton>
   </Teleport>
 
-  <div class="flex items-center gap-2 px-4 pt-4 pb-2">
-    <CalendarSearch @select="handleSearchSelect" />
-    <SupaButton
-      outline
-      icon="lucide:refresh-cw"
-      :loading="isRefreshing"
-      :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10', icon: 'size-4' }"
-      data-testid="calendar-refresh"
-      @click="refreshEvents"
-    >
-      {{ isRefreshing ? 'Syncing events...' : 'Sync events' }}
-    </SupaButton>
-  </div>
-
-  <div ref="gridRef" class="flex-1 min-h-0 overflow-hidden">
-    <ScheduleXCalendar :calendar-app="calendarApp" />
+  <div ref="gridRef" class="planify-calendar flex-1 min-h-0 overflow-hidden">
+    <ScheduleXCalendar :calendar-app="calendarApp">
+      <template #headerContentRightPrepend>
+        <div class="flex items-center gap-2">
+          <CalendarSearch class="w-64" @select="handleSearchSelect" />
+          <SupaButton
+            outline
+            icon="lucide:refresh-cw"
+            :loading="isRefreshing"
+            :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10', icon: 'size-4' }"
+            data-testid="calendar-refresh"
+            @click="refreshEvents"
+          >
+            {{ isRefreshing ? 'Syncing events...' : 'Sync events' }}
+          </SupaButton>
+        </div>
+      </template>
+    </ScheduleXCalendar>
   </div>
 </template>
 
 <style scoped>
-:deep(.sx__calendar) {
-  border: 0 !important;
-}
-
 /* Give Schedule-X a bounded height so its own view container scrolls the grid
    and the calendar header and week header stay in view. */
 :deep(.sx-vue-calendar-wrapper) {

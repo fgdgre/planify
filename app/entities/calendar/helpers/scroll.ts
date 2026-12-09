@@ -62,3 +62,17 @@ export function scrollToWorkingHoursWhenRendered(getRoot: () => HTMLElement | un
   }
   requestAnimationFrame(attempt)
 }
+
+export const VISIBLE_HOURS = 12
+export const MIN_HOUR_HEIGHT = 40
+export const MAX_HOUR_HEIGHT = 72
+export const GRID_CHROME_HEIGHT = 190
+
+export function hourHeightForViewport(viewportHeight: number): number {
+  const fit = Math.floor((viewportHeight - GRID_CHROME_HEIGHT) / VISIBLE_HOURS)
+  return Math.min(MAX_HOUR_HEIGHT, Math.max(MIN_HOUR_HEIGHT, fit))
+}
+
+export function gridHeightForViewport(viewportHeight: number): number {
+  return hourHeightForViewport(viewportHeight) * GRID_HOURS
+}

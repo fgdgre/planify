@@ -11,12 +11,14 @@ import { createDragAndDropPlugin } from '@schedule-x/drag-and-drop'
 import { createResizePlugin } from '@schedule-x/resize'
 import { createCurrentTimePlugin } from '@schedule-x/current-time'
 import '@schedule-x/theme-default/dist/index.css'
+import '../styles/calendar.css'
 import 'temporal-polyfill/global'
 
 import {
   calendarControls,
   findEventElement,
   findSlotPoint,
+  gridHeightForViewport,
   mapToScheduleXEvent,
   registerControls,
   scrollToWorkingHoursWhenRendered,
@@ -145,6 +147,7 @@ export const useCalendarApp = () => {
     dayBoundaries: { start: '00:00', end: '24:00' },
     weekOptions: {
       eventWidth: 95,
+      gridHeight: gridHeightForViewport(window.innerHeight),
     },
     timezone: Temporal.Now.timeZoneId(),
     views: [
@@ -271,6 +274,16 @@ export const useCalendarApp = () => {
   )
 
   const currentRange = () => (calendarApp as any).$app?.calendarState.range.value
+
+  const resizeGrid = () => {
+    const weekOptions = (calendarApp as any).$app?.config.weekOptions
+    if (!weekOptions) return
+    const gridHeight = gridHeightForViewport(window.innerHeight)
+    if (weekOptions.value.gridHeight === gridHeight) return
+    weekOptions.value = { ...weekOptions.value, gridHeight }
+  }
+
+  useEventListener(window, 'resize', useDebounceFn(resizeGrid, 150))
 
   onMounted(() => {
     const range = currentRange()
