@@ -76,6 +76,10 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
   height: 100%;
 }
 
+:deep(.sx__week-grid) {
+  isolation: isolate;
+}
+
 :deep(.sx__time-grid-event.is-event-copy),
 :deep(.sx__date-grid-event.sx__date-grid-event--copy) {
   opacity: 0.92;
