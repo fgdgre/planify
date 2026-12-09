@@ -15,7 +15,7 @@ const model = defineModel<T>({ required: true })
       type="button"
       role="tab"
       :aria-selected="model === option.value"
-      class="h-full rounded px-3 text-xs font-medium transition-colors"
+      class="touch-hitbox h-full rounded px-3 text-xs font-medium transition-colors"
       :class="model === option.value
         ? 'bg-primary text-[#18181b]'
         : 'text-placeholder hover:text-foreground'"

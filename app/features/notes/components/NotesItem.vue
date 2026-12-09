@@ -51,7 +51,7 @@ const handleItemAction = (action: unknown) => {
           <SupaDropdown
             @update:model-value="handleItemAction"
             :items="cardItemActions"
-            :ui="{ trigger: 'w-8 h-8 min-w-8 p-0 justify-center border-none shadow-none!' }"
+            :ui="{ trigger: 'w-8 h-8 min-w-8 pointer-coarse:size-11 pointer-coarse:min-w-11 p-0 justify-center border-none shadow-none!' }"
           >
             <template #menuTrigger>
               <SupaIcon size="sm" name="pepicons-pencil:dots-y" />

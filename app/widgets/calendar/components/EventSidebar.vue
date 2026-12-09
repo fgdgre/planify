@@ -106,7 +106,7 @@ const handleNoteAction = (action: unknown) => {
 
         <SupaDropdown
           :items="noteActionItems"
-          :ui="{ trigger: 'w-9 h-9 min-w-9 p-0 justify-center border-none shadow-none!', menuContent: 'z-1000' }"
+          :ui="{ trigger: 'w-9 h-9 min-w-9 pointer-coarse:size-11 pointer-coarse:min-w-11 p-0 justify-center border-none shadow-none!', menuContent: 'z-1000' }"
           @update:model-value="handleNoteAction"
         >
           <template #menuTrigger>
@@ -161,20 +161,20 @@ const handleNoteAction = (action: unknown) => {
         />
 
         <div v-if="!formData.all_day" class="grid grid-cols-2 gap-3">
-          <div class="space-y-1.5">
+          <div class="min-w-0 space-y-1.5">
             <label class="text-sm font-medium text-foreground">Start time</label>
             <input
               v-model="formData.startTime"
               type="time"
-              class="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
+              class="block w-full min-w-0 min-h-9 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
-          <div class="space-y-1.5">
+          <div class="min-w-0 space-y-1.5">
             <label class="text-sm font-medium text-foreground">End time</label>
             <input
               v-model="formData.endTime"
               type="time"
-              class="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
+              class="block w-full min-w-0 min-h-9 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>

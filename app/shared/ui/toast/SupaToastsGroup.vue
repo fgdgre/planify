@@ -21,7 +21,7 @@ const closeToast = (id: string) => {
     <TransitionGroup
       tag="ul"
       name="toasts"
-      :class="staticPosition ? 'relative w-full' : 'fixed bottom-[14px] right-[14px] tablet:bottom-auto tablet:top-[14px] w-[calc(100%-28px)] max-w-[420px] z-50'"
+      :class="staticPosition ? 'relative w-full' : 'fixed top-[68px] tablet:top-[14px] right-[14px] w-[calc(100%-28px)] max-w-[420px] z-50'"
     >
       <li v-for="toast in toasts" :key="toast.id" class="w-full [&:not(:first-child)]:mt-[10px]">
         <SupaToast

@@ -21,8 +21,8 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
 </script>
 
 <template>
-  <div class="grid grid-cols-2 h-full w-full">
-    <div class="bg-primary w-full flex items-center justify-center p-12">
+  <div class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
+    <div class="bg-primary w-full hidden lg:flex items-center justify-center p-12">
       <div class="flex flex-col gap-12 text-white max-w-[420px] w-full">
         <div class="flex flex-col gap-6">
           <h2 class="text-5xl font-medium">Plan everything,<br />effortlessly</h2>
@@ -57,7 +57,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
       </div>
     </div>
 
-    <div class="px-[75px] flex items-center justify-center">
+    <div class="px-6 py-10 tablet:px-[75px] flex items-center justify-center">
       <div class="max-w-[350px] w-full">
         <div class="flex gap-2 items-center">
           <svg class="w-10 h-10" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">

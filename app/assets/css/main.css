@@ -169,3 +169,30 @@ html {
         transition: none !important;
     }
 }
+
+@utility touch-hitbox {
+    @media (pointer: coarse) {
+        position: relative;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset-block: min(0px, calc((100% - 44px) / 2));
+            inset-inline: min(0px, calc((100% - 44px) / 2));
+        }
+    }
+}
+
+@media (max-width: 749px) {
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+    textarea,
+    select,
+    [contenteditable='true'] {
+        font-size: 16px;
+    }
+}
+
+input[type='time']::-webkit-date-and-time-value,
+input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+}
