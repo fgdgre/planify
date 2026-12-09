@@ -48,7 +48,7 @@ watch(() => props.discardSignal, (value, prev) => {
   <div class="space-y-6">
     <!-- Loading skeleton -->
     <template v-if="isLoading">
-      <div class="grid grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 tablet:grid-cols-4 gap-4">
         <div v-for="i in 4" :key="i" class="space-y-3">
           <SupaSkeleton class="h-4 w-3/4 rounded" />
           <SupaSkeleton class="h-8 w-full rounded-md" />
@@ -60,7 +60,7 @@ watch(() => props.discardSignal, (value, prev) => {
 
     <template v-else>
       <!-- Form grid -->
-      <div class="grid grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 tablet:grid-cols-4 gap-4">
         <div
           v-for="(source, index) in sources"
           :key="source.key"
@@ -141,12 +141,12 @@ watch(() => props.discardSignal, (value, prev) => {
       </div>
 
       <!-- Calendar preview -->
-      <div class="border border-border rounded-md overflow-hidden">
+      <div class="border border-border rounded-md overflow-x-auto">
         <p class="px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border bg-muted/30">
           Preview
         </p>
 
-        <div class="grid grid-cols-5 border-b border-border">
+        <div class="grid min-w-[480px] grid-cols-5 border-b border-border">
           <div
             v-for="day in WEEK_DAYS"
             :key="day"
@@ -156,7 +156,7 @@ watch(() => props.discardSignal, (value, prev) => {
           </div>
         </div>
 
-        <div class="grid grid-cols-5 min-h-[96px] p-1 gap-1">
+        <div class="grid min-w-[480px] grid-cols-5 min-h-[96px] p-1 gap-1">
           <div
             v-for="(day, dayIndex) in WEEK_DAYS"
             :key="day"

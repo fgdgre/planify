@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 import { useAppSidebar } from "@entities/sidebar";
 import { AppSidebar } from "@widgets/app-sidebar";
 import { EventSidebar } from '@widgets/calendar'
@@ -17,6 +18,7 @@ useTourTarget('pageContent', mainRef)
 
 const sidebarStore = useAppSidebar()
 const { isSidebarCollapsed } = storeToRefs(sidebarStore)
+const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 
 const { user } = storeToRefs(useUserStore())
 const unreadNotifications = useUnreadNotifications()
@@ -49,16 +51,27 @@ onBeforeUnmount(() => unreadNotifications.stop())
 <template>
   <div
     class="layout"
-    :class="[isSidebarCollapsed && 'layout--collapsed']"
+    :class="[isSidebarCollapsed && 'layout--collapsed', isMobile && 'layout--mobile']"
   >
     <AppSidebar />
     <EventSidebar />
     <NoteSidebar />
 
     <main ref="mainRef" class="main pl-[var(--sidebar-width)]">
-      <div class="flex items-center justify-between gap-4 p-4 border-b border-border">
-        <h1 class="text-2xl font-medium">{{ layoutTitle }}</h1>
-        <div id="page-header-actions" class="flex items-center gap-2" />
+      <div class="flex items-center justify-between gap-3 p-3 tablet:p-4 border-b border-border">
+        <div class="flex min-w-0 items-center gap-2">
+          <SupaButton
+            v-if="isMobile"
+            icon="lucide:menu"
+            variant="transparent"
+            :ui="{ button: '-ml-1 shrink-0', icon: 'size-5' }"
+            test-id="mobile-menu-button"
+            aria-label="Open menu"
+            @click="sidebarStore.openMobileMenu()"
+          />
+          <h1 class="truncate text-xl tablet:text-2xl font-medium">{{ layoutTitle }}</h1>
+        </div>
+        <div id="page-header-actions" class="flex shrink-0 items-center gap-2" />
       </div>
       <div class="overflow-hidden flex flex-col flex-1">
         <slot />

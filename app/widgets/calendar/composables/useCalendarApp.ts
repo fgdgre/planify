@@ -45,6 +45,8 @@ const toMs = (v: unknown): number => {
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/
 
+const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches
+
 const initialDate = (raw: unknown): Temporal.PlainDate => {
   if (typeof raw === 'string' && YMD.test(raw)) {
     try {
@@ -224,7 +226,10 @@ export const useCalendarApp = () => {
         }
       },
     },
-  }, [createDragAndDropPlugin(), createResizePlugin(), createCurrentTimePlugin()])
+  }, [
+    ...(isTouchDevice() ? [] : [createDragAndDropPlugin(), createResizePlugin()]),
+    createCurrentTimePlugin(),
+  ])
 
   const searchClassesOf = (event: CalendarEventDisplay) => {
     if (!isSearching.value) return []

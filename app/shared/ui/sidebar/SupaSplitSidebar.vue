@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTourTarget } from '@shared/api/demo'
+import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 
 const isOpen = defineModel<boolean>()
 
@@ -43,6 +44,8 @@ defineEmits<{
   submit: []
   cancel: []
 }>()
+
+const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 </script>
 
 <template>
@@ -54,7 +57,7 @@ defineEmits<{
     no-padding
     :prevent-close="preventClose"
     :ui="{
-      wrapper: expanded ? expandedWrapperClass : compactWrapperClass,
+      wrapper: isMobile ? 'w-full max-w-full' : expanded ? expandedWrapperClass : compactWrapperClass,
       mainContent: 'w-full p-0',
       title: 'border-b border-border h-12',
       footer: 'h-min flex-0',
@@ -81,20 +84,22 @@ defineEmits<{
       <div
         v-else
         class="h-full overflow-hidden border-b border-border"
-        :class="expanded ? 'grid' : 'flex flex-col'"
-        :style="expanded ? { gridTemplateColumns: `minmax(0, 1fr) ${contextWidth}` } : {}"
+        :class="expanded && !isMobile ? 'grid' : 'flex flex-col'"
+        :style="expanded && !isMobile ? { gridTemplateColumns: `minmax(0, 1fr) ${contextWidth}` } : {}"
       >
         <section
           v-if="expanded"
-          class="flex min-w-0 flex-col gap-4 overflow-hidden border-r border-border p-6"
-          :class="mainClass"
+          class="flex min-w-0 flex-col gap-4 overflow-hidden border-border"
+          :class="[isMobile ? 'flex-1 border-b p-4' : 'border-r p-6', mainClass]"
         >
           <slot name="main" />
         </section>
 
         <section
           class="flex min-w-0 flex-col overflow-y-auto"
-          :class="expanded ? ['bg-placeholder/5 p-4', contextClass] : ['flex-1 p-6', compactClass]"
+          :class="expanded
+            ? ['bg-placeholder/5 p-4', isMobile && 'max-h-[40%] shrink-0', contextClass]
+            : ['flex-1', isMobile ? 'p-4' : 'p-6', compactClass]"
         >
           <slot name="context" />
         </section>
