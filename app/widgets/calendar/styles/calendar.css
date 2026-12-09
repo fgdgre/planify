@@ -53,6 +53,33 @@
   margin-left: 4px;
 }
 
+.planify-calendar .sx__event {
+  cursor: pointer;
+}
+
+@media (min-width: 750px) {
+  .planify-calendar .sx__calendar-header-content:first-child {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .planify-calendar .sx__calendar-header-content:last-child {
+    order: 0;
+  }
+
+  .planify-calendar .sx__calendar-header-content:last-child > .sx__date-picker-wrapper {
+    order: 1;
+  }
+
+  .planify-calendar .sx__calendar-header-content:last-child > .sx__view-selection {
+    order: 2;
+  }
+
+  .planify-calendar .sx__calendar-header-content:last-child > :last-child {
+    order: 3;
+  }
+}
+
 .planify-calendar .sx__view-selection-label,
 .planify-calendar .sx__date-input-label {
   display: none;
