@@ -6,9 +6,6 @@
 //   node scripts/serve-with-headers.mjs [dir] [port]
 //
 // Also importable: `startServer({ dir, port })` resolves to `{ server, url }`.
-//
-// Unknown paths fall back to `200.html` (the SPA shell `nuxt generate` writes
-// for ssr:false), like a Netlify `/* /200.html 200` rewrite.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
@@ -25,6 +22,7 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 }
 
 /**
@@ -82,21 +80,26 @@ function resolveFile(root, pathname) {
 export async function startServer({ dir = '.output/public', port = 0 } = {}) {
   const root = join(process.cwd(), dir)
   const rules = parseHeadersFile(readFileSync(join(root, '_headers'), 'utf8'))
-  const shell = join(root, '200.html')
+  const notFoundPage = join(root, '404.html')
 
   const server = createServer((req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost')
 
     let file
     try {
-      file = resolveFile(root, pathname) ?? (extname(pathname) ? null : shell)
+      file = resolveFile(root, pathname)
     } catch {
       // Malformed percent-encoding (decodeURIComponent throws): a bad request, not a crash.
       res.writeHead(400).end('Bad request')
       return
     }
 
-    if (!file || !existsSync(file)) {
+    if (!file) {
+      if (!extname(pathname) && existsSync(notFoundPage)) {
+        res.writeHead(404, { 'Content-Type': MIME['.html'], ...headersFor(rules, pathname) })
+        createReadStream(notFoundPage).pipe(res)
+        return
+      }
       res.writeHead(404, headersFor(rules, pathname)).end('Not found')
       return
     }

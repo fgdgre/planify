@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getRouteAccess } from '@shared/constants/public-routes'
 
 describe('getRouteAccess', () => {
-  it.each(['/', '/privacy-policy/', '/terms-of-service', '/demo', '/demo/', '/demo/calendar'])(
+  it.each(['/', '/privacy-policy/', '/terms-of-service', '/demo', '/demo/', '/demo/calendar', '/guides/merge-google-calendars', '/features/meeting-notes', '/for/freelancers'])(
     'treats %s as marketing',
     (path) => expect(getRouteAccess(path)).toBe('marketing'),
   )
@@ -12,7 +12,7 @@ describe('getRouteAccess', () => {
     (path) => expect(getRouteAccess(path)).toBe('auth'),
   )
 
-  it.each(['/app', '/app/calendar', '/app/settings', '/demos', '/unknown'])(
+  it.each(['/app', '/app/calendar', '/app/settings', '/demos', '/unknown', '/guidesx', '/formal'])(
     'treats %s as app',
     (path) => expect(getRouteAccess(path)).toBe('app'),
   )

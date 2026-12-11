@@ -46,7 +46,7 @@ const feed = [
             <div class="py-1.5 text-center text-placeholder">Thu</div>
             <div class="py-1.5 text-center text-placeholder">Fri</div>
 
-            <div class="h-11 border-t border-zinc-100 px-1 py-[3px] text-zinc-400">9</div>
+            <div class="h-11 border-t border-zinc-100 px-1 py-[3px] text-zinc-500">9</div>
             <div class="relative h-11 border-t border-l border-zinc-100">
               <div class="absolute inset-x-1 top-[3px] z-10 h-20 overflow-hidden rounded-md border-l-[3px] border-[#e5484d] bg-[#fdeaea] px-[7px] py-[5px] text-[10px] leading-tight font-medium text-[#b4232a]">Acme standup</div>
             </div>
@@ -59,7 +59,7 @@ const feed = [
               <div class="absolute inset-x-1 top-[3px] z-10 h-9 overflow-hidden rounded-md border-l-[3px] border-[#e5484d] bg-[#fdeaea] px-[7px] py-[5px] text-[10px] leading-tight font-medium text-[#b4232a]">Acme sync</div>
             </div>
 
-            <div class="h-11 border-t border-zinc-100 px-1 py-[3px] text-zinc-400">10</div>
+            <div class="h-11 border-t border-zinc-100 px-1 py-[3px] text-zinc-500">10</div>
             <div class="h-11 border-t border-l border-zinc-100" />
             <div class="relative h-11 border-t border-l border-zinc-100">
               <div class="absolute inset-x-1 top-[3px] z-10 h-20 overflow-hidden rounded-md border-l-[3px] border-[#3e7bfa] bg-[#e8effe] px-[7px] py-[5px] text-[10px] leading-tight font-medium text-[#2357c4]">Dentist</div>

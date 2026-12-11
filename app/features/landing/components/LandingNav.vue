@@ -15,9 +15,9 @@ const { y } = useWindowScroll()
     </NuxtLink>
 
     <div class="hidden gap-7 text-placeholder tablet:flex">
-      <a href="#product">Product</a>
-      <a href="#how-it-works">How it works</a>
-      <a href="#demo">Demo</a>
+      <a href="/#product">Product</a>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#demo">Demo</a>
     </div>
 
     <div class="flex gap-2.5">
@@ -29,7 +29,7 @@ const { y } = useWindowScroll()
       </NuxtLink>
       <NuxtLink
         :to="ROUTES.SIGNUP"
-        class="rounded-[9px] bg-primary px-4 py-2.5 font-semibold text-white shadow-[0_8px_24px_-10px_var(--primary-deep)]"
+        class="rounded-[9px] bg-primary-deep px-4 py-2.5 font-semibold text-white shadow-[0_8px_24px_-10px_var(--primary-deep)]"
       >
         Start free
       </NuxtLink>

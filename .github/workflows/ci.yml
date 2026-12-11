@@ -179,8 +179,13 @@ jobs:
           echo "Security headers:"
           grep -E "^  (Content-Security-Policy|Strict-Transport-Security|X-Frame-Options)" .output/public/_headers
 
-      - name: Add SPA fallback for Netlify
-        run: echo '/*  /index.html  200' > .output/public/_redirects
+      - name: Verify marketing pages are prerendered
+        run: |
+          for page in index.html guides/merge-google-calendars/index.html features/meeting-notes/index.html features/calendar-change-notifications/index.html for/freelancers/index.html; do
+            grep -q "<h1" ".output/public/${page}" || (echo "::error::${page} has no prerendered <h1>" && exit 1)
+            grep -q 'rel="canonical"' ".output/public/${page}" || (echo "::error::${page} has no canonical link" && exit 1)
+          done
+          test -f .output/public/404.html || (echo "::error::404.html missing: unknown URLs would not return 404" && exit 1)
 
       - name: Deploy to Netlify
         env:

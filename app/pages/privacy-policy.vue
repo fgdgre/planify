@@ -1,3 +1,14 @@
+<script setup lang="ts">
+import { useMarketingSeo } from '@shared/lib/seo'
+import { ROUTES } from '@shared/constants/routes'
+
+useMarketingSeo({
+  title: 'Privacy Policy | Planify',
+  description: 'How Planify uses Google Calendar data: what is stored, what is never shared, and how to have your data removed.',
+  path: ROUTES.PRIVACY_POLICY,
+})
+</script>
+
 <template>
   <main class="mx-auto max-w-3xl px-6 py-16">
     <h1 class="text-3xl font-bold">Privacy Policy</h1>

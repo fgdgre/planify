@@ -1,23 +1,79 @@
 <script setup lang="ts">
-import { landingEffects, LandingNav, LandingHero, LandingPain, LandingDemo, LandingFeatureCards, LandingSteps, LandingFooter } from '@features/landing'
+import { landingEffects, LandingNav, LandingHero, LandingPain, LandingDemo, LandingFeatureCards, LandingSteps, LandingFooter, LandingFaq } from '@features/landing'
+import { APP_ID, ORGANIZATION_ID, SITE_NAME, SITE_URL, WEBSITE_ID, absoluteUrl, faqJsonLd, useMarketingSeo } from '@shared/lib/seo'
+import { ROUTES } from '@shared/constants/routes'
 
 definePageMeta({ layout: false })
 
-const title = 'Planify — all your calendars in one place'
-const description = 'Planify brings several Google Calendars into one view and keeps notes attached to the events they belong to.'
+const description = 'See events from every Google account (client, work and personal) on one calendar. Write notes inside meetings and get one feed of what changed. Free.'
 
-useHead({
-  title,
-  meta: [
-    { name: 'description', content: description },
-    { property: 'og:title', content: title },
-    { property: 'og:description', content: description },
-    { property: 'og:type', content: 'website' },
-  ],
-  // Inter is self-hosted (see main.css): the CSP allows fonts from 'self' only,
-  // and the landing makes no third-party requests.
-  link: [
-    { rel: 'preload', href: '/fonts/inter-latin-var.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
+const faqs = [
+  {
+    question: 'What is Planify?',
+    answer: 'Planify is a web calendar that shows events from several Google accounts on one grid. You can write notes inside any event, and a Notifications page lists new invites, cancellations and other changes across every connected account.',
+  },
+  {
+    question: 'Is Planify free?',
+    answer: 'Yes. Planify is free to use and there is no paid plan.',
+  },
+  {
+    question: 'How is this different from sharing calendars in Google Calendar?',
+    answer: 'Sharing needs the owner of every calendar, and sometimes a Google Workspace admin, to allow it, and it only gives you the events. Planify connects each Google account through its own Google sign-in, so nobody else has to change a setting, and it adds meeting notes and change notifications on top.',
+  },
+  {
+    question: 'Can other people see my notes?',
+    answer: 'No. Notes are stored in your Planify account and are not added to the Google event, so guests and other attendees never see them.',
+  },
+  {
+    question: 'Which calendars does Planify support?',
+    answer: 'Google Calendar: personal Gmail accounts and Google Workspace accounts whose organization allows third-party apps. Planify also has its own calendar for events you create in it. Outlook and iCloud are not supported yet.',
+  },
+  {
+    question: 'Does Planify work on my phone?',
+    answer: 'Yes, in the browser. Planify is a web app that adapts to small screens, so there is nothing to install.',
+  },
+]
+
+useMarketingSeo({
+  title: 'Planify: All Your Google Calendars in One View, With Notes',
+  description,
+  path: ROUTES.LANDING,
+  jsonLd: [
+    {
+      '@type': 'Organization',
+      '@id': ORGANIZATION_ID,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: absoluteUrl('/logo-512.png'),
+    },
+    {
+      '@type': 'WebSite',
+      '@id': WEBSITE_ID,
+      name: SITE_NAME,
+      url: SITE_URL,
+      inLanguage: 'en',
+      publisher: { '@id': ORGANIZATION_ID },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': APP_ID,
+      name: SITE_NAME,
+      url: SITE_URL,
+      description,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      image: absoluteUrl('/og/planify-og.png'),
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      featureList: [
+        'Events from several Google accounts on one calendar',
+        'A color for each account',
+        'Notes written inside calendar events',
+        'Notifications for new events, invitations and cancellations',
+        'Join buttons for Google Meet, Zoom and Teams links',
+      ],
+      publisher: { '@id': ORGANIZATION_ID },
+    },
+    faqJsonLd(faqs),
   ],
 })
 </script>
@@ -31,6 +87,9 @@ useHead({
       <LandingDemo v-if="landingEffects.demo" />
       <LandingFeatureCards v-else />
       <LandingSteps />
+      <div id="faq" class="mx-auto max-w-[760px] scroll-mt-20 px-5 pb-16 tablet:px-10 tablet:pb-24">
+        <LandingFaq :faqs title="Frequently asked questions" />
+      </div>
     </main>
     <LandingFooter />
   </div>

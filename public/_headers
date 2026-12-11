@@ -31,3 +31,33 @@
 
 /fonts/*
   Access-Control-Allow-Origin: *
+
+/app
+  X-Robots-Tag: noindex
+
+/app/*
+  X-Robots-Tag: noindex
+
+/demo
+  X-Robots-Tag: noindex
+
+/demo/*
+  X-Robots-Tag: noindex
+
+/login
+  X-Robots-Tag: noindex
+
+/signup
+  X-Robots-Tag: noindex
+
+/confirm
+  X-Robots-Tag: noindex
+
+/forgot-password
+  X-Robots-Tag: noindex
+
+/reset-password
+  X-Robots-Tag: noindex
+
+/ui
+  X-Robots-Tag: noindex

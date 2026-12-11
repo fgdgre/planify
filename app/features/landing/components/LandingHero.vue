@@ -122,7 +122,7 @@ function eventsAt(day: number, hour: number) {
 
     <div class="flex flex-1 flex-col items-center justify-center">
       <span class="inline-flex items-center gap-2 rounded-full border border-border bg-white py-[5px] pr-3 pl-1.5 text-[13px] text-zinc-700">
-        <span class="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">New</span>
+        <span class="rounded-full bg-primary-deep px-2 py-0.5 text-[11px] font-semibold text-white">New</span>
         Notes inside every meeting
       </span>
 
@@ -153,7 +153,7 @@ function eventsAt(day: number, hour: number) {
       <div class="mt-6 flex flex-wrap justify-center gap-2.5">
         <NuxtLink
           :to="ROUTES.SIGNUP"
-          class="rounded-[9px] bg-primary px-[18px] py-[11px] text-sm font-semibold text-white shadow-[0_8px_24px_-10px_var(--primary-deep)]"
+          class="rounded-[9px] bg-primary-deep px-[18px] py-[11px] text-sm font-semibold text-white shadow-[0_8px_24px_-10px_var(--primary-deep)]"
         >
           Connect Google Calendar
         </NuxtLink>
@@ -219,7 +219,7 @@ function eventsAt(day: number, hour: number) {
           </div>
 
           <template v-for="(hour, hourIndex) in hours" :key="hour">
-            <div class="h-11 border-t border-zinc-100 px-1.5 py-[3px] text-zinc-400">{{ hour }}</div>
+            <div class="h-11 border-t border-zinc-100 px-1.5 py-[3px] text-zinc-500">{{ hour }}</div>
             <div
               v-for="(day, dayIndex) in days"
               :key="day"
