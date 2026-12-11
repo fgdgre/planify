@@ -6,11 +6,19 @@ const tile1 = ref<HTMLElement | null>(null)
 const tile2 = ref<HTMLElement | null>(null)
 const tile3 = ref<HTMLElement | null>(null)
 const tile4 = ref<HTMLElement | null>(null)
+const tile5 = ref<HTMLElement | null>(null)
 const headerShown = useReveal(header)
 const tile1Shown = useReveal(tile1)
 const tile2Shown = useReveal(tile2)
 const tile3Shown = useReveal(tile3)
 const tile4Shown = useReveal(tile4)
+const tile5Shown = useReveal(tile5)
+
+const feed = [
+  { icon: '✕', tone: 'bg-[#fdeaea] text-[#b4232a]', title: 'Yoga class', meta: 'Cancelled · Studio Flow', unread: true },
+  { icon: '✉', tone: 'bg-[#e6f5ee] text-[#1d7a4d]', title: 'Acme demo', meta: 'Invitation · Thu 14:00', unread: true },
+  { icon: '+', tone: 'bg-[#e8effe] text-[#2357c4]', title: 'Client call', meta: 'New event · Fri 10:00', unread: false },
+]
 </script>
 
 <template>
@@ -119,6 +127,27 @@ const tile4Shown = useReveal(tile4)
             <div class="mt-1 grid grid-cols-5 text-center text-[10px] text-placeholder">
               <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div ref="tile5" class="flex flex-col gap-[18px] overflow-hidden rounded-[22px] bg-primary-soft p-7 transition-[opacity,translate] duration-800 ease-[cubic-bezier(.2,.8,.2,1)] tablet:col-span-2 tablet:grid tablet:grid-cols-[1fr_1.2fr] tablet:items-center tablet:gap-10" :class="tile5Shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
+        <div>
+          <h3 class="text-[22px] font-semibold tracking-[-0.025em]">Know what changed while you were away</h3>
+          <p class="mt-1.5 text-sm leading-[1.5] text-placeholder">New invites, cancelled meetings and new events from every connected calendar land in one feed. Open one and the event, with its notes, is right there.</p>
+        </div>
+        <div class="overflow-hidden rounded-xl border border-[#ece9f7] bg-white text-xs shadow-[0_10px_30px_-12px_rgba(111,95,184,0.35)]">
+          <div class="flex items-center justify-between px-3.5 py-2.5">
+            <b>Notifications</b>
+            <span class="rounded-full bg-[#eae7f7] px-2 py-0.5 text-[10px] font-semibold text-primary-deep">2 unread</span>
+          </div>
+          <div v-for="item in feed" :key="item.title" class="flex items-center gap-2.5 border-t border-zinc-100 px-3.5 py-2.5">
+            <span class="grid size-6 shrink-0 place-items-center rounded-md text-[11px] font-semibold" :class="item.tone">{{ item.icon }}</span>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold">{{ item.title }}</div>
+              <div class="mt-0.5 text-placeholder">{{ item.meta }}</div>
+            </div>
+            <span v-if="item.unread" class="size-2 shrink-0 rounded-full bg-primary" />
           </div>
         </div>
       </div>

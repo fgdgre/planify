@@ -33,8 +33,8 @@ onBeforeUnmount(() => sentinelObserver?.disconnect())
 
 <template>
   <section id="demo" class="mx-auto max-w-[1560px] scroll-mt-20 px-5 pt-5 pb-16 tablet:px-10 desk:pb-[120px]">
-    <!-- On desktop the heading, the step text and the demo are one pinned screen under the nav (h-16) while the five scroll sentinels play the tour behind it. -->
-    <div class="relative desk:min-h-[500vh]">
+    <!-- On desktop the heading, the step text and the demo are one pinned screen under the nav (h-16) while the six scroll sentinels play the tour behind it. -->
+    <div class="relative desk:min-h-[600vh]">
       <div class="desk:sticky desk:top-16 desk:flex desk:h-[calc(100dvh-4rem)] desk:flex-col desk:pt-4 desk:pb-5">
         <div ref="header" class="mx-auto max-w-[680px] text-center transition-[opacity,translate] duration-800 ease-[cubic-bezier(.2,.8,.2,1)]" :class="headerShown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
           <span class="text-[13px] font-semibold text-primary-deep">How Planify helps</span>

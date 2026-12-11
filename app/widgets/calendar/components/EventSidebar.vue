@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { EventDetailsPanel } from '@entities/calendar'
+import { EventDetailsPanel, EventNoteTile } from '@entities/calendar'
 import { TabDetails } from '@features/notes'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
+import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 
 const {
   closeSidebar,
@@ -35,6 +36,7 @@ const {
 } = useEventSidebar()
 
 const route = useRoute()
+const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 const calendarPath = computed(() => resolveAppPath(ROUTES.CALENDAR))
 const isOnCalendar = computed(() => route.path === calendarPath.value)
 
@@ -181,16 +183,14 @@ const handleNoteAction = (action: unknown) => {
 
         <div v-if="eventNotes.length && !isNotePanelOpen" class="space-y-2 border-t border-border pt-3">
           <p class="text-sm font-medium text-foreground">Linked notes</p>
-          <button
+          <EventNoteTile
             v-for="note in eventNotes"
             :key="note.id"
-            type="button"
-            class="w-full rounded-md border border-border bg-background p-3 text-left transition-colors hover:border-primary/40"
-            @click="openNote(note)"
-          >
-            <p class="text-sm font-medium text-foreground">{{ note.title }}</p>
-            <SupaRichText :content="note.content" :line-clamp="2" size="xs" class="text-placeholder" />
-          </button>
+            :note="note"
+            clickable
+            :expand-inline="isMobile"
+            @open="openNote"
+          />
         </div>
 
         <SupaTabButton
@@ -213,6 +213,7 @@ const handleNoteAction = (action: unknown) => {
           :selected-event="selectedEvent"
           :event-notes="eventNotes"
           clickable-notes
+          :expand-notes-inline="isMobile"
           :show-add-note="!isNotePanelOpen"
           show-actions
           :deleting

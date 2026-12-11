@@ -234,38 +234,51 @@ const steps: Record<TourStep, (env: TourEnv, record: StepRecord) => Promise<void
     await highlight(env, await findOptional(() => env.target('searchResults'), env))
   },
 
-  /**
-   * Goes to the dashboard through its nav item. The page content cross-fades
-   * around the route change so the swap never looks like a lag followed by a jump.
-   */
   5: async (env, record) => {
     env.searchBox()?.setQuery('')
     await closeSidebars(env)
     await beat(STEP_SETTLE_MS, env)
-
-    await glideTo(env, await findOptional(() => env.target('dashboardNav'), env))
-    await click(env)
-
-    const content = env.target('pageContent')
-    try {
-      if (content) {
-        env.visuals.fadeContent(content, false, PAGE_FADE_OUT_MS)
-        await beat(PAGE_FADE_OUT_MS, env)
-      }
-
-      record.navigatedTo = resolveAppPath(ROUTES.HOME)
-      await env.navigate({ path: resolveAppPath(ROUTES.HOME), query: {} })
-      const stats = await findOptional(() => env.target('statsRow'), env, 4000)
-
-      if (content) {
-        env.visuals.fadeContent(content, true, PAGE_FADE_IN_MS)
-        await beat(PAGE_FADE_IN_MS, env)
-      }
-      await highlight(env, stats)
-    } finally {
-      if (content) env.visuals.fadeContent(content, true, 0)
-    }
+    await goToPageThroughNav(env, record, { nav: 'dashboardNav', path: ROUTES.HOME, highlight: 'statsRow' })
   },
+
+  6: async (env, record) => {
+    await closeSidebars(env)
+    await beat(STEP_SETTLE_MS, env)
+    await goToPageThroughNav(env, record, { nav: 'notificationsNav', path: ROUTES.NOTIFICATIONS, highlight: 'notificationsList' })
+  },
+}
+
+/**
+ * Clicks a nav item with the ghost cursor and cross-fades the page content
+ * around the route change, so the swap never looks like a lag followed by a jump.
+ */
+async function goToPageThroughNav(
+  env: TourEnv,
+  record: StepRecord,
+  { nav, path, highlight: highlightTarget }: { nav: TourTarget; path: string; highlight: TourTarget },
+): Promise<void> {
+  await glideTo(env, await findOptional(() => env.target(nav), env))
+  await click(env)
+
+  const content = env.target('pageContent')
+  try {
+    if (content) {
+      env.visuals.fadeContent(content, false, PAGE_FADE_OUT_MS)
+      await beat(PAGE_FADE_OUT_MS, env)
+    }
+
+    record.navigatedTo = resolveAppPath(path)
+    await env.navigate({ path: resolveAppPath(path), query: {} })
+    const target = await findOptional(() => env.target(highlightTarget), env, 4000)
+
+    if (content) {
+      env.visuals.fadeContent(content, true, PAGE_FADE_IN_MS)
+      await beat(PAGE_FADE_IN_MS, env)
+    }
+    await highlight(env, target)
+  } finally {
+    if (content) env.visuals.fadeContent(content, true, 0)
+  }
 }
 
 async function cleanupStep(record: StepRecord, env: TourEnv): Promise<void> {

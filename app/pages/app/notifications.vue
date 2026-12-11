@@ -10,6 +10,7 @@ import {
 } from '@features/notification-center'
 import { useUnreadNotifications } from '@entities/notification'
 import { useUserStore } from '@entities/user'
+import { useTourTarget } from '@shared/api/demo'
 
 definePageMeta({
   layout: 'app',
@@ -53,6 +54,8 @@ const {
 const { refreshActivity, loadMoreActivity } = useActivityLog()
 
 const scrollContainer = useTemplateRef<HTMLElement>('scrollContainer')
+const listRef = useTemplateRef('listRef')
+useTourTarget('notificationsList', listRef)
 
 useInfiniteScroll(
   scrollContainer,
@@ -179,6 +182,7 @@ const view = computed(() => {
 
       <SupaToastsGroup
         v-if="view.items.length"
+        ref="listRef"
         :toasts="view.items"
         static-position
         @toast-click="(id) => !view.isLog && openNotification(id)"
