@@ -37,6 +37,7 @@ const closeToast = (id: string) => {
           :email="toast.email"
           :unread="toast.unread"
           :clickable="toast.clickable"
+          :actions="toast.actions"
           @close="closeToast(toast.id)"
           @click="emit('toastClick', toast.id)"
         />
