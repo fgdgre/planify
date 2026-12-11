@@ -18,6 +18,7 @@ const mapEventToDisplay = (event: CalendarEvent): CalendarEventDisplay => ({
   location: event.location ?? undefined,
   creator_email: event.creator_email ?? undefined,
   html_link: event.html_link ?? undefined,
+  meeting_url: event.meeting_url ?? undefined,
   sourceAccountId: event.is_internal ? `internal_${event.user_id}` : event.google_account_id ?? undefined,
   source: event.is_internal ? 'internal' : 'google',
   cancelled: event.status === 'cancelled',

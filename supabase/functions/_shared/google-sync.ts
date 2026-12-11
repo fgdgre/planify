@@ -1,33 +1,9 @@
 import { createAdminClient, ensureFreshAccessToken } from './google.ts'
 import { HttpError } from './http.ts'
+import { normalizeGoogleEvent } from './google-event.ts'
 
 export const SYNC_WINDOW_PAST_DAYS = 30
 export const SYNC_WINDOW_FUTURE_DAYS = 90
-
-export function normalizeGoogleEvent(event: any) {
-  const startDateTime = event.start?.dateTime ?? null
-  const endDateTime = event.end?.dateTime ?? null
-  const startDate = event.start?.date ?? null
-  const endDate = event.end?.date ?? null
-
-  const allDay = Boolean(startDate && !startDateTime)
-
-  return {
-    title: event.summary ?? '(No title)',
-    description: event.description ?? null,
-    location: event.location ?? null,
-    start_at: allDay ? `${startDate}T00:00:00.000Z` : startDateTime,
-    end_at: allDay ? `${endDate}T00:00:00.000Z` : endDateTime,
-    all_day: allDay,
-    status: event.status ?? 'confirmed',
-    organizer_email: event.organizer?.email ?? null,
-    organizer_name: event.organizer?.displayName ?? event.creator?.displayName ?? null,
-    creator_email: event.creator?.email ?? null,
-    html_link: event.htmlLink ?? null,
-    etag: event.etag ?? null,
-    updated_at_google: event.updated ?? null,
-  }
-}
 
 export function syncWindow(now = Date.now()) {
   return {

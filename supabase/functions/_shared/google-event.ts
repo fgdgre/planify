@@ -1,0 +1,44 @@
+const isHttpsUrl = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false
+  try {
+    return new URL(value).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export function googleMeetingUrl(event: any): string | null {
+  if (isHttpsUrl(event.hangoutLink)) return event.hangoutLink
+
+  const entryPoints = event.conferenceData?.entryPoints
+  if (!Array.isArray(entryPoints)) return null
+
+  const video = entryPoints.find((entry: any) => entry?.entryPointType === 'video' && isHttpsUrl(entry.uri))
+  return video ? video.uri : null
+}
+
+export function normalizeGoogleEvent(event: any) {
+  const startDateTime = event.start?.dateTime ?? null
+  const endDateTime = event.end?.dateTime ?? null
+  const startDate = event.start?.date ?? null
+  const endDate = event.end?.date ?? null
+
+  const allDay = Boolean(startDate && !startDateTime)
+
+  return {
+    title: event.summary ?? '(No title)',
+    description: event.description ?? null,
+    location: event.location ?? null,
+    start_at: allDay ? `${startDate}T00:00:00.000Z` : startDateTime,
+    end_at: allDay ? `${endDate}T00:00:00.000Z` : endDateTime,
+    all_day: allDay,
+    status: event.status ?? 'confirmed',
+    organizer_email: event.organizer?.email ?? null,
+    organizer_name: event.organizer?.displayName ?? event.creator?.displayName ?? null,
+    creator_email: event.creator?.email ?? null,
+    html_link: event.htmlLink ?? null,
+    meeting_url: googleMeetingUrl(event),
+    etag: event.etag ?? null,
+    updated_at_google: event.updated ?? null,
+  }
+}
