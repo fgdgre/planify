@@ -16,7 +16,7 @@ const {
   isEditable,
   isOpen,
   lastActivityText,
-  linkedEvent,
+  linkedEvents,
   linkedEventLoading,
   loading,
   onMonthChange,
@@ -69,40 +69,32 @@ const {
 
     <template #context>
       <div class="flex items-center justify-between gap-2">
-        <p class="text-sm font-medium text-foreground">Event</p>
+        <p class="text-sm font-medium text-foreground">
+          {{ linkedEvents.length > 1 ? `Events (${linkedEvents.length})` : 'Event' }}
+        </p>
 
-        <div class="flex items-center gap-2">
-          <SupaButton
-            v-if="eventPickerOpen"
-            size="sm"
-            variant="transparent"
-            @click="discardEventPicker"
-          >
-            Discard
-          </SupaButton>
+        <SupaButton
+          v-if="eventPickerOpen"
+          size="sm"
+          variant="transparent"
+          @click="discardEventPicker"
+        >
+          Discard
+        </SupaButton>
 
-          <template v-else-if="linkedEvent && isEditable">
-            <SupaButton
-              size="sm"
-              variant="transparent"
-              @click="removeLinkedEvent"
-            >
-              Remove
-            </SupaButton>
-
-            <SupaButton
-              size="sm"
-              variant="transparent"
-              @click="openEventPicker"
-            >
-              Change event
-            </SupaButton>
-          </template>
-        </div>
+        <SupaButton
+          v-else-if="linkedEvents.length && isEditable"
+          size="sm"
+          variant="transparent"
+          data-testid="note-add-event"
+          @click="openEventPicker()"
+        >
+          Add event
+        </SupaButton>
       </div>
 
       <div v-if="linkedEventLoading" class="text-sm text-placeholder">
-        Loading event...
+        Loading events...
       </div>
 
       <TabLinkedEvent
@@ -116,8 +108,24 @@ const {
         @month-change="onMonthChange"
       />
 
-      <div v-else-if="linkedEvent" class="space-y-3">
-        <EventDetailsPanel :selected-event="linkedEvent" show-title />
+      <div v-else-if="linkedEvents.length" class="flex flex-col gap-3">
+        <div
+          v-for="event in linkedEvents"
+          :key="event.id"
+          class="flex flex-col gap-2 rounded-md border border-border p-3"
+          data-testid="note-linked-event"
+        >
+          <EventDetailsPanel :selected-event="event" show-title />
+
+          <div v-if="isEditable" class="flex items-center justify-end gap-2">
+            <SupaButton size="sm" variant="transparent" @click="removeLinkedEvent(event.id)">
+              Remove
+            </SupaButton>
+            <SupaButton size="sm" variant="transparent" @click="openEventPicker(event.id)">
+              Change event
+            </SupaButton>
+          </div>
+        </div>
       </div>
 
       <div v-else class="flex flex-col gap-3 rounded-md border border-dashed border-border p-4">
@@ -126,7 +134,7 @@ const {
           :color="isEditable ? 'primary' : undefined"
           :outline="!isEditable"
           stretch="width"
-          @click="openEventPicker"
+          @click="openEventPicker()"
         >
           Add event
         </SupaButton>

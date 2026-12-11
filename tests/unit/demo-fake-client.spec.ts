@@ -112,10 +112,13 @@ describe('seed', () => {
 
   it('has about six notes, some linked to seeded events and some free', () => {
     const eventIds = new Set(seed.calendar_events.map((e) => e.id))
+    const noteIds = new Set(seed.notes.map((n) => n.id))
+    const linkedNoteIds = new Set(seed.note_events.map((link) => link.note_id))
     expect(seed.notes).toHaveLength(7)
-    expect(seed.notes.filter((n) => n.calendar_event_id).every((n) => eventIds.has(n.calendar_event_id!))).toBe(true)
-    expect(seed.notes.some((n) => n.calendar_event_id)).toBe(true)
-    expect(seed.notes.some((n) => !n.calendar_event_id)).toBe(true)
+    expect(seed.note_events.every((link) => eventIds.has(link.calendar_event_id) && noteIds.has(link.note_id))).toBe(true)
+    expect(seed.notes.some((n) => linkedNoteIds.has(n.id))).toBe(true)
+    expect(seed.notes.some((n) => !linkedNoteIds.has(n.id))).toBe(true)
+    expect(seed.notes.some((n) => seed.note_events.filter((link) => link.note_id === n.id).length > 1)).toBe(true)
     expect(seed.notes.every((n) => n.content_text)).toBe(true)
   })
 

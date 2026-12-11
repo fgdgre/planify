@@ -15,21 +15,31 @@ export type NoteSidebarMode = 'view' | 'edit' | 'create'
 export interface NoteSidebarDraft {
   title: string
   content: string
-  calendar_event_id: string
+  event_ids: string[]
 }
 
 const emptyDraft = (): NoteSidebarDraft => ({
   title: '',
   content: '',
-  calendar_event_id: '',
+  event_ids: [],
 })
+
+const normalizeDraft = (draft: Partial<NoteSidebarDraft> & { calendar_event_id?: string }): NoteSidebarDraft => ({
+  title: draft.title ?? '',
+  content: draft.content ?? '',
+  event_ids: Array.isArray(draft.event_ids)
+    ? [...draft.event_ids]
+    : draft.calendar_event_id ? [draft.calendar_event_id] : [],
+})
+
+const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
 export const useNoteSidebar = () => {
   const route = useRoute()
   const router = useRouter()
   const supabase = useDb()
   const userStore = useUserStore()
-  const { fetchNoteById, createNote, updateNote } = useNotes()
+  const { fetchNoteById, createNote, updateNote, fetchNoteEventIds, linkNoteToEvents, setNoteEvents } = useNotes()
 
   const drafts = useStorage<Record<string, NoteSidebarDraft>>('planify:note-sidebar-drafts', {}, getSafeStorage())
 
@@ -41,10 +51,11 @@ export const useNoteSidebar = () => {
   const activeNote = ref<Note | null>(null)
   const formData = ref<NoteSidebarDraft>(emptyDraft())
   const titleError = ref('')
-  const linkedEvent = ref<CalendarEventDisplay | null>(null)
+  const savedEventIds = ref<string[]>([])
+  const knownEvents = ref<Record<string, CalendarEventDisplay>>({})
   const linkedEventLoading = ref(false)
   const eventPickerOpen = ref(false)
-  const eventPickerInitialEventId = ref('')
+  const eventPickerReplaceId = ref('')
   const suppressDraftWrite = ref(false)
   const closingFromRoute = ref(false)
 
@@ -110,13 +121,22 @@ export const useNoteSidebar = () => {
     })}`
   })
 
+  const linkedEvents = computed(() =>
+    formData.value.event_ids
+      .map((id) => knownEvents.value[id])
+      .filter((event): event is CalendarEventDisplay => Boolean(event))
+      .sort((a, b) => a.start_at.localeCompare(b.start_at))
+  )
+
   const eventItems = computed(() =>
     eventsForSelectedDate.value.map((event) => ({
       label: event.title,
       value: event.id,
-      icon: selectedEventId.value === event.id ? 'lucide:check' : undefined,
+      icon: formData.value.event_ids.includes(event.id) ? 'lucide:check' : undefined,
     }))
   )
+
+  const eventTitle = (id: string) => knownEvents.value[id]?.title ?? 'the event'
 
   const replaceQuery = async (updates: Record<string, string | null | undefined>) => {
     const query = { ...route.query }
@@ -143,8 +163,8 @@ export const useNoteSidebar = () => {
 
   const setFormData = (value: NoteSidebarDraft) => {
     suppressDraftWrite.value = true
-    formData.value = { ...value }
-    selectedEventId.value = value.calendar_event_id
+    formData.value = normalizeDraft(value)
+    selectedEventId.value = ''
     nextTick(() => {
       suppressDraftWrite.value = false
     })
@@ -154,7 +174,7 @@ export const useNoteSidebar = () => {
     const key = mode === 'create' ? 'create' : note ? `note:${note.id}` : ''
 
     if (mode !== 'view' && key && drafts.value[key]) {
-      return { ...drafts.value[key] }
+      return normalizeDraft(drafts.value[key])
     }
 
     if (!note) return emptyDraft()
@@ -162,15 +182,14 @@ export const useNoteSidebar = () => {
     return {
       title: note.title,
       content: note.content,
-      calendar_event_id: note.calendar_event_id ?? '',
+      event_ids: [...savedEventIds.value],
     }
   }
 
-  const fetchLinkedEvent = async (eventId: string) => {
-    linkedEvent.value = null
-    linkedEventLoading.value = false
+  const fetchEvents = async (eventIds: string[]) => {
+    const missing = eventIds.filter((id) => !knownEvents.value[id])
 
-    if (!eventId) return
+    if (!missing.length) return
 
     linkedEventLoading.value = true
 
@@ -178,12 +197,13 @@ export const useNoteSidebar = () => {
       const { data } = await supabase
         .from(API.TABLES.CALENDAR_EVENTS)
         .select('*')
-        .eq('id', eventId)
-        .single()
+        .in('id', missing)
 
-      if (data) {
-        linkedEvent.value = mapCalendarEventRowToDisplay(data)
-      }
+      const next = { ...knownEvents.value }
+      ;(data ?? []).forEach((row) => {
+        next[row.id] = mapCalendarEventRowToDisplay(row)
+      })
+      knownEvents.value = next
     } finally {
       linkedEventLoading.value = false
     }
@@ -193,9 +213,9 @@ export const useNoteSidebar = () => {
     activeMode.value = null
     activeNoteId.value = null
     activeNote.value = null
-    linkedEvent.value = null
+    savedEventIds.value = []
     eventPickerOpen.value = false
-    eventPickerInitialEventId.value = ''
+    eventPickerReplaceId.value = ''
     titleError.value = ''
     setFormData(emptyDraft())
   }
@@ -216,61 +236,71 @@ export const useNoteSidebar = () => {
     closingFromRoute.value = false
   }
 
-  const openEventPicker = async () => {
-    eventPickerInitialEventId.value = formData.value.calendar_event_id
+  const openEventPicker = async (replaceId = '') => {
+    eventPickerReplaceId.value = formData.value.event_ids.includes(replaceId) ? replaceId : ''
     eventPickerOpen.value = true
 
-    const initialDate = linkedEvent.value?.start_at
-      ? new Date(linkedEvent.value.start_at.replace(/\[.*\]$/, ''))
+    const anchor = knownEvents.value[eventPickerReplaceId.value] ?? linkedEvents.value[0]
+    const initialDate = anchor?.start_at
+      ? new Date(anchor.start_at.replace(/\[.*\]$/, ''))
       : new Date()
 
     selectedDate.value = initialDate
-    selectedEventId.value = formData.value.calendar_event_id
+    selectedEventId.value = ''
     await initEventLinking(initialDate)
   }
 
   const discardEventPicker = () => {
-    formData.value.calendar_event_id = eventPickerInitialEventId.value
-    selectedEventId.value = eventPickerInitialEventId.value
+    selectedEventId.value = ''
     eventPickerOpen.value = false
+    eventPickerReplaceId.value = ''
   }
 
-  const removeLinkedEvent = () => {
-    formData.value.calendar_event_id = ''
-    selectedEventId.value = ''
-    linkedEvent.value = null
-    eventPickerOpen.value = false
-    eventPickerInitialEventId.value = ''
+  const pickEvent = (event: CalendarEventDisplay) => {
+    knownEvents.value = { ...knownEvents.value, [event.id]: event }
+
+    const ids = formData.value.event_ids.filter((id) => id !== eventPickerReplaceId.value)
+    formData.value.event_ids = ids.includes(event.id) ? ids : [...ids, event.id]
+
+    discardEventPicker()
+  }
+
+  const removeLinkedEvent = (eventId: string) => {
+    formData.value.event_ids = formData.value.event_ids.filter((id) => id !== eventId)
   }
 
   const openEventWithNote = (eventId: string, noteId: string) =>
     replaceQuery({ noteId: null, noteAction: null, pickEvent: null, eventId, eventNoteId: noteId })
 
-  const announceLinkChange = (noteId: string, previousEventId: string | null, nextEventId: string | null) => {
-    if (nextEventId) {
+  const announceLinkChange = (noteId: string, added: string[], removed: string[], remaining: number) => {
+    const firstAdded = added[0]
+
+    if (firstAdded) {
       useToast().showSuccessToast({
-        title: previousEventId ? 'Note moved' : 'Note linked',
-        description: linkedEvent.value ? `Now linked to "${linkedEvent.value.title}".` : undefined,
+        title: removed.length ? 'Note moved' : 'Note linked',
+        description: added.length === 1
+          ? `Now linked to "${eventTitle(firstAdded)}".`
+          : `Now linked to ${added.length} more events.`,
         duration: UNDO_NOTIFICATION_DURATION,
-        actions: [{ label: 'Open event', onClick: () => openEventWithNote(nextEventId, noteId) }],
+        actions: [{ label: 'Open event', onClick: () => openEventWithNote(firstAdded, noteId) }],
       })
       return
     }
 
-    if (!previousEventId) return
+    const firstRemoved = removed[0]
+
+    if (!firstRemoved) return
 
     useToast().showSuccessToast({
       title: 'Note unlinked',
-      description: 'It stays in your notes as a standalone note.',
+      description: remaining
+        ? `Removed from ${removed.length === 1 ? `"${eventTitle(firstRemoved)}"` : `${removed.length} events`}.`
+        : 'It stays in your notes as a standalone note.',
       duration: UNDO_NOTIFICATION_DURATION,
       actions: [{
         label: 'Undo',
         onClick: async () => {
-          const relinked = await updateNote(noteId, {
-            calendar_event_id: previousEventId,
-            updated_at: new Date().toISOString(),
-          }, { silent: true })
-          if (relinked) await openEventWithNote(previousEventId, noteId)
+          if (await linkNoteToEvents(noteId, removed)) await openEventWithNote(firstRemoved, noteId)
         },
       }],
     })
@@ -294,12 +324,13 @@ export const useNoteSidebar = () => {
         user_id: userStore.user!.id,
         title,
         content: formData.value.content,
-        calendar_event_id: formData.value.calendar_event_id || null,
       }) as Note | undefined
+
+      const linked = created ? await linkNoteToEvents(created.id, formData.value.event_ids) : false
 
       saving.value = false
 
-      if (created) {
+      if (created && linked) {
         clearCurrentDraft()
         await replaceQuery({
           noteId: created.id,
@@ -317,14 +348,21 @@ export const useNoteSidebar = () => {
     }
 
     const noteId = activeNoteId.value
-    const previousEventId = activeNote.value?.calendar_event_id ?? null
-    const nextEventId = formData.value.calendar_event_id || null
-    const linkChanged = previousEventId !== nextEventId
+    const nextEventIds = [...formData.value.event_ids]
+    const linkChanged = !sameIds(savedEventIds.value, nextEventIds)
+
+    const changes = linkChanged ? await setNoteEvents(noteId, savedEventIds.value, nextEventIds) : { added: [], removed: [] }
+
+    if (!changes) {
+      saving.value = false
+      return
+    }
+
+    savedEventIds.value = nextEventIds
 
     const updated = await updateNote(noteId, {
       title,
       content: formData.value.content,
-      calendar_event_id: nextEventId,
       updated_at: new Date().toISOString(),
     }, { silent: linkChanged })
 
@@ -332,9 +370,7 @@ export const useNoteSidebar = () => {
 
     if (updated) {
       activeNote.value = updated
-      eventPickerOpen.value = false
-      eventPickerInitialEventId.value = updated.calendar_event_id ?? ''
-      await fetchLinkedEvent(updated.calendar_event_id ?? '')
+      discardEventPicker()
       clearCurrentDraft()
       await replaceQuery({
         noteId,
@@ -343,7 +379,7 @@ export const useNoteSidebar = () => {
         action: null,
       })
 
-      if (linkChanged) announceLinkChange(noteId, previousEventId, nextEventId)
+      if (linkChanged) announceLinkChange(noteId, changes.added, changes.removed, nextEventIds.length)
     }
   }
 
@@ -364,16 +400,16 @@ export const useNoteSidebar = () => {
       titleError.value = ''
 
       if (mode === 'create') {
+        savedEventIds.value = []
         setFormData(getInitialDraft(null, mode))
-        linkedEvent.value = null
-        linkedEventLoading.value = false
+        await fetchEvents(formData.value.event_ids)
         return
       }
 
       if (!noteId) return
 
       loading.value = true
-      const note = await fetchNoteById(noteId)
+      const [note, eventIds] = await Promise.all([fetchNoteById(noteId), fetchNoteEventIds(noteId)])
       loading.value = false
 
       if (!note) {
@@ -382,12 +418,15 @@ export const useNoteSidebar = () => {
       }
 
       activeNote.value = note
+      savedEventIds.value = eventIds ?? []
       setFormData(getInitialDraft(note, mode))
-      await fetchLinkedEvent(note.calendar_event_id ?? '')
+      await fetchEvents(formData.value.event_ids)
 
-      if (queryValue('pickEvent')) {
+      const pick = queryValue('pickEvent')
+
+      if (pick) {
         await replaceQuery({ pickEvent: null })
-        await openEventPicker()
+        await openEventPicker(pick === 'add' ? '' : pick)
       }
     },
     { immediate: true }
@@ -407,7 +446,10 @@ export const useNoteSidebar = () => {
   )
 
   watch(selectedEventId, (eventId) => {
-    formData.value.calendar_event_id = eventId
+    if (!eventId || !eventPickerOpen.value) return
+
+    const event = eventsForSelectedDate.value.find((candidate) => candidate.id === eventId)
+    if (event) pickEvent(event)
   })
 
   watch(() => formData.value.title, (title) => {
@@ -435,7 +477,7 @@ export const useNoteSidebar = () => {
     isEditable,
     isOpen,
     lastActivityText,
-    linkedEvent,
+    linkedEvents,
     linkedEventLoading,
     loading,
     onMonthChange,

@@ -3,6 +3,7 @@ export const API = {
     CALENDAR_EVENTS: 'calendar_events',
     GOOGLE_ACCOUNTS: 'google_accounts',
     NOTES: 'notes',
+    NOTE_EVENTS: 'note_events',
     NOTIFICATIONS: 'notifications',
     NOTIFICATION_PREFERENCES: 'notification_preferences',
     ACTIVITY_LOG: 'activity_log',

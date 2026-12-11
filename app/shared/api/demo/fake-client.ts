@@ -44,12 +44,9 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           updated_at_google: null,
           synced_at: now(),
         }) satisfies Omit<Tables['calendar_events']['Row'], 'start_at' | 'end_at'>,
-      // notes.calendar_event_id: a deleted event leaves its notes behind, unlinked.
       onDelete: (removed) => {
         const ids = removed.map((event) => event.id)
-        tables.notes!.rows.forEach((note) => {
-          if (ids.includes(note.calendar_event_id)) note.calendar_event_id = null
-        })
+        tables.note_events!.rows = tables.note_events!.rows.filter((link) => !ids.includes(link.calendar_event_id))
         tables.notifications!.rows.forEach((notification) => {
           if (ids.includes(notification.calendar_event_id)) notification.calendar_event_id = null
         })
@@ -62,12 +59,25 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
         ({
           id: newId(),
           user_id: DEMO_USER_ID,
-          calendar_event_id: null,
           content: '',
           content_text: null,
           created_at: now(),
           updated_at: now(),
         }) satisfies Omit<Tables['notes']['Row'], 'title'>,
+      onDelete: (removed) => {
+        const ids = removed.map((note) => note.id)
+        tables.note_events!.rows = tables.note_events!.rows.filter((link) => !ids.includes(link.note_id))
+      },
+    },
+    note_events: {
+      primaryKey: 'id',
+      rows: seed.note_events ?? [],
+      defaults: () =>
+        ({
+          id: newId(),
+          user_id: DEMO_USER_ID,
+          created_at: now(),
+        }) satisfies Omit<Tables['note_events']['Row'], 'note_id' | 'calendar_event_id'>,
     },
     notifications: {
       primaryKey: 'id',

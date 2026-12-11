@@ -6,7 +6,6 @@ import { DEMO_USER_ID } from '@shared/api/demo/seed'
 type NoteRow = DemoSeed['notes'][number]
 
 const note = (overrides: Partial<NoteRow> & Pick<NoteRow, 'id' | 'title'>): NoteRow => ({
-  calendar_event_id: null,
   content: '',
   content_text: null,
   created_at: '2026-10-01T10:00:00.000Z',
@@ -16,9 +15,9 @@ const note = (overrides: Partial<NoteRow> & Pick<NoteRow, 'id' | 'title'>): Note
 })
 
 const fixtureNotes = (): NoteRow[] => [
-  note({ id: 'n1', title: 'Alpha plan', content_text: 'roadmap for Q4', calendar_event_id: 'e1', created_at: '2026-10-01T10:00:00.000Z' }),
+  note({ id: 'n1', title: 'Alpha plan', content_text: 'roadmap for Q4', created_at: '2026-10-01T10:00:00.000Z' }),
   note({ id: 'n2', title: 'Beta notes', content_text: 'Alpha mentions here', created_at: '2026-10-02T10:00:00.000Z' }),
-  note({ id: 'n3', title: 'Gamma', content_text: null, calendar_event_id: 'e2', created_at: '2026-10-03T10:00:00.000Z' }),
+  note({ id: 'n3', title: 'Gamma', content_text: null, created_at: '2026-10-03T10:00:00.000Z' }),
   note({ id: 'n4', title: 'Other user', user_id: 'someone-else', created_at: '2026-10-04T10:00:00.000Z' }),
 ]
 
@@ -60,11 +59,16 @@ describe('fake query builder: reading', () => {
   })
 
   it('supports is(col, null) and not(col, "is", null)', async () => {
-    const unlinked = await db.from('notes').select('*').is('calendar_event_id', null)
-    expect(unlinked.data?.map((r) => r.id)).toEqual(['n2', 'n4'])
+    const empty = await db.from('notes').select('*').is('content_text', null)
+    expect(empty.data?.map((r) => r.id)).toEqual(['n3', 'n4'])
 
-    const linked = await db.from('notes').select('*').not('calendar_event_id', 'is', null)
-    expect(linked.data?.map((r) => r.id)).toEqual(['n1', 'n3'])
+    const filled = await db.from('notes').select('*').not('content_text', 'is', null)
+    expect(filled.data?.map((r) => r.id)).toEqual(['n1', 'n2'])
+  })
+
+  it('supports not(col, "in", "(a,b)")', async () => {
+    const { data } = await db.from('notes').select('*').not('id', 'in', '(n1,n3)')
+    expect(data?.map((r) => r.id)).toEqual(['n2', 'n4'])
   })
 
   it('or() with ilike matches case-insensitively with % wildcards across columns', async () => {
@@ -156,7 +160,6 @@ describe('fake query builder: writing', () => {
     expect(data?.user_id).toBe(DEMO_USER_ID)
     expect(Date.parse(data!.created_at)).not.toBeNaN()
     expect(Date.parse(data!.updated_at)).not.toBeNaN()
-    expect(data?.calendar_event_id).toBeNull()
     expect(data?.content).toBe('')
 
     const { data: all } = await db.from('notes').select('*')
@@ -248,22 +251,36 @@ describe('fake database: foreign keys', () => {
       settings: [],
       notifications: [],
       notes: [
-        note({ id: 'n1', title: 'on e1', calendar_event_id: 'e1' }),
-        note({ id: 'n2', title: 'on e2', calendar_event_id: 'e2' }),
+        note({ id: 'n1', title: 'on e1 and e2' }),
+        note({ id: 'n2', title: 'on e2' }),
         note({ id: 'n3', title: 'free' }),
+      ],
+      note_events: [
+        { id: 'l1', note_id: 'n1', calendar_event_id: 'e1', user_id: DEMO_USER_ID, created_at: '2026-10-01T10:00:00.000Z' },
+        { id: 'l2', note_id: 'n1', calendar_event_id: 'e2', user_id: DEMO_USER_ID, created_at: '2026-10-01T10:00:00.000Z' },
+        { id: 'l3', note_id: 'n2', calendar_event_id: 'e2', user_id: DEMO_USER_ID, created_at: '2026-10-01T10:00:00.000Z' },
       ],
     })
 
-  it('deleting an event unlinks its notes but keeps them', async () => {
+  const links = async (db: ReturnType<typeof makeLinkedClient>) => {
+    const { data } = await db.from('note_events').select('note_id, calendar_event_id').order('note_id')
+    return (data ?? []).map((link) => `${link.note_id}:${link.calendar_event_id}`).sort()
+  }
+
+  it('deleting an event removes only its links and keeps the notes', async () => {
     const db = makeLinkedClient()
     await db.from('calendar_events').delete().eq('id', 'e1')
 
-    const { data } = await db.from('notes').select('id, calendar_event_id').order('id')
-    expect(data).toEqual([
-      { id: 'n1', calendar_event_id: null },
-      { id: 'n2', calendar_event_id: 'e2' },
-      { id: 'n3', calendar_event_id: null },
-    ])
+    expect(await links(db)).toEqual(['n1:e2', 'n2:e2'])
+    const { data } = await db.from('notes').select('id').order('id')
+    expect(data).toEqual([{ id: 'n1' }, { id: 'n2' }, { id: 'n3' }])
+  })
+
+  it('deleting a note removes its links', async () => {
+    const db = makeLinkedClient()
+    await db.from('notes').delete().eq('id', 'n1')
+
+    expect(await links(db)).toEqual(['n2:e2'])
   })
 
   it('deleting an event keeps its notifications but unlinks them', async () => {
@@ -287,8 +304,9 @@ describe('fake database: foreign keys', () => {
     const { data: events } = await db.from('calendar_events').select('id').order('id')
     expect(events).toEqual([{ id: 'e2' }, { id: 'e3' }])
 
-    const { data: notes } = await db.from('notes').select('id, calendar_event_id').eq('id', 'n1').single()
-    expect(notes?.calendar_event_id).toBeNull()
+    expect(await links(db)).toEqual(['n1:e2', 'n2:e2'])
+    const { data: note } = await db.from('notes').select('id').eq('id', 'n1').single()
+    expect(note?.id).toBe('n1')
   })
 })
 

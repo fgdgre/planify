@@ -12,7 +12,7 @@ const emit = defineEmits<{
 }>()
 
 const itemRef = computed(() => props.item)
-const { linkedEvent, formattedEventDate, formattedNoteDate, cardItemActions } = useNotesItem(itemRef)
+const { linkedEvent, linkedEventCount, formattedEventDate, formattedNoteDate, cardItemActions } = useNotesItem(itemRef)
 
 const handleItemAction = (action: unknown) => {
   if (typeof action !== 'string') return
@@ -84,8 +84,11 @@ const handleItemAction = (action: unknown) => {
             </SupaIcon>
 
           <div class="flex flex-col justify-center w-full overflow-hidden">
-            <p class="truncate text-sm text-foreground">
-              {{ linkedEvent.title }}
+            <p class="flex items-center gap-1.5 text-sm text-foreground">
+              <span class="truncate">{{ linkedEvent.title }}</span>
+              <span v-if="linkedEventCount > 1" class="shrink-0 text-xs text-placeholder" data-testid="note-event-count">
+                +{{ linkedEventCount - 1 }} more
+              </span>
             </p>
             <p
               v-if="formattedEventDate"

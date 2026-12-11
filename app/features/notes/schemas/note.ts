@@ -5,7 +5,6 @@ export const noteSchema = z.object({
   title: z.string(),
   content: z.string(),
   content_text: z.string().nullable(),
-  calendar_event_id: z.string().uuid().nullable(),
   user_id: z.string().uuid(),
   created_at: z.string(),
   updated_at: z.string(),
@@ -15,7 +14,6 @@ export const noteInsertSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string(),
   content: z.string().optional(),
-  calendar_event_id: z.string().uuid().nullable().optional(),
   user_id: z.string().uuid(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
@@ -24,7 +22,6 @@ export const noteInsertSchema = z.object({
 export const noteUpdateSchema = z.object({
   title: z.string().optional(),
   content: z.string().optional(),
-  calendar_event_id: z.string().uuid().nullable().optional(),
   updated_at: z.string().optional(),
 })
 
