@@ -180,13 +180,13 @@ const view = computed(() => {
         </SupaButton>
       </div>
 
-      <SupaToastsGroup
-        v-if="view.items.length"
-        ref="listRef"
-        :toasts="view.items"
-        static-position
-        @toast-click="(id) => !view.isLog && openNotification(id)"
-      />
+      <div v-if="view.items.length" ref="listRef">
+        <SupaToastsGroup
+          :toasts="view.items"
+          static-position
+          @toast-click="(id) => !view.isLog && openNotification(id)"
+        />
+      </div>
 
       <div v-if="view.showSkeleton" class="flex flex-col gap-[10px]">
         <SupaSkeleton
