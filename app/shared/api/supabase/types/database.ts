@@ -67,6 +67,7 @@ export type Database = {
           id: string
           is_internal: boolean
           location: string | null
+          meeting_url: string | null
           organizer_email: string | null
           organizer_name: string | null
           start_at: string
@@ -90,6 +91,7 @@ export type Database = {
           id?: string
           is_internal?: boolean
           location?: string | null
+          meeting_url?: string | null
           organizer_email?: string | null
           organizer_name?: string | null
           start_at: string
@@ -112,6 +114,7 @@ export type Database = {
           id?: string
           is_internal?: boolean
           location?: string | null
+          meeting_url?: string | null
           organizer_email?: string | null
           organizer_name?: string | null
           start_at?: string

@@ -17,6 +17,7 @@ export interface CalendarEventDisplay {
   location?: string
   creator_email?: string
   html_link?: string
+  meeting_url?: string
   /** Identifier used to assign per-account colors in ScheduleX */
   sourceAccountId?: string
   /** Discriminator for event origin */
