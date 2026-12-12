@@ -29,4 +29,26 @@ describe('findMeetingLink', () => {
   it('returns null when the event has neither field', () => {
     expect(findMeetingLink({})).toBeNull()
   })
+
+  it('prefers the stored meeting_url over location and description', () => {
+    expect(findMeetingLink({
+      meeting_url: 'https://meet.google.com/abc-defg-hij',
+      location: 'https://us02web.zoom.us/j/123',
+      description: 'https://teams.microsoft.com/l/meetup-join/1',
+    })).toEqual({ url: 'https://meet.google.com/abc-defg-hij', label: 'Google Meet' })
+  })
+
+  it('labels a stored link on an unknown host as a generic meeting', () => {
+    expect(findMeetingLink({ meeting_url: 'https://video.example.com/room/42' }))
+      .toEqual({ url: 'https://video.example.com/room/42', label: 'meeting' })
+  })
+
+  it('falls back to location and description when meeting_url is missing or unusable', () => {
+    expect(findMeetingLink({ meeting_url: null, location: 'https://meet.google.com/abc-defg-hij' })?.label)
+      .toBe('Google Meet')
+    expect(findMeetingLink({ meeting_url: '', description: 'https://us02web.zoom.us/j/1' })?.label).toBe('Zoom')
+    expect(findMeetingLink({ meeting_url: 'http://meet.google.com/abc', location: 'https://us02web.zoom.us/j/1' })?.label)
+      .toBe('Zoom')
+    expect(findMeetingLink({ meeting_url: 'not a url' })).toBeNull()
+  })
 })

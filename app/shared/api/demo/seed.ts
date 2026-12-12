@@ -132,6 +132,7 @@ export function createSeed(now: Date): DemoSeed {
     organizer_email: null,
     organizer_name: null,
     html_link: null,
+    meeting_url: null,
     etag: null,
     updated_at_google: null,
     synced_at: stamp,
