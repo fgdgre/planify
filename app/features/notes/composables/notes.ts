@@ -22,6 +22,100 @@ export const useNotes = () => {
 
   const userId = computed(() => user.value?.id)
 
+  const fetchLinkedNoteIds = async () => {
+    const { data, error } = await supabase
+      .from(API.TABLES.NOTE_EVENTS)
+      .select('note_id')
+      .eq('user_id', userId.value!)
+
+    if (error) {
+      useToast().showErrorToast({ title: 'Error', description: error.message })
+      return null
+    }
+
+    return [...new Set((data ?? []).map((link) => link.note_id))]
+  }
+
+  const fetchNoteEventIds = async (noteId: string) => {
+    const { data, error } = await supabase
+      .from(API.TABLES.NOTE_EVENTS)
+      .select('calendar_event_id')
+      .eq('note_id', noteId)
+
+    if (error) {
+      useToast().showErrorToast({ title: 'Error', description: error.message })
+      return null
+    }
+
+    return (data ?? []).map((link) => link.calendar_event_id)
+  }
+
+  const fetchNoteLinksForEvents = async (eventIds: string[]) => {
+    if (!eventIds.length) return []
+
+    const { data, error } = await supabase
+      .from(API.TABLES.NOTE_EVENTS)
+      .select('note_id, calendar_event_id')
+      .in('calendar_event_id', eventIds)
+
+    if (error) {
+      useToast().showErrorToast({ title: 'Error', description: error.message })
+      return null
+    }
+
+    return data ?? []
+  }
+
+  const linkNoteToEvents = async (noteId: string, eventIds: string[]) => {
+    if (!eventIds.length) return true
+
+    if (!userId.value) {
+      useToast().showErrorToast({ title: 'Error', description: 'User not logged in' })
+      return false
+    }
+
+    const { error } = await supabase
+      .from(API.TABLES.NOTE_EVENTS)
+      .upsert(
+        eventIds.map((eventId) => ({ note_id: noteId, calendar_event_id: eventId, user_id: userId.value! })),
+        { onConflict: 'note_id,calendar_event_id', ignoreDuplicates: true },
+      )
+
+    if (error) {
+      useToast().showErrorToast({ title: 'Error', description: error.message })
+      return false
+    }
+
+    return true
+  }
+
+  const unlinkNoteFromEvents = async (noteId: string, eventIds: string[]) => {
+    if (!eventIds.length) return true
+
+    const { error } = await supabase
+      .from(API.TABLES.NOTE_EVENTS)
+      .delete()
+      .eq('note_id', noteId)
+      .in('calendar_event_id', eventIds)
+
+    if (error) {
+      useToast().showErrorToast({ title: 'Error', description: error.message })
+      return false
+    }
+
+    return true
+  }
+
+  const setNoteEvents = async (noteId: string, previousIds: string[], nextIds: string[]) => {
+    const added = nextIds.filter((id) => !previousIds.includes(id))
+    const removed = previousIds.filter((id) => !nextIds.includes(id))
+
+    if (!(await linkNoteToEvents(noteId, added))) return null
+    if (!(await unlinkNoteFromEvents(noteId, removed))) return null
+
+    return { added, removed }
+  }
+
   const fetchNotes = async ({ reset = false }: { reset?: boolean } = {}) => {
     if (!userId.value) {
       useToast().showErrorToast({ title: 'Error', description: 'User not logged in' })
@@ -48,10 +142,19 @@ export const useNotes = () => {
       query = query.or(`title.ilike.%${term}%,content_text.ilike.%${term}%`)
     }
 
-    if (notesStore.filters.linked === 'linked') {
-      query = query.not('calendar_event_id', 'is', null)
-    } else if (notesStore.filters.linked === 'unlinked') {
-      query = query.is('calendar_event_id', null)
+    if (notesStore.filters.linked !== 'all') {
+      const linkedIds = await fetchLinkedNoteIds()
+
+      if (linkedIds === null) {
+        notesStore.setLoading(false)
+        return
+      }
+
+      if (notesStore.filters.linked === 'linked') {
+        query = query.in('id', linkedIds)
+      } else if (linkedIds.length) {
+        query = query.not('id', 'in', `(${linkedIds.join(',')})`)
+      }
     }
 
     if (notesStore.filters.dateFrom) {
@@ -236,5 +339,10 @@ export const useNotes = () => {
     createNote,
     updateNote,
     deleteNote,
+    fetchNoteEventIds,
+    fetchNoteLinksForEvents,
+    linkNoteToEvents,
+    unlinkNoteFromEvents,
+    setNoteEvents,
   }
 }

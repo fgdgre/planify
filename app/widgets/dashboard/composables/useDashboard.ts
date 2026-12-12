@@ -42,7 +42,7 @@ export const useDashboard = () => {
 
   const notesStore = useNotesStore()
   const { notes } = storeToRefs(notesStore)
-  const { deleteNote, refreshNotes } = useNotes()
+  const { deleteNote, refreshNotes, fetchNoteLinksForEvents } = useNotes()
 
   const userStore = useUserStore()
   const { user } = storeToRefs(userStore)
@@ -59,6 +59,7 @@ export const useDashboard = () => {
   const router = useRouter()
 
   const todaysEventNotes = ref<Note[]>([])
+  const todaysNoteLinks = ref<Array<{ note_id: string; calendar_event_id: string }>>([])
 
   const weekRange = computed(() => {
     const start = startOfWeekMonday(new Date())
@@ -95,11 +96,12 @@ export const useDashboard = () => {
 
   const notesByEventId = computed(() => {
     const map = new Map<string, Note[]>()
-    for (const note of todaysEventNotes.value) {
-      if (!note.calendar_event_id) continue
-      const list = map.get(note.calendar_event_id) ?? []
+    for (const link of todaysNoteLinks.value) {
+      const note = todaysEventNotes.value.find((candidate) => candidate.id === link.note_id)
+      if (!note) continue
+      const list = map.get(link.calendar_event_id) ?? []
       list.push(note)
-      map.set(note.calendar_event_id, list)
+      map.set(link.calendar_event_id, list)
     }
     return map
   })
@@ -145,6 +147,18 @@ export const useDashboard = () => {
   const fetchTodaysEventNotes = async (eventIds: string[]) => {
     if (!user.value?.id || eventIds.length === 0) {
       todaysEventNotes.value = []
+      todaysNoteLinks.value = []
+      return
+    }
+
+    const links = await fetchNoteLinksForEvents(eventIds)
+    if (!links) return
+
+    const noteIds = [...new Set(links.map((link) => link.note_id))]
+
+    if (!noteIds.length) {
+      todaysEventNotes.value = []
+      todaysNoteLinks.value = []
       return
     }
 
@@ -152,7 +166,7 @@ export const useDashboard = () => {
       .from(API.TABLES.NOTES)
       .select('*')
       .eq('user_id', user.value.id)
-      .in('calendar_event_id', eventIds)
+      .in('id', noteIds)
       .order('updated_at', { ascending: false })
 
     if (error) {
@@ -160,6 +174,9 @@ export const useDashboard = () => {
       return
     }
 
+    todaysNoteLinks.value = [...links].sort(
+      (a, b) => eventIds.indexOf(a.calendar_event_id) - eventIds.indexOf(b.calendar_event_id)
+    )
     todaysEventNotes.value = (data ?? []) as Note[]
   }
 
@@ -211,11 +228,12 @@ export const useDashboard = () => {
   }
 
   const openNoteInEventSidebar = (note: Note) => {
-    if (!note.calendar_event_id) return
+    const eventId = todaysNoteLinks.value.find((link) => link.note_id === note.id)?.calendar_event_id
+    if (!eventId) return
     router.replace({
       query: {
         ...route.query,
-        eventId: note.calendar_event_id,
+        eventId,
         eventNoteId: note.id,
         action: undefined,
         eventStart: undefined,

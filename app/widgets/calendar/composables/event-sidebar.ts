@@ -127,7 +127,7 @@ export const useEventSidebar = () => {
   const userStore = useUserStore()
   const { createEvent, updateEvent, deleteEvent } = useInternalEvents()
   const { fetchEvents } = useCalendar()
-  const { createNote, updateNote, deleteNote } = useNotes()
+  const { createNote, updateNote, deleteNote, fetchNoteEventIds, fetchNoteLinksForEvents, linkNoteToEvents, unlinkNoteFromEvents } = useNotes()
 
   const drafts = useStorage<Record<string, EventSidebarDraft>>('planify:event-sidebar-drafts', {}, getSafeStorage())
   const noteDrafts = useStorage<Record<string, EventSidebarNoteDraft>>('planify:event-sidebar-note-drafts', {}, getSafeStorage())
@@ -293,10 +293,18 @@ export const useEventSidebar = () => {
   }
 
   const fetchEventNotes = async (eventId: string) => {
+    const links = await fetchNoteLinksForEvents([eventId])
+    const noteIds = (links ?? []).map((link) => link.note_id)
+
+    if (!noteIds.length) {
+      eventNotes.value = []
+      return eventNotes.value
+    }
+
     const { data } = await supabase
       .from(API.TABLES.NOTES)
       .select('*')
-      .eq('calendar_event_id', eventId)
+      .in('id', noteIds)
       .order('created_at', { ascending: false })
 
     eventNotes.value = data ?? []
@@ -406,13 +414,20 @@ export const useEventSidebar = () => {
     return { title, content: formData.value.noteContent }
   }
 
-  const relinkNote = async (noteId: string, eventId: string) => {
-    const updated = await updateNote(noteId, {
-      calendar_event_id: eventId,
-      updated_at: new Date().toISOString(),
-    }, { silent: true })
+  const saveUnsavedNoteEdits = async (noteId: string) => {
+    const edits = unsavedNoteEdits(noteId)
 
-    if (!updated) return
+    if (!Object.keys(edits).length) return true
+
+    saving.value = true
+    const updated = await updateNote(noteId, { ...edits, updated_at: new Date().toISOString() }, { silent: true })
+    saving.value = false
+
+    return Boolean(updated)
+  }
+
+  const relinkNote = async (noteId: string, eventId: string) => {
+    if (!(await linkNoteToEvents(noteId, [eventId]))) return
 
     await replaceQuery({ noteId: null, noteAction: null, eventId, eventNoteId: noteId })
   }
@@ -423,46 +438,46 @@ export const useEventSidebar = () => {
     const noteId = activeNoteId.value
     const event = { id: selectedEvent.value.id, title: selectedEvent.value.title }
 
+    if (!(await saveUnsavedNoteEdits(noteId))) return
+
     saving.value = true
-    const updated = await updateNote(noteId, {
-      ...unsavedNoteEdits(noteId),
-      calendar_event_id: null,
-      updated_at: new Date().toISOString(),
-    }, { silent: true }) as Note | null
+    const unlinked = await unlinkNoteFromEvents(noteId, [event.id])
+    const remaining = unlinked ? await fetchNoteEventIds(noteId) : null
     saving.value = false
 
-    if (!updated) return
+    if (!unlinked) return
 
     clearCurrentNoteDraft()
     await closeSidebar()
     await replaceQuery({ noteId, noteAction: null })
 
+    const otherEvents = remaining?.length ?? 0
+
     useToast().showSuccessToast({
       title: 'Note unlinked',
-      description: `Removed from "${event.title}". It stays in your notes as a standalone note.`,
+      description: otherEvents
+        ? `Removed from "${event.title}". It is still linked to ${otherEvents} other ${otherEvents === 1 ? 'event' : 'events'}.`
+        : `Removed from "${event.title}". It stays in your notes as a standalone note.`,
       duration: UNDO_NOTIFICATION_DURATION,
       actions: [{ label: 'Undo', onClick: () => relinkNote(noteId, event.id) }],
     })
   }
 
-  const moveNoteToAnotherEvent = async () => {
+  const openNoteEventPicker = async (pickEvent: string) => {
     if (!activeNoteId.value || !selectedEvent.value) return
 
     const noteId = activeNoteId.value
-    const edits = unsavedNoteEdits(noteId)
 
-    if (Object.keys(edits).length) {
-      saving.value = true
-      const updated = await updateNote(noteId, { ...edits, updated_at: new Date().toISOString() }, { silent: true })
-      saving.value = false
-
-      if (!updated) return
-    }
+    if (!(await saveUnsavedNoteEdits(noteId))) return
 
     clearCurrentNoteDraft()
     await closeSidebar()
-    await replaceQuery({ noteId, noteAction: 'edit', pickEvent: '1' })
+    await replaceQuery({ noteId, noteAction: 'edit', pickEvent })
   }
+
+  const moveNoteToAnotherEvent = () => openNoteEventPicker(selectedEvent.value?.id ?? '')
+
+  const linkNoteToAnotherEvent = () => openNoteEventPicker('add')
 
   const deleteLinkedNote = async () => {
     if (!activeNoteId.value || !selectedEvent.value) return
@@ -531,11 +546,12 @@ export const useEventSidebar = () => {
     const payload = {
       title,
       content: formData.value.noteContent,
-      calendar_event_id: eventId,
       updated_at: new Date().toISOString(),
     }
 
     if (activeNoteId.value) {
+      if (!(await linkNoteToEvents(activeNoteId.value, [eventId]))) return null
+
       const updated = await updateNote(activeNoteId.value, payload) as Note | null
 
       if (updated) {
@@ -552,8 +568,9 @@ export const useEventSidebar = () => {
       user_id: userStore.user!.id,
       title,
       content: formData.value.noteContent,
-      calendar_event_id: eventId,
     }) as Note | undefined
+
+    if (created && !(await linkNoteToEvents(created.id, [eventId]))) return null
 
     if (created) {
       activeNoteId.value = created.id
@@ -858,6 +875,7 @@ export const useEventSidebar = () => {
     sidebarTitle,
     submitLabel,
     moveNoteToAnotherEvent,
+    linkNoteToAnotherEvent,
     unlinkNoteFromEvent,
   }
 }

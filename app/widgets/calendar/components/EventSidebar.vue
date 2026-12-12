@@ -23,6 +23,7 @@ const {
   isNotePanelOpen,
   isOpen,
   loading,
+  linkNoteToAnotherEvent,
   moveNoteToAnotherEvent,
   noteTitleError,
   openEdit,
@@ -67,8 +68,9 @@ const noteActionItems = computed(() => {
   ]
   if (formData.value.noteId) {
     items.push(
+      { value: 'link', label: 'Link to another event', icon: 'heroicons:link' },
       { value: 'move', label: 'Move to another event', icon: 'heroicons:arrows-right-left' },
-      { value: 'unlink', label: 'Unlink from event', icon: 'heroicons:link-slash' },
+      { value: 'unlink', label: 'Unlink from this event', icon: 'heroicons:link-slash' },
       { value: 'delete', label: 'Delete note', icon: 'heroicons:trash' },
     )
   }
@@ -79,6 +81,7 @@ const handleNoteAction = (action: unknown) => {
   if (typeof action !== 'string') return
   switch (action) {
     case 'discard': return discardNoteDraft()
+    case 'link': return linkNoteToAnotherEvent()
     case 'move': return moveNoteToAnotherEvent()
     case 'unlink': return unlinkNoteFromEvent()
     case 'delete': return deleteLinkedNote()

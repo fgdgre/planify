@@ -155,9 +155,13 @@ export class FakeQueryBuilder implements PromiseLike<FakeResult> {
     return this.where((row) => (row[column] ?? null) === value)
   }
 
-  not(column: string, operator: 'is', value: null): this {
-    if (operator !== 'is') throw new Error(`Fake database: unsupported not() operator "${operator}"`)
-    return this.where((row) => (row[column] ?? null) !== value)
+  not(column: string, operator: 'is' | 'in', value: null | string): this {
+    if (operator === 'is') return this.where((row) => (row[column] ?? null) !== value)
+    if (operator === 'in' && typeof value === 'string') {
+      const excluded = value.replace(/^\(|\)$/g, '').split(',').map((item) => item.trim().replace(/^"|"$/g, ''))
+      return this.where((row) => !excluded.includes(String(row[column])))
+    }
+    throw new Error(`Fake database: unsupported not() operator "${operator}"`)
   }
 
   or(filter: string): this {

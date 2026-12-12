@@ -7,28 +7,34 @@ export const useNotesItem = (note: Ref<Note>) => {
   const supabase = useDb()
 
   const linkedEvent = ref<{ title: string; start_at: string } | null>(null)
+  const linkedEventCount = ref(0)
 
   const fetchLinkedEvent = async () => {
-    linkedEvent.value = null
+    const { data: links } = await supabase
+      .from(API.TABLES.NOTE_EVENTS)
+      .select('calendar_event_id')
+      .eq('note_id', note.value.id)
 
-    if (!note.value.calendar_event_id) return
+    const eventIds = (links ?? []).map((link) => link.calendar_event_id)
+    linkedEventCount.value = eventIds.length
+
+    if (!eventIds.length) {
+      linkedEvent.value = null
+      return
+    }
 
     const { data } = await supabase
       .from(API.TABLES.CALENDAR_EVENTS)
       .select('title, start_at')
-      .eq('id', note.value.calendar_event_id)
-      .single()
+      .in('id', eventIds)
+      .order('start_at', { ascending: true })
 
-    if (data) {
-      linkedEvent.value = {
-        title: data.title ?? '(No title)',
-        start_at: data.start_at,
-      }
-    }
+    const first = data?.[0]
+    linkedEvent.value = first ? { title: first.title ?? '(No title)', start_at: first.start_at } : null
   }
 
   watch(
-    () => note.value.calendar_event_id,
+    () => [note.value.id, note.value.updated_at],
     () => {
       fetchLinkedEvent()
     },
@@ -74,6 +80,7 @@ export const useNotesItem = (note: Ref<Note>) => {
 
   return {
     linkedEvent,
+    linkedEventCount,
     formattedEventDate,
     formattedNoteDate,
     cardItemActions,

@@ -4,7 +4,7 @@ import type { Database } from '../supabase/types/database'
 type Tables = Database['public']['Tables']
 
 export type DemoSeed = {
-  [Table in 'calendar_events' | 'google_accounts' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
+  [Table in 'calendar_events' | 'google_accounts' | 'note_events' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
 }
 
 export const DEMO_USER_ID = '00000000-0000-4000-8000-00000000d3a0'
@@ -21,7 +21,7 @@ export const DEMO_USER: User = {
 }
 
 /** Stable, valid UUIDs: `kind` is a hex digit that namespaces the table, so ids never collide. */
-const seedId = (kind: 'c' | 'e' | 'a', n: number) => `00000000-0000-4000-8000-${kind}${String(n).padStart(11, '0')}`
+const seedId = (kind: 'c' | 'e' | 'a' | 'b', n: number) => `00000000-0000-4000-8000-${kind}${String(n).padStart(11, '0')}`
 
 const ACCOUNT_IDS = {
   acme: seedId('c', 1),
@@ -138,18 +138,28 @@ export function createSeed(now: Date): DemoSeed {
     synced_at: stamp,
   }))
 
+  const note_events: DemoSeed['note_events'] = []
+
   const note = (
     index: number,
     title: string,
     text: string,
-    linkedEventKey: string | null,
+    linkedEventKeys: string[],
     ageDays: number,
   ): DemoSeed['notes'][number] => {
     const when = new Date(now.getTime() - ageDays * 86_400_000).toISOString()
+    linkedEventKeys.forEach((key) => {
+      note_events.push({
+        id: seedId('b', note_events.length + 1),
+        note_id: seedId('a', index),
+        calendar_event_id: eventId(key),
+        user_id: DEMO_USER_ID,
+        created_at: when,
+      })
+    })
     return {
       id: seedId('a', index),
       user_id: DEMO_USER_ID,
-      calendar_event_id: linkedEventKey ? eventId(linkedEventKey) : null,
       title,
       content: `<p>${text}</p>`,
       content_text: text,
@@ -159,13 +169,13 @@ export function createSeed(now: Date): DemoSeed {
   }
 
   const notes: DemoSeed['notes'] = [
-    note(1, 'Client call: Q4 scope', 'Agreed to ship the reporting export first. Follow up on the budget by Friday.', 'client-call', 1),
-    note(2, 'Sprint planning decisions', 'Pick up the calendar sync bug, defer the mobile layout. Capacity is 18 points.', 'planning', 2),
-    note(3, 'Studio demo checklist', 'Slides, click-through, fallback screenshots. Ask for feedback on onboarding.', 'studio-demo', 0),
-    note(4, 'Product ideas', 'Weekly digest email, quick capture shortcut, tags for notes.', null, 4),
-    note(5, 'Reading list', 'Shape Up, The Mom Test, a talk on calendar UX.', null, 6),
-    note(6, 'Groceries', 'Coffee, oat milk, bananas, pasta.', null, 3),
-    note(7, 'Acme standup notes', 'Blocked on API access, Alex shares credentials today. Demo moves to Thursday.', 'standup-mon', 0),
+    note(1, 'Client call: Q4 scope', 'Agreed to ship the reporting export first. Follow up on the budget by Friday.', ['client-call'], 1),
+    note(2, 'Sprint planning decisions', 'Pick up the calendar sync bug, defer the mobile layout. Capacity is 18 points.', ['planning'], 2),
+    note(3, 'Studio demo checklist', 'Slides, click-through, fallback screenshots. Ask for feedback on onboarding.', ['studio-demo', 'prep'], 0),
+    note(4, 'Product ideas', 'Weekly digest email, quick capture shortcut, tags for notes.', [], 4),
+    note(5, 'Reading list', 'Shape Up, The Mom Test, a talk on calendar UX.', [], 6),
+    note(6, 'Groceries', 'Coffee, oat milk, bananas, pasta.', [], 3),
+    note(7, 'Acme standup notes', 'Blocked on API access, Alex shares credentials today. Demo moves to Thursday.', ['standup-mon'], 0),
   ]
 
   const settings: DemoSeed['settings'] = [
@@ -284,5 +294,5 @@ export function createSeed(now: Date): DemoSeed {
     activity(6, 'note_deleted', 'Old draft', null, 60 * 48),
   ]
 
-  return { google_accounts, calendar_events, notes, notifications, notification_preferences: [], activity_log, settings }
+  return { google_accounts, calendar_events, note_events, notes, notifications, notification_preferences: [], activity_log, settings }
 }
