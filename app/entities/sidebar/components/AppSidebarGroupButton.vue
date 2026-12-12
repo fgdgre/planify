@@ -21,8 +21,8 @@ const props = defineProps<{
 const badgeLabel = computed(() => (props.badge && props.badge > 99 ? '99+' : String(props.badge ?? '')))
 
 const buttonRef = useTemplateRef('buttonRef')
-// The tour clicks the Dashboard item with its ghost cursor.
 if (props.link === ROUTES.HOME) useTourTarget('dashboardNav', buttonRef)
+if (props.link === ROUTES.NOTIFICATIONS) useTourTarget('notificationsNav', buttonRef)
 
 const sidebarGroupItem = computed(() => tv({ extend: sidebarVariants.groupItem }))
 

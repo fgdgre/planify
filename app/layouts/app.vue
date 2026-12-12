@@ -106,8 +106,8 @@ onBeforeUnmount(() => unreadNotifications.stop())
 }
 
 .sidebar {
-  transition: inline-size 0.25s ease-in-out, transform 0.25s ease-in-out;
-  will-change: transform, inline-size;
+  transition: inline-size 0.25s ease-in-out, transform 0.25s ease-in-out, translate 0.25s ease-in-out;
+  will-change: transform, translate, inline-size;
 }
 
 .data-\[state\=open\]\:animate-slideDown[data-state='open'] {

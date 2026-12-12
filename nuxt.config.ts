@@ -39,6 +39,25 @@ export default defineNuxtConfig({
     // @ts-expect-error
     plugins: [tailwindcss()],
   },
+  $development: {
+    routeRules: {
+      '/fonts/**': { headers: { 'Access-Control-Allow-Origin': '*' } },
+    },
+    app: {
+      head: {
+        script: [
+          {
+            innerHTML: "(function(){function m(){var d=new Map();return{getItem:function(k){return d.has(k)?d.get(k):null},setItem:function(k,v){d.set(k,String(v))},removeItem:function(k){d.delete(k)},clear:function(){d.clear()},key:function(i){return Array.from(d.keys())[i]||null},get length(){return d.size}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n]}catch(e){Object.defineProperty(window,n,{configurable:true,value:m()})}})})()",
+          },
+        ],
+      },
+    },
+  },
+  devServer: {
+    cors: {
+      origin: [/^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/, 'null'],
+    },
+  },
   components: [
     {
       path: '~/shared/ui',

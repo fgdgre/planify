@@ -10,6 +10,7 @@ import type { Note } from '@shared/types/note'
 import { useUserStore } from '@entities/user'
 import { useSettings, useSettingsStore } from '@features/settings'
 import { API } from '@shared/constants/api'
+import { useNotificationsStore } from '@entities/notification'
 
 const stripZone = (iso: string) => iso.replace(/\[.*\]$/, '')
 
@@ -108,10 +109,13 @@ export const useDashboard = () => {
     return todaysEvents.value.filter((e) => new Date(stripZone(e.start_at)).getTime() >= now).length
   })
 
+  const { unreadCount } = storeToRefs(useNotificationsStore())
+
   const stats = computed(() => [
     { icon: 'lucide:calendar', value: weekEvents.value.length, label: 'Events This Week' },
     { icon: 'lucide:mail', value: accounts.value.length, label: 'Connected Accounts' },
     { icon: 'lucide:clock', value: upcomingTodayCount.value, label: 'Upcoming Today' },
+    { icon: 'lucide:bell', value: unreadCount.value, label: 'Unread Notifications' },
   ])
 
   const formatTime = (iso: string) => {

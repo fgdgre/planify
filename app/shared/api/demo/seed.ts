@@ -57,7 +57,7 @@ const EVENT_SPECS: EventSpec[] = [
   { key: 'deep-work-mon', title: 'Deep work', day: 0, start: [10, 0], end: [12, 30], account: null, description: 'No meetings. Roadmap draft.' },
   { key: 'studio-review', title: 'Studio review', day: 0, start: [14, 0], end: [15, 0], account: 'studio', location: 'Zoom' },
   { key: 'standup-tue', title: 'Acme standup', day: 1, start: [9, 0], end: [9, 30], account: 'acme' },
-  { key: 'client-call', title: 'Client call', day: 1, start: [11, 0], end: [12, 0], account: 'acme', location: 'Google Meet', description: 'Walk through the Q4 scope and open questions.' },
+  { key: 'client-call', title: 'Client call', day: 1, start: [11, 0], end: [12, 0], account: 'acme', location: 'https://meet.google.com/pln-demo-q4s', description: 'Walk through the Q4 scope and open questions.' },
   { key: 'design-sync', title: 'Design sync', day: 1, start: [11, 30], end: [12, 30], account: 'studio' },
   { key: 'dentist', title: 'Dentist', day: 1, start: [16, 0], end: [17, 0], account: 'personal', location: 'Smile Clinic' },
   { key: 'standup-wed', title: 'Acme standup', day: 2, start: [9, 0], end: [9, 30], account: 'acme' },
@@ -66,7 +66,7 @@ const EVENT_SPECS: EventSpec[] = [
   { key: 'lunch', title: 'Lunch with Sam', day: 3, start: [12, 30], end: [13, 30], account: 'personal' },
   { key: 'prep', title: 'Prepare demo for Studio', day: 3, start: [15, 0], end: [16, 0], account: null, description: 'Slides and a click-through of the new flow.' },
   { key: 'standup-fri', title: 'Acme standup', day: 4, start: [9, 0], end: [9, 30], account: 'acme' },
-  { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom' },
+  { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom', description: 'Join: https://zoom.us/j/5550100200' },
   { key: 'retro', title: 'Weekly retro', day: 4, start: [16, 0], end: [17, 0], account: null },
   { key: 'yoga', title: 'Yoga class', day: 2, start: [16, 0], end: [17, 0], account: 'personal', location: 'Studio Flow', cancelled: true },
 ]

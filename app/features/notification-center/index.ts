@@ -1,4 +1,6 @@
 export { useNotificationList } from './composables/useNotificationList'
+export { useRecentNotifications } from './composables/useRecentNotifications'
+export { default as RecentNotifications } from './components/RecentNotifications.vue'
 export { useNotificationListStore } from './stores/notification-list'
 export { useActivityLog } from './composables/useActivityLog'
 export { useActivityLogStore } from './stores/activity-log'

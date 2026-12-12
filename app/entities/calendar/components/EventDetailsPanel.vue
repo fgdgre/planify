@@ -4,6 +4,8 @@ import DOMPurify from 'dompurify'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import type { Note } from '@shared/types/note'
 import { useTourTarget } from '@shared/api/demo'
+import EventNoteTile from './EventNoteTile.vue'
+import { findMeetingLink } from '../helpers/meeting-link'
 
 const props = withDefaults(
   defineProps<{
@@ -12,6 +14,7 @@ const props = withDefaults(
     showActions?: boolean
     showTitle?: boolean
     clickableNotes?: boolean
+    expandNotesInline?: boolean
     showAddNote?: boolean
     deleting?: boolean
     dismissing?: boolean
@@ -60,6 +63,13 @@ const formatDate = (isoString: string, allDay: boolean) => {
     minute: '2-digit',
   })
 }
+
+const meetingLink = computed(() => {
+  const event = props.selectedEvent
+  if (!event || event.cancelled) return null
+  if (new Date(event.end_at.replace(/\[.*\]$/, '')).getTime() < Date.now()) return null
+  return findMeetingLink(event)
+})
 
 const formattedTime = computed(() => {
   const event = props.selectedEvent
@@ -116,6 +126,18 @@ const formattedTime = computed(() => {
         </SupaButton>
       </div>
 
+      <a
+        v-if="meetingLink"
+        :href="meetingLink.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:min-h-11"
+        data-testid="event-join-meeting"
+      >
+        <Icon name="lucide:video" class="size-4 shrink-0" />
+        Join {{ meetingLink.label }}
+      </a>
+
       <div v-if="formattedTime" class="flex items-start gap-2 text-gray-600">
         <Icon name="lucide:clock" class="mt-0.5 size-4 shrink-0" />
         <span>{{ formattedTime }}</span>
@@ -145,17 +167,14 @@ const formattedTime = computed(() => {
           <span class="font-medium">Notes</span>
         </div>
 
-        <button
+        <EventNoteTile
           v-for="note in eventNotes"
           :key="note.id"
-          type="button"
-          class="w-full rounded-md border border-border bg-placeholder/10 p-3 space-y-1 text-left"
-          :class="clickableNotes && 'cursor-pointer transition-colors hover:border-primary/40 hover:bg-background'"
-          @click="clickableNotes && emit('noteClick', note)"
-        >
-          <p class="text-sm font-medium text-foreground">{{ note.title }}</p>
-          <SupaRichText :content="note.content" :line-clamp="3" size="xs" class="text-placeholder" />
-        </button>
+          :note="note"
+          :clickable="clickableNotes"
+          :expand-inline="expandNotesInline"
+          @open="emit('noteClick', note)"
+        />
       </div>
 
       <SupaTabButton

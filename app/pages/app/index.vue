@@ -2,6 +2,8 @@
 import { useDashboard } from '@widgets/dashboard'
 import { EventsLineChart } from '@entities/charts'
 import { NotesItem } from '@features/notes'
+import { RecentNotifications } from '@features/notification-center'
+import { findMeetingLink, type MeetingLink } from '@entities/calendar'
 import { resolveAppPath, useTourTarget } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
 
@@ -26,6 +28,17 @@ const {
   handleDeleteNote,
   load,
 } = useDashboard()
+
+const meetingLinks = computed(() => {
+  const now = Date.now()
+  const links = new Map<string, MeetingLink>()
+  for (const event of todaysEvents.value) {
+    if (new Date(event.end_at.replace(/\[.*\]$/, '')).getTime() < now) continue
+    const link = findMeetingLink(event)
+    if (link) links.set(event.id, link)
+  }
+  return links
+})
 
 const statsRef = useTemplateRef('statsRef')
 useTourTarget('statsRow', statsRef)
@@ -108,6 +121,10 @@ await load()
       </div>
     </section>
 
+    <section class="px-4 pb-6 tablet:px-6 tablet:pb-8">
+      <RecentNotifications />
+    </section>
+
     <section
       class="px-4 pt-10 tablet:px-6 tablet:pt-16 flex flex-col gap-8 min-h-[400px] bg-[linear-gradient(180deg,#fff_0%,rgba(150,136,207,0.05)_100%)]"
     >
@@ -143,7 +160,7 @@ await load()
             class="w-1 h-12 rounded-full shrink-0"
             :style="{ background: eventBarColor(event) }"
           />
-          <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex flex-col gap-1 min-w-0 flex-1">
             <p class="text-base leading-6 font-medium text-black truncate">
               {{ event.title || '(No title)' }}
             </p>
@@ -168,6 +185,20 @@ await load()
               </button>
             </div>
           </div>
+
+          <a
+            v-if="meetingLinks.get(event.id)"
+            :href="meetingLinks.get(event.id)!.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex shrink-0 items-center gap-1.5 self-center rounded-[10px] bg-primary px-3 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            data-testid="dashboard-join-meeting"
+            @click.stop
+            @keydown.stop
+          >
+            <SupaIcon name="lucide:video" :ui="{ icon: 'size-4' }" />
+            Join
+          </a>
         </div>
       </div>
 

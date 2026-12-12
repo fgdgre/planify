@@ -36,7 +36,7 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
   const sent: DemoMessageBody[] = []
   const typedTitles: string[] = []
   const targetElements = Object.fromEntries(
-    ['calendarGrid', 'searchBox', 'searchResults', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'statsRow', 'pageContent'].map((name) => [name, fakeElement(name)]),
+    ['calendarGrid', 'searchBox', 'searchResults', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'statsRow', 'notificationsNav', 'notificationsList', 'pageContent'].map((name) => [name, fakeElement(name)]),
   )
   const searchQueries: string[] = []
   const viewRange = { start: new Date(2026, 9, 19).toISOString(), end: new Date(2026, 9, 26).toISOString() }
@@ -202,6 +202,15 @@ describe('tour steps', () => {
 
     expect(navigations.at(-1)).toEqual({ path: '/demo', query: {} })
     expect(searchQueries.at(-1)).toBe('')
+  })
+
+  it('step 6 goes to the notifications page', async () => {
+    const { step, navigations, sent } = setup()
+    step(6)
+    await vi.runAllTimersAsync()
+
+    expect(navigations.at(-1)).toEqual({ path: '/demo/notifications', query: {} })
+    expect(sent).toEqual([{ type: 'step-done', step: 6 }])
   })
 })
 
@@ -436,6 +445,22 @@ describe('choreography', () => {
     ])
   })
 
+  it('step 6 clicks the notifications nav item, cross-fades the page and rings the list', async () => {
+    const { step, log } = setup({ reducedMotion: false })
+    step(6)
+    await vi.runAllTimersAsync()
+
+    expect(log.filter((entry) => !entry.startsWith('cursor:'))).toEqual([
+      'clear-glow',
+      'ripple',
+      'fade:pageContent:out',
+      'navigate:/demo/notifications',
+      'fade:pageContent:in',
+      'glow:notificationsList',
+      'fade:pageContent:in',
+    ])
+  })
+
   it('still performs every action when there is nothing to point at', async () => {
     const { step, log, sent, searchQueries } = setup({ reducedMotion: false, withTargets: false })
     step(4)
@@ -591,5 +616,18 @@ describe('replaying a step', () => {
 
     expect(navigations[0]).toEqual({ path: '/demo/calendar', query: {} })
     expect(navigations.at(-1)).toEqual({ path: '/demo', query: {} })
+  })
+
+  it('step 6 returns to the calendar before it plays again', async () => {
+    const { step, navigations } = setup()
+    step(6)
+    await vi.runAllTimersAsync()
+    navigations.length = 0
+
+    step(6)
+    await vi.runAllTimersAsync()
+
+    expect(navigations[0]).toEqual({ path: '/demo/calendar', query: {} })
+    expect(navigations.at(-1)).toEqual({ path: '/demo/notifications', query: {} })
   })
 })

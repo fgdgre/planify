@@ -15,6 +15,9 @@ export type TourTarget =
   | 'sidebarSubmit'
   | 'eventNotes'
   | 'dashboardNav'
+  | 'notificationsNav'
+  | 'notificationsList'
+  | 'recentNotifications'
   | 'statsRow'
   | 'pageContent'
 

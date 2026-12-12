@@ -25,7 +25,7 @@ describe('parseLandingMessage', () => {
     ['other version', { ...landing({ type: 'resume' }), version: 2 }],
     ['missing version', { source: 'planify-landing', type: 'resume' }],
     ['step 0', landing({ type: 'step', step: 0 })],
-    ['step 6', landing({ type: 'step', step: 6 })],
+    ['step 7', landing({ type: 'step', step: 7 })],
     ['step as string', landing({ type: 'step', step: '1' })],
     ['unknown type', landing({ type: 'reset' })],
   ])('rejects %s', (_, data) => {

@@ -10,7 +10,7 @@ export const PROTOCOL_VERSION = 1
 export const LANDING_SOURCE = 'planify-landing'
 export const DEMO_SOURCE = 'planify-demo'
 
-export const TOUR_STEPS = [1, 2, 3, 4, 5] as const
+export const TOUR_STEPS = [1, 2, 3, 4, 5, 6] as const
 export type TourStep = (typeof TOUR_STEPS)[number]
 
 interface Envelope<S extends string> {
