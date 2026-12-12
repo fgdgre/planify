@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTimestamp } from '@vueuse/core'
+import type { ToastAction } from '@shared/lib/toast'
 import * as toastVariants from './toast'
 
 const props = withDefaults(
@@ -16,6 +17,7 @@ const props = withDefaults(
     email?: string
     unread?: boolean
     clickable?: boolean
+    actions?: ToastAction[]
   }>(),
   {
     closable: true,
@@ -33,6 +35,11 @@ const readState = computed(() => (props.unread === undefined ? 'none' : props.un
 
 const handleClick = () => {
   if (props.clickable) emit('click')
+}
+
+const runAction = async (action: ToastAction) => {
+  emit('close')
+  await action.onClick()
 }
 
 const currentTimestamp = useTimestamp()
@@ -86,6 +93,18 @@ const width = computed(() => {
       <span v-if="author" class="font-medium">{{ author }}</span>
       <span v-if="email">{{ email }}</span>
       <span v-if="date" class="ml-auto">{{ date }}</span>
+    </div>
+    <div v-if="actions?.length" :class="[toastVariants.toastActions({ withIcon: Boolean(icon) })]">
+      <SupaButton
+        v-for="action in actions"
+        :key="action.label"
+        size="sm"
+        outline
+        data-testid="toast-action"
+        @click.stop="runAction(action)"
+      >
+        {{ action.label }}
+      </SupaButton>
     </div>
     <SupaProgress
       v-if="duration && showProgress"

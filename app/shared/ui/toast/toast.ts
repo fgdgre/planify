@@ -73,6 +73,16 @@ export const toastMeta = tv({
   },
 })
 
+export const toastActions = tv({
+  base: 'flex flex-wrap items-center gap-2 col-end-[-1] mt-2',
+  variants: {
+    withIcon: {
+      true: 'col-start-2',
+      false: 'col-start-1',
+    },
+  },
+})
+
 export const iconColor = tv({
   base: '',
   variants: {

@@ -160,7 +160,7 @@ export const useNotes = () => {
     return data
   }
 
-  const updateNote = async (id: string, payload: TablesUpdate<'notes'>) => {
+  const updateNote = async (id: string, payload: TablesUpdate<'notes'>, options: { silent?: boolean } = {}) => {
     if(!userId.value) {
       useToast().showErrorToast({ title: 'Error', description: 'User not logged in' })
       return null
@@ -195,7 +195,9 @@ export const useNotes = () => {
       notesStore.updateNoteInList(parsedNote.data)
     }
 
-    useToast().showSuccessToast({ title: 'Success', description: 'Note updated successfully' })
+    if (!options.silent) {
+      useToast().showSuccessToast({ title: 'Success', description: 'Note updated successfully' })
+    }
 
     return data
   }
