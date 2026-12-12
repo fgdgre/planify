@@ -13,11 +13,27 @@ const alias = {
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  ssr: false,
+  ssr: true,
+  experimental: { payloadExtraction: false },
+  routeRules: {
+    '/app/**': { ssr: false },
+    '/demo/**': { ssr: false },
+    '/login': { ssr: false },
+    '/signup': { ssr: false },
+    '/confirm': { ssr: false },
+    '/forgot-password': { ssr: false },
+    '/reset-password': { ssr: false },
+    '/ui': { ssr: false },
+  },
   css: ['~/assets/css/main.css'],
   modules: ['@nuxt/icon', '@pinia/nuxt', '@vueuse/nuxt'],
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ],
       meta: [
         {
           name: 'google-site-verification',

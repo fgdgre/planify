@@ -3,7 +3,7 @@ import { ROUTES } from '@shared/constants/routes'
 export type RouteAccess = 'marketing' | 'auth' | 'app'
 
 const MARKETING_ROUTES: string[] = [ROUTES.LANDING, ROUTES.PRIVACY_POLICY, ROUTES.TERMS_OF_SERVICE]
-const MARKETING_PREFIXES = ['/demo']
+const MARKETING_PREFIXES = ['/demo', '/guides', '/features', '/for']
 const AUTH_ROUTES: string[] = [ROUTES.LOGIN, ROUTES.SIGNUP, ROUTES.FORGOT_PASSWORD, ROUTES.RESET_PASSWORD, ROUTES.CONFIRM]
 
 /**

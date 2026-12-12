@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ROUTES } from '@shared/constants/routes'
 import { useReveal } from '../composables/useReveal'
+import { MARKETING_PAGES } from '../pages'
+
+const groups = (['Features', 'Use cases', 'Guides'] as const).map((name) => ({
+  name,
+  pages: MARKETING_PAGES.filter((page) => page.group === name),
+}))
 
 const cta = ref<HTMLElement | null>(null)
 const ctaShown = useReveal(cta)
@@ -21,6 +27,17 @@ const ctaShown = useReveal(cta)
       Connect Google Calendar
     </NuxtLink>
   </section>
+
+  <nav aria-label="Planify pages" class="grid gap-8 px-5 pb-10 text-sm tablet:grid-cols-3 tablet:px-10">
+    <div v-for="group in groups" :key="group.name">
+      <h2 class="text-[13px] font-semibold text-foreground">{{ group.name }}</h2>
+      <ul class="mt-3 space-y-2 text-placeholder">
+        <li v-for="page in group.pages" :key="page.path">
+          <NuxtLink :to="page.path" class="hover:text-foreground">{{ page.title }}</NuxtLink>
+        </li>
+      </ul>
+    </div>
+  </nav>
 
   <footer class="flex flex-col items-center justify-between gap-3 border-t border-border px-5 pt-6 pb-8 text-[13px] text-placeholder tablet:flex-row tablet:px-10">
     <span class="flex items-center gap-2 text-[15px] font-semibold text-foreground">

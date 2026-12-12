@@ -1,0 +1,18 @@
+# Planify
+
+> Planify is a free web calendar that shows events from several Google accounts (client, work and personal) on one grid, keeps private notes inside calendar events, and lists new events, invitations and cancellations from every connected account in one Notifications page.
+
+Planify connects each Google account through its own Google sign-in, so no calendar has to be shared between accounts. It supports personal Gmail accounts and Google Workspace accounts whose organization allows third-party apps. Outlook and iCloud are not supported. Notes are stored in Planify and are never written into the Google event. There is no paid plan.
+
+## Pages
+
+- [Home](https://planiifyy.netlify.app/): what Planify does, with an interactive demo and FAQ
+- [How to merge multiple Google Calendars into one view](https://planiifyy.netlify.app/guides/merge-google-calendars): sharing, secret iCal address, .ics import, Android work profile and multi-account apps compared
+- [Meeting notes linked to calendar events](https://planiifyy.netlify.app/features/meeting-notes): private notes inside Google Calendar events
+- [Calendar change notifications](https://planiifyy.netlify.app/features/calendar-change-notifications): one feed of new events, invitations and cancellations across Google accounts
+- [For freelancers and consultants](https://planiifyy.netlify.app/for/freelancers): several client Google Workspace accounts on one calendar
+
+## Legal
+
+- [Privacy Policy](https://planiifyy.netlify.app/privacy-policy)
+- [Terms of Service](https://planiifyy.netlify.app/terms-of-service)

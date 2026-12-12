@@ -11,7 +11,9 @@ const APP_HEIGHT = 800
 
 const section = ref<HTMLElement | null>(null)
 const frame = ref<HTMLIFrameElement | null>(null)
-const isDesk = useMediaQuery('(min-width: 1150px)')
+const isMounted = useMounted()
+const matchesDesk = useMediaQuery('(min-width: 1150px)')
+const isDesk = computed(() => isMounted.value && matchesDesk.value)
 
 /** The room the section leaves for the demo; on desktop the app is scaled to fit all of it, width and height. */
 const area = ref<HTMLElement | null>(null)
