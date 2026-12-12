@@ -3,6 +3,8 @@ import { ROUTES } from "@shared/constants/routes";
 import { useInitApp } from "@features/auth";
 import { useUserStore } from "@entities/user";
 
+const ONE_TIME_QUERY_KEYS = ['google_code', 'google_state']
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const access = getRouteAccess(to.path)
 
@@ -24,7 +26,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!userStore.user && access === 'app') {
-    return navigateTo(`/login?redirectTo=${encodeURIComponent(to.fullPath)}`)
+    const query = { ...to.query }
+    for (const key of ONE_TIME_QUERY_KEYS) delete query[key]
+    const target = useRouter().resolve({ path: to.path, query, hash: to.hash }).fullPath
+
+    return navigateTo({ path: ROUTES.LOGIN, query: { redirectTo: target } })
   }
 
   if (userStore.user && (to.path === ROUTES.LOGIN || to.path === ROUTES.SIGNUP || to.path === ROUTES.FORGOT_PASSWORD || to.path === ROUTES.CONFIRM)) {

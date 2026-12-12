@@ -9,10 +9,10 @@ definePageMeta({
 const userStore = useUserStore()
 const route = useRoute()
 
-// Tab landing here from an email link carries ?code= or ?token_hash=. Either
-// way, Supabase already marked the email confirmed before redirecting back —
-// so just send the user to /login. They can sign in normally from there.
-const isFromEmailLink = computed(() => Boolean(route.query.code || route.query.token_hash))
+const hasLinkError = computed(() =>
+  Boolean(route.query.error || route.query.error_code || /(^#|&)error(_code)?=/.test(route.hash)),
+)
+const isFromEmailLink = computed(() => !hasLinkError.value && Boolean(route.query.code || route.query.token_hash))
 
 // If a session becomes available (e.g. user signs in on another tab), redirect.
 watchEffect(() => {
@@ -29,11 +29,23 @@ onMounted(() => {
 <template>
   <div class="flex flex-col h-full justify-center items-center max-w-96 w-full mx-auto gap-4">
     <div class="text-center space-y-3">
-      <template v-if="isFromEmailLink">
+      <template v-if="hasLinkError">
+        <div data-testid="confirm-link-error">This confirmation link is invalid or has expired</div>
+        <p class="text-sm text-muted-foreground">
+          Sign in to continue, or sign up again to get a new link.
+        </p>
+        <NuxtLink
+          :to="ROUTES.LOGIN"
+          class="text-sm underline underline-offset-4 text-foreground hover:opacity-70"
+        >
+          Go to sign in
+        </NuxtLink>
+      </template>
+      <template v-else-if="isFromEmailLink">
         <div class="flex gap-2 items-center justify-center">
-          Email confirmed <SupaSpinner />
+          Almost done <SupaSpinner />
         </div>
-        <p class="text-sm text-muted-foreground">Redirecting you to sign in…</p>
+        <p class="text-sm text-muted-foreground">Taking you to sign in…</p>
       </template>
       <template v-else>
         <div class="flex gap-2 items-center justify-center">

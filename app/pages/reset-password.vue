@@ -9,13 +9,10 @@ definePageMeta({
 
 const userStore = useUserStore()
 
-// The recovery email link signs the user in (PKCE code exchange) before this
-// page renders. Without a session `updateUser` would fail anyway, so show a
-// clear "link expired" state instead of a form that cannot succeed.
-const hasRecoverySession = computed(() => Boolean(userStore.user))
-
 const {
   loading,
+  recoveryState,
+  checkRecoverySession,
   formData,
   formErrorMessage,
   passwordInputType,
@@ -25,6 +22,8 @@ const {
   handleFieldChange,
   handleFieldBlur,
 } = useResetPassword()
+
+onMounted(checkRecoverySession)
 </script>
 
 <template>
@@ -43,7 +42,11 @@ const {
           <p class="text-[18px] font-medium">Planify</p>
         </div>
 
-        <template v-if="hasRecoverySession">
+        <div v-if="recoveryState === 'checking'" class="mt-10 flex justify-center" data-testid="reset-password-checking">
+          <SupaSpinner />
+        </div>
+
+        <template v-else-if="recoveryState === 'valid'">
           <div class="mt-10">
             <h1 class="text-4xl font-medium">Set a new password</h1>
 
@@ -143,7 +146,15 @@ const {
             </p>
           </div>
 
-          <div class="mt-9 flex flex-col gap-4">
+          <div v-if="userStore.user" class="mt-9 flex flex-col gap-4">
+            <NuxtLink :to="ROUTES.HOME">
+              <SupaButton stretch="width" rounded="full">
+                Back to Planify
+              </SupaButton>
+            </NuxtLink>
+          </div>
+
+          <div v-else class="mt-9 flex flex-col gap-4">
             <NuxtLink :to="ROUTES.FORGOT_PASSWORD">
               <SupaButton stretch="width" rounded="full">
                 Request a new link

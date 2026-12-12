@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import DOMPurify from 'dompurify'
+import { sanitizeHtml } from '@shared/lib/html/sanitize'
 
 const props = withDefaults(
   defineProps<{
@@ -21,11 +21,10 @@ const ALLOWED_TAGS = [
   'code', 'pre',
   'blockquote', 'hr',
 ]
-const ALLOWED_ATTR = ['href', 'target', 'rel']
 
 const safe = computed(() => {
   if (!props.content) return ''
-  return DOMPurify.sanitize(props.content, { ALLOWED_TAGS, ALLOWED_ATTR })
+  return sanitizeHtml(props.content, ALLOWED_TAGS)
 })
 
 const clampClass = computed(() => {

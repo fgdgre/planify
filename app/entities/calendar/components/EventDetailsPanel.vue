@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, useTemplateRef } from 'vue'
-import DOMPurify from 'dompurify'
+import { isHttpsUrl, sanitizeHtml } from '@shared/lib/html/sanitize'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import type { Note } from '@shared/types/note'
 import { useTourTarget } from '@shared/api/demo'
@@ -37,9 +37,13 @@ const emit = defineEmits<{
 
 const isInternal = computed(() => props.selectedEvent?.source === 'internal')
 
-const sanitize = (html: string) => DOMPurify.sanitize(html, {
-  ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a', 'br', 'p', 'ul', 'ol', 'li', 'u'],
-  ALLOWED_ATTR: ['href', 'target', 'rel'],
+const DESCRIPTION_TAGS = ['b', 'i', 'em', 'strong', 'a', 'br', 'p', 'ul', 'ol', 'li', 'u']
+
+const sanitize = (html: string) => sanitizeHtml(html, DESCRIPTION_TAGS)
+
+const originalEventLink = computed(() => {
+  const link = props.selectedEvent?.html_link
+  return isHttpsUrl(link) ? link : null
 })
 
 const formatDate = (isoString: string, allDay: boolean) => {
@@ -153,8 +157,8 @@ const formattedTime = computed(() => {
         <span>{{ selectedEvent.creator_email }}</span>
       </div>
 
-      <div v-if="selectedEvent.html_link" class="flex items-start gap-2 text-blue-600">
-        <a :href="selectedEvent.html_link" target="_blank" rel="noreferrer">Link to original event</a>
+      <div v-if="originalEventLink" class="flex items-start gap-2 text-blue-600">
+        <a :href="originalEventLink" target="_blank" rel="noopener noreferrer">Link to original event</a>
       </div>
 
       <div v-if="selectedEvent.description" class="border-t pt-3 mt-3">

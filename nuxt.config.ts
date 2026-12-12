@@ -90,7 +90,9 @@ export default defineNuxtConfig({
     // prerendering (HTML exists) and right after public/ was copied
     // (_headers exists).
     async 'nitro:build:public-assets'(nitro) {
-      const hashes = await applyInlineScriptHashes(nitro.options.output.publicDir)
+      const hashes = await applyInlineScriptHashes(nitro.options.output.publicDir, {
+        supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,
+      })
       nitro.logger.info(`CSP: injected ${hashes.length} inline script hash(es) into _headers`)
     },
   },

@@ -8,14 +8,18 @@ import {
 import { useToast } from "@shared/lib/toast";
 import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages";
 import { ROUTES } from "@shared/constants/routes";
+import { NEW_PASSWORD_RULES } from "../lib/password-rules";
+import { isRecoverySession } from "../lib/recovery-session";
 
 type FieldKey = 'password' | 'confirmPassword'
+type RecoveryState = 'checking' | 'valid' | 'invalid'
 
 export const useResetPassword = () => {
   const supabase = useDb()
   const { showSuccessToast, showErrorToast } = useToast()
 
   const loading = ref(false)
+  const recoveryState = ref<RecoveryState>('checking')
   const formData = ref({
     password: '',
     confirmPassword: '',
@@ -36,15 +40,15 @@ export const useResetPassword = () => {
   })
 
   const schema: ValidationSchema = {
-    password: {
-      required: { message: AUTH_VALIDATION_MESSAGES.password.required },
-      length: { min: { value: 8, message: AUTH_VALIDATION_MESSAGES.password.minLength } },
-      hasLetter: { message: AUTH_VALIDATION_MESSAGES.password.hasLetter },
-      hasSpecialCharacter: { message: AUTH_VALIDATION_MESSAGES.password.hasSpecialCharacter },
-    },
+    password: NEW_PASSWORD_RULES,
     confirmPassword: {
       required: { message: AUTH_VALIDATION_MESSAGES.password.confirmRequired },
     },
+  }
+
+  const checkRecoverySession = async () => {
+    const { data } = await supabase.auth.getSession()
+    recoveryState.value = isRecoverySession(data.session?.access_token) ? 'valid' : 'invalid'
   }
 
   const validatePasswordMatch = () => {
@@ -112,6 +116,9 @@ export const useResetPassword = () => {
     try {
       loading.value = true
 
+      await checkRecoverySession()
+      if (recoveryState.value !== 'valid') return
+
       const { error } = await supabase.auth.updateUser({ password: payload.password })
 
       if (error) {
@@ -135,6 +142,8 @@ export const useResetPassword = () => {
 
   return {
     loading,
+    recoveryState,
+    checkRecoverySession,
     formData,
     formErrorMessage,
     passwordInputType,
