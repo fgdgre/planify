@@ -15,6 +15,23 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export const PLACEHOLDER = '__NUXT_INLINE_SCRIPT_HASHES__'
+export const SUPABASE_PLACEHOLDER = '__SUPABASE_CONNECT_SRC__'
+
+const SUPABASE_FALLBACK_SOURCES = 'https://*.supabase.co wss://*.supabase.co'
+
+export function supabaseConnectSources(supabaseUrl) {
+  if (!supabaseUrl) return SUPABASE_FALLBACK_SOURCES
+
+  try {
+    const url = new URL(supabaseUrl)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return SUPABASE_FALLBACK_SOURCES
+
+    const socketProtocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+    return `${url.protocol}//${url.host} ${socketProtocol}//${url.host}`
+  } catch {
+    return SUPABASE_FALLBACK_SOURCES
+  }
+}
 
 const INLINE_SCRIPT_RE = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi
 
@@ -58,7 +75,7 @@ export function hashInlineScript(source) {
   return `'sha256-${createHash('sha256').update(source, 'utf8').digest('base64')}'`
 }
 
-export async function applyInlineScriptHashes(publicDir) {
+export async function applyInlineScriptHashes(publicDir, { supabaseUrl = process.env.NUXT_PUBLIC_SUPABASE_URL } = {}) {
   const headersPath = join(publicDir, '_headers')
   const headers = await readFile(headersPath, 'utf8')
 
@@ -76,7 +93,11 @@ export async function applyInlineScriptHashes(publicDir) {
   }
 
   const replacement = [...hashes].join(' ')
-  await writeFile(headersPath, headers.replaceAll(PLACEHOLDER, replacement).replace(/[ \t]+$/gm, ''))
+  const output = headers
+    .replaceAll(PLACEHOLDER, replacement)
+    .replaceAll(SUPABASE_PLACEHOLDER, supabaseConnectSources(supabaseUrl))
+    .replace(/[ \t]+$/gm, '')
+  await writeFile(headersPath, output)
 
   return [...hashes]
 }

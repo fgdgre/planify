@@ -73,14 +73,14 @@ export const useForgotPassword = () => {
         redirectTo: `${window.location.origin}${ROUTES.RESET_PASSWORD}`,
       })
 
-      if (error) {
-        showErrorToast({ title: 'Could not send reset email', description: error.message })
+      if (error && !error.status) {
+        showErrorToast({ title: 'Could not send reset email', description: 'Check your connection and try again.' })
         return
       }
 
       showSuccessToast({
         title: 'Check your inbox',
-        description: 'We sent a password reset link to your email.',
+        description: 'If this email is registered, a password reset link is on its way.',
       })
 
       await navigateTo(ROUTES.LOGIN)

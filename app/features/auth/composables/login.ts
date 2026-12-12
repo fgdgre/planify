@@ -7,6 +7,7 @@ import {
 import { useUserStore } from "@entities/user";
 import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages";
 import { ROUTES } from "@shared/constants/routes";
+import { safeRedirectPath } from "@shared/lib/safe-redirect";
 
 export const useLogin = () => {
   const supabase = useDb()
@@ -75,7 +76,7 @@ export const useLogin = () => {
 
     const loginData = {
       email: formData.value.email.trim(),
-      password: formData.value.password.trim(),
+      password: formData.value.password,
     }
 
     const { error: validationError } = validateForm(loginData, schema)
@@ -96,7 +97,6 @@ export const useLogin = () => {
       })
 
       if (error) {
-        console.error(error)
         if (error.message === 'Invalid login credentials') {
           formErrorMessage.value = AUTH_VALIDATION_MESSAGES.form.invalidLoginData
         } else {
@@ -104,7 +104,7 @@ export const useLogin = () => {
         }
       } else {
         userStore.setUser(data.user)
-        navigateTo((useRoute().query.redirectTo as string) || ROUTES.HOME)
+        navigateTo(safeRedirectPath(useRoute().query.redirectTo, ROUTES.HOME))
       }
     } finally {
       loading.value = false

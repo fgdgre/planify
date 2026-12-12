@@ -32,6 +32,14 @@ describe('public/_headers', () => {
     expect(csp).toContain('upgrade-insecure-requests')
   })
 
+  it('limits form posts to the app and leaves the Supabase origin to the build', () => {
+    const csp = headersFor(rules, '/')['Content-Security-Policy']
+
+    expect(csp).toContain("form-action 'self'")
+    expect(csp).toContain("connect-src 'self' __SUPABASE_CONNECT_SRC__;")
+    expect(csp).not.toContain('*.supabase.co')
+  })
+
   it('never lists the Iconify API (icons are bundled)', () => {
     expect(headersFor(rules, '/')['Content-Security-Policy']).not.toContain('iconify')
   })

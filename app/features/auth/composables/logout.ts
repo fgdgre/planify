@@ -22,8 +22,8 @@ export const useLogout = () => {
 
       userStore.setClear()
       navigateTo('/login', { replace: true })
-    } catch (e) {
-      console.log(e)
+    } catch {
+      showErrorToast({ title: "Error", description: "Could not sign out. Please try again." })
     } finally {
       loading.value = false
     }

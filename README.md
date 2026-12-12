@@ -213,9 +213,9 @@ OAUTH_STATE_SECRET=      # випадковий секрет для підпис
 - **Токени не потрапляють у браузер.** `authenticated` має SELECT лише на не-секретні колонки `google_accounts` (міграція `supabase/migrations/20261013000000_google_accounts_token_column_grants.sql`); клієнт завжди запитує явний список колонок (`app/shared/constants/google-accounts.ts`).
 - **Редиректи.** Усі origin-и для редиректу та CORS беруться з allow-list (`APP_BASE_URL`, `APP_ALLOWED_ORIGINS`, localhost). Wildcard CORS не використовується.
 - **Помилки.** Edge Functions повертають лише короткі коди (`{ "error": "google_account_not_found" }`); деталі (відповіді Google, назви env) лишаються в логах функцій.
-- **HTTP headers.** `public/_headers` додає на Netlify HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` і Content-Security-Policy зі `script-src 'self'` та `connect-src`, обмеженим Supabase і Iconify.
-- **Рендеринг HTML.** `v-html` використовується лише через DOMPurify з allow-list тегів; посилання з редактора отримують `rel="noopener noreferrer"`.
-- **Сесії.** Об'єкти сесії/користувача не логуються в консоль; reset-password редирект будується з `window.location.origin`, а сторінка `/reset-password` показує форму лише за наявності сесії з recovery-посилання.
+- **HTTP headers.** `public/_headers` додає на Netlify HSTS, `X-Frame-Options: SAMEORIGIN` разом із `frame-ancestors 'self'` (лендинг вбудовує `/demo` в iframe), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` і Content-Security-Policy зі `script-src 'self'` плюс хеш inline-скрипта, `form-action 'self'` та `connect-src`, обмеженим origin-ом Supabase-проєкту (підставляється під час збірки з `NUXT_PUBLIC_SUPABASE_URL`).
+- **Рендеринг HTML.** `v-html` використовується лише через DOMPurify з allow-list тегів (`app/shared/lib/html/sanitize.ts`); дозволені лише посилання `http(s)`, `mailto` і `tel`, і кожне отримує `target="_blank"` та `rel="noopener noreferrer nofollow"`, зокрема в описах подій із Google.
+- **Сесії.** Об'єкти сесії/користувача, заголовки та тіла запитів не логуються в консоль (у разі мережевої помилки логуються лише метод і шлях); reset-password редирект будується з `window.location.origin`, а сторінка `/reset-password` показує форму лише тоді, коли сесію створено recovery-посиланням не більше години тому (claim `amr` в access token). Параметр `redirectTo` після входу приймає лише шляхи цього ж сайту.
 
 Чеклист деплою після змін у безпеці:
 

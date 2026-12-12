@@ -7,6 +7,7 @@ import {
 import { useToast } from "@shared/lib/toast";
 import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages";
 import { ROUTES } from "@shared/constants/routes";
+import { NEW_PASSWORD_RULES } from "../lib/password-rules";
 
 export const useSignup = () => {
   const supabase = useDb()
@@ -38,9 +39,7 @@ export const useSignup = () => {
     email: {
       required: { message: AUTH_VALIDATION_MESSAGES.email.required },
     },
-    password: {
-      required: { message: AUTH_VALIDATION_MESSAGES.password.required },
-    },
+    password: NEW_PASSWORD_RULES,
   }
 
   const errorMessages = ref<Record<string, string>>({
@@ -83,7 +82,7 @@ export const useSignup = () => {
       firstName: formData.value.firstName.trim(),
       lastName: formData.value.lastName.trim(),
       email: formData.value.email.trim(),
-      password: formData.value.password.trim(),
+      password: formData.value.password,
     }
 
     const { error: validationError } = validateForm(

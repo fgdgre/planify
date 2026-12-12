@@ -43,6 +43,30 @@ describe('fetchWithRetry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
+  it('logs only the method and path when it gives up', async () => {
+    fetchMock.mockRejectedValue(new Error('down'))
+
+    const pending = fetchWithRetry('https://x.test/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer secret-token', apikey: 'anon-key' },
+      body: JSON.stringify({ email: 'user@example.test', password: 'hunter2!' }),
+    })
+    const assertion = expect(pending).rejects.toThrow('down')
+    await vi.runAllTimersAsync()
+    await assertion
+
+    const logged = [...vi.mocked(console.error).mock.calls, ...vi.mocked(console.warn).mock.calls]
+      .flat()
+      .map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg)))
+      .join(' ')
+
+    expect(logged).toContain('POST /auth/v1/token')
+    expect(logged).not.toContain('secret-token')
+    expect(logged).not.toContain('hunter2!')
+    expect(logged).not.toContain('user@example.test')
+    expect(logged).not.toContain('grant_type')
+  })
+
   it('rethrows immediately when the request was aborted', async () => {
     const controller = new AbortController()
     controller.abort()
