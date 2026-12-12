@@ -1,3 +1,8 @@
+export interface ToastAction {
+  label: string
+  onClick: () => void | Promise<void>
+}
+
 export interface Toast {
   id: string
   title: string
@@ -12,4 +17,5 @@ export interface Toast {
   email?: string
   unread?: boolean
   clickable?: boolean
+  actions?: ToastAction[]
 }

@@ -8,6 +8,7 @@ import { notesForm } from './notes-form'
 import { useNotes } from './notes'
 import type { Note } from '@shared/types/note'
 import { API } from '@shared/constants/api'
+import { UNDO_NOTIFICATION_DURATION, useToast } from '@shared/lib/toast'
 
 export type NoteSidebarMode = 'view' | 'edit' | 'create'
 
@@ -207,6 +208,7 @@ export const useNoteSidebar = () => {
     await replaceQuery({
       noteId: null,
       noteAction: null,
+      pickEvent: null,
       action: routeMode.value === 'create' || queryValue('action') === 'edit' ? null : queryValue('action'),
     })
     resetSidebarState()
@@ -239,6 +241,39 @@ export const useNoteSidebar = () => {
     linkedEvent.value = null
     eventPickerOpen.value = false
     eventPickerInitialEventId.value = ''
+  }
+
+  const openEventWithNote = (eventId: string, noteId: string) =>
+    replaceQuery({ noteId: null, noteAction: null, pickEvent: null, eventId, eventNoteId: noteId })
+
+  const announceLinkChange = (noteId: string, previousEventId: string | null, nextEventId: string | null) => {
+    if (nextEventId) {
+      useToast().showSuccessToast({
+        title: previousEventId ? 'Note moved' : 'Note linked',
+        description: linkedEvent.value ? `Now linked to "${linkedEvent.value.title}".` : undefined,
+        duration: UNDO_NOTIFICATION_DURATION,
+        actions: [{ label: 'Open event', onClick: () => openEventWithNote(nextEventId, noteId) }],
+      })
+      return
+    }
+
+    if (!previousEventId) return
+
+    useToast().showSuccessToast({
+      title: 'Note unlinked',
+      description: 'It stays in your notes as a standalone note.',
+      duration: UNDO_NOTIFICATION_DURATION,
+      actions: [{
+        label: 'Undo',
+        onClick: async () => {
+          const relinked = await updateNote(noteId, {
+            calendar_event_id: previousEventId,
+            updated_at: new Date().toISOString(),
+          }, { silent: true })
+          if (relinked) await openEventWithNote(previousEventId, noteId)
+        },
+      }],
+    })
   }
 
   const handleSubmit = async () => {
@@ -281,12 +316,17 @@ export const useNoteSidebar = () => {
       return
     }
 
-    const updated = await updateNote(activeNoteId.value, {
+    const noteId = activeNoteId.value
+    const previousEventId = activeNote.value?.calendar_event_id ?? null
+    const nextEventId = formData.value.calendar_event_id || null
+    const linkChanged = previousEventId !== nextEventId
+
+    const updated = await updateNote(noteId, {
       title,
       content: formData.value.content,
-      calendar_event_id: formData.value.calendar_event_id || null,
+      calendar_event_id: nextEventId,
       updated_at: new Date().toISOString(),
-    })
+    }, { silent: linkChanged })
 
     saving.value = false
 
@@ -297,10 +337,13 @@ export const useNoteSidebar = () => {
       await fetchLinkedEvent(updated.calendar_event_id ?? '')
       clearCurrentDraft()
       await replaceQuery({
-        noteId: activeNoteId.value,
+        noteId,
         noteAction: null,
+        pickEvent: null,
         action: null,
       })
+
+      if (linkChanged) announceLinkChange(noteId, previousEventId, nextEventId)
     }
   }
 
@@ -341,6 +384,11 @@ export const useNoteSidebar = () => {
       activeNote.value = note
       setFormData(getInitialDraft(note, mode))
       await fetchLinkedEvent(note.calendar_event_id ?? '')
+
+      if (queryValue('pickEvent')) {
+        await replaceQuery({ pickEvent: null })
+        await openEventPicker()
+      }
     },
     { immediate: true }
   )

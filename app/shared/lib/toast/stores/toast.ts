@@ -1,5 +1,5 @@
 import { ERROR_NOTIFICATION_DURATION, SUCCESS_NOTIFICATION_DURATION } from '../constants/duration'
-import type { Toast } from '../types'
+import type { Toast, ToastAction } from '../types'
 
 export const useToastStore = defineStore('toast', () => {
   const toasts = ref<Toast[]>([])
@@ -19,6 +19,7 @@ export const useToastStore = defineStore('toast', () => {
       email: toast.email,
       unread: toast.unread,
       clickable: toast.clickable,
+      actions: toast.actions,
     }
     toasts.value.push(_toast)
   }
@@ -28,13 +29,17 @@ export const useToastStore = defineStore('toast', () => {
     description,
     showProgress = true,
     icon,
+    actions,
+    duration = SUCCESS_NOTIFICATION_DURATION,
   }: {
     title: string
     description?: string
     showProgress?: boolean
     icon?: string
+    actions?: ToastAction[]
+    duration?: number
   }) => {
-    showToast({ title, description, color: 'success', duration: SUCCESS_NOTIFICATION_DURATION, showProgress, icon })
+    showToast({ title, description, color: 'success', duration, showProgress, icon, actions })
   }
 
   const showErrorToast = ({

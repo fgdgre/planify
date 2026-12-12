@@ -1,7 +1,7 @@
 import { useDb } from '@shared/api/supabase'
 import { useStorage } from '@vueuse/core'
 import { getSafeStorage } from '@shared/lib/safe-storage'
-import { useToast } from '@shared/lib/toast'
+import { UNDO_NOTIFICATION_DURATION, useToast } from '@shared/lib/toast'
 import { useUserStore } from '@entities/user'
 import { useUnreadNotifications } from '@entities/notification'
 import { useNotes } from '@features/notes'
@@ -397,21 +397,71 @@ export const useEventSidebar = () => {
     await closeNotePanel()
   }
 
+  const unsavedNoteEdits = (noteId: string) => {
+    const saved = eventNotes.value.find((note) => note.id === noteId)
+    const title = formData.value.noteTitle.trim()
+
+    if (!title || (saved && saved.title === title && saved.content === formData.value.noteContent)) return {}
+
+    return { title, content: formData.value.noteContent }
+  }
+
+  const relinkNote = async (noteId: string, eventId: string) => {
+    const updated = await updateNote(noteId, {
+      calendar_event_id: eventId,
+      updated_at: new Date().toISOString(),
+    }, { silent: true })
+
+    if (!updated) return
+
+    await replaceQuery({ noteId: null, noteAction: null, eventId, eventNoteId: noteId })
+  }
+
   const unlinkNoteFromEvent = async () => {
     if (!activeNoteId.value || !selectedEvent.value) return
 
+    const noteId = activeNoteId.value
+    const event = { id: selectedEvent.value.id, title: selectedEvent.value.title }
+
     saving.value = true
-    const updated = await updateNote(activeNoteId.value, {
+    const updated = await updateNote(noteId, {
+      ...unsavedNoteEdits(noteId),
       calendar_event_id: null,
       updated_at: new Date().toISOString(),
-    }) as Note | null
+    }, { silent: true }) as Note | null
     saving.value = false
 
     if (!updated) return
 
     clearCurrentNoteDraft()
-    await fetchEventNotes(selectedEvent.value.id)
-    await closeNotePanel()
+    await closeSidebar()
+    await replaceQuery({ noteId, noteAction: null })
+
+    useToast().showSuccessToast({
+      title: 'Note unlinked',
+      description: `Removed from "${event.title}". It stays in your notes as a standalone note.`,
+      duration: UNDO_NOTIFICATION_DURATION,
+      actions: [{ label: 'Undo', onClick: () => relinkNote(noteId, event.id) }],
+    })
+  }
+
+  const moveNoteToAnotherEvent = async () => {
+    if (!activeNoteId.value || !selectedEvent.value) return
+
+    const noteId = activeNoteId.value
+    const edits = unsavedNoteEdits(noteId)
+
+    if (Object.keys(edits).length) {
+      saving.value = true
+      const updated = await updateNote(noteId, { ...edits, updated_at: new Date().toISOString() }, { silent: true })
+      saving.value = false
+
+      if (!updated) return
+    }
+
+    clearCurrentNoteDraft()
+    await closeSidebar()
+    await replaceQuery({ noteId, noteAction: 'edit', pickEvent: '1' })
   }
 
   const deleteLinkedNote = async () => {
@@ -807,6 +857,7 @@ export const useEventSidebar = () => {
     showFooter,
     sidebarTitle,
     submitLabel,
+    moveNoteToAnotherEvent,
     unlinkNoteFromEvent,
   }
 }
