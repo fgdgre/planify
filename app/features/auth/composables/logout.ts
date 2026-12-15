@@ -1,6 +1,7 @@
 import { useDb } from '@shared/api/supabase'
 import { useToast } from "@shared/lib/toast"
 import { useUserStore } from "@entities/user";
+import { track } from "@shared/lib/analytics";
 
 export const useLogout = () => {
   const supabase = useDb()
@@ -11,6 +12,8 @@ export const useLogout = () => {
 
   const logout = async () => {
     try {
+      track('logout')
+
       const { error } = await supabase.auth.signOut({ scope: 'local' })
       if(error) {
         showErrorToast({

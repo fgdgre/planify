@@ -8,6 +8,7 @@ import { useUserStore } from "@entities/user";
 import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages";
 import { ROUTES } from "@shared/constants/routes";
 import { safeRedirectPath } from "@shared/lib/safe-redirect";
+import { track } from "@shared/lib/analytics";
 
 export const useLogin = () => {
   const supabase = useDb()
@@ -90,6 +91,7 @@ export const useLogin = () => {
 
     try {
       loading.value = true
+      track('form_submit', { name: 'login', auth_method: 'password' })
 
       const { data, error } = await supabase.auth.signInWithPassword({
         email: loginData.email,
@@ -103,6 +105,7 @@ export const useLogin = () => {
           formErrorMessage.value = error.message
         }
       } else {
+        track('login_success', { auth_method: 'password' })
         userStore.setUser(data.user)
         navigateTo(safeRedirectPath(useRoute().query.redirectTo, ROUTES.HOME))
       }

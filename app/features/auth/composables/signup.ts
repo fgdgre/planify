@@ -7,6 +7,7 @@ import {
 import { useToast } from "@shared/lib/toast";
 import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages";
 import { ROUTES } from "@shared/constants/routes";
+import { currentAttribution, track } from "@shared/lib/analytics";
 import { NEW_PASSWORD_RULES } from "../lib/password-rules";
 
 export const useSignup = () => {
@@ -95,6 +96,9 @@ export const useSignup = () => {
 
     try {
       loading.value = true
+      track('form_submit', { name: 'signup', auth_method: 'password' })
+
+      const attribution = currentAttribution()
 
       const { data, error } = await supabase.auth.signUp({
         email: signupData.email,
@@ -104,6 +108,7 @@ export const useSignup = () => {
           data: {
             first_name: signupData.firstName,
             last_name: signupData.lastName || null,
+            ...(attribution && { attribution }),
           },
         },
       })
@@ -112,6 +117,8 @@ export const useSignup = () => {
         formErrorMessage.value = error.message
         return
       }
+
+      track('signup_success', { auth_method: 'password', is_confirmation_required: !data.session })
 
       if (!data.session) {
         showSuccessToast({ title: "Success", description: "Account created. Check your email to confirm, then come back to sign in." })

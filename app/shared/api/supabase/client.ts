@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './types/database'
 import { fetchWithRetry } from './fetch-with-retry'
 import { getDemoClient, isDemoMode } from '../demo'
+import { recordRequest } from '@shared/lib/analytics/client'
+import { withRequestTracking } from '@shared/lib/analytics/request-tracking'
 
 type DbClient = SupabaseClient<Database>
 
@@ -32,7 +34,7 @@ function createDbClient(): DbClient {
       secure: true,
     },
     isSingleton: true,
-    global: { fetch: fetchWithRetry },
+    global: { fetch: withRequestTracking(fetchWithRetry, recordRequest) },
   })
 }
 

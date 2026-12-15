@@ -4,7 +4,7 @@ import { ROUTES } from '@shared/constants/routes'
 
 useMarketingSeo({
   title: 'Privacy Policy | Planify',
-  description: 'How Planify uses Google Calendar data: what is stored, what is never shared, and how to have your data removed.',
+  description: 'How Planify uses Google Calendar data: what is stored, what is never shared, which usage analytics we collect, and how to have your data removed.',
   path: ROUTES.PRIVACY_POLICY,
 })
 </script>
@@ -25,6 +25,30 @@ useMarketingSeo({
 
     <p class="mt-4">
       We do not sell user data or share Google Calendar data with third parties.
+    </p>
+
+    <h2 class="mt-10 text-xl font-semibold">Usage analytics and error reports</h2>
+
+    <p class="mt-4">
+      To understand how Planify is used and to fix problems, we record usage
+      events with Amplitude and error reports with Sentry. A usage event says
+      which page was opened, which button or link was clicked, which site or
+      campaign a visit came from, whether a request to our servers succeeded
+      or failed, and basic technical details such as browser type and
+      language.
+    </p>
+
+    <p class="mt-4">
+      These tools set no cookies and store nothing in your browser. We never
+      send them calendar events, note text, names or email addresses, and we
+      ask them not to record your IP address. When you are signed in, events
+      and error reports are linked to an internal account ID only.
+    </p>
+
+    <p class="mt-4">
+      When you create an account with an email address, the source of your
+      first visit (for example a campaign name or the site that linked to us)
+      is saved with the account.
     </p>
 
     <p class="mt-4">
