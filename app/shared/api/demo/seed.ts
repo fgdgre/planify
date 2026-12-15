@@ -133,6 +133,7 @@ export function createSeed(now: Date): DemoSeed {
     organizer_name: null,
     html_link: null,
     meeting_url: null,
+    recurring_event_id: null,
     etag: null,
     updated_at_google: null,
     synced_at: stamp,
@@ -219,6 +220,9 @@ export function createSeed(now: Date): DemoSeed {
       event_start_at: at(spec.day, spec.start),
       read_at: read ? createdAt : null,
       created_at: createdAt,
+      recurring_event_id: null,
+      recurrence_rule: null,
+      occurrence_count: null,
     }
   }
 
@@ -235,6 +239,9 @@ export function createSeed(now: Date): DemoSeed {
       calendar_event_id: null,
       read_at: read ? createdAt : null,
       created_at: createdAt,
+      recurring_event_id: null,
+      recurrence_rule: null,
+      occurrence_count: null,
       ...fields,
     }
   }
