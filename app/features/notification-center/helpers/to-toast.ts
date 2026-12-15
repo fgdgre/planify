@@ -1,3 +1,4 @@
+import { describeRecurrence } from '@shared/lib/recurrence'
 import type { Toast } from '@shared/lib/toast'
 import type { AppNotification } from '@shared/types/notification'
 
@@ -23,10 +24,25 @@ export const notificationLook = (notification: AppNotification): Look => LOOKS[n
 export const opensEvent = (notification: AppNotification) =>
   Boolean(notificationLook(notification).opensEvent && notification.calendar_event_id)
 
+const occurrencesLabel = (notification: AppNotification) => {
+  if (!notification.recurring_event_id || notification.occurrence_count === null) return null
+
+  return notification.occurrence_count > 1 ? `${notification.occurrence_count} occurrences` : 'One occurrence'
+}
+
+const startLabel = (notification: AppNotification) => {
+  if (!notification.event_start_at) return null
+
+  const coversSeveral = (notification.occurrence_count ?? 0) > 1
+  return `${coversSeveral ? 'From' : 'Starts'} ${eventStartFormat.format(new Date(notification.event_start_at))}`
+}
+
 const describe = (notification: AppNotification, look: Look) => {
   const parts = [
     look.label,
-    notification.event_start_at ? `Starts ${eventStartFormat.format(new Date(notification.event_start_at))}` : null,
+    occurrencesLabel(notification),
+    notification.recurring_event_id ? describeRecurrence(notification.recurrence_rule) : null,
+    startLabel(notification),
     notification.description,
   ].filter(Boolean)
 
