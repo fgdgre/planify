@@ -112,6 +112,7 @@ Planify використовує Supabase tables:
 - `calendar_events`: синхронізовані Google-події та внутрішні Planify-події, розділені через поля на кшталт `is_internal` і `google_account_id`.
 - `notes`: нотатки користувача, які можуть бути прив'язані до події через `calendar_event_id`.
 - `settings`: користувацькі preferences, включно з кольорами джерел подій.
+- `feedback`: відгуки користувачів із форми в Settings і рідкісного опитування на дашборді. Користувач може лише додати власний рядок (не більше 5 на добу); читати таблицю з браузера не можна.
 
 ## Напрям розвитку
 
@@ -220,6 +221,7 @@ OAUTH_STATE_SECRET=      # випадковий секрет для підпис
 | `pnpm typecheck` | Запускає Nuxt TypeScript checks. |
 | `pnpm prepare` | Генерує Nuxt project artifacts. |
 | `pnpm db:types` | Генерує Supabase database types. |
+| `pnpm feedback:read` | Записує нові відгуки в `docs/feedback-<дата>.md` (файл не потрапляє в git) і позначає їх прочитаними. Потрібні `SUPABASE_ACCESS_TOKEN` і `NUXT_PUBLIC_SUPABASE_URL` у shell або в `.env`. З `--peek` лише показує, не позначаючи. |
 | `deno test --no-lock supabase/functions/_shared/` | Юніт-тести спільних модулів Edge Functions (підпис OAuth state, allow-list origin-ів, CORS). |
 
 ## Безпека
