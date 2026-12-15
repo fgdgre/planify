@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LandingArticle, LandingFaq, LandingPageShell, LandingRelated } from '@features/landing'
-import { ORGANIZATION_ID, absoluteUrl, breadcrumbJsonLd, faqJsonLd, useMarketingSeo } from '@shared/lib/seo'
+import { ORGANIZATION_ID, absoluteUrl, breadcrumbJsonLd, faqJsonLd, pageUrl, useMarketingSeo } from '@shared/lib/seo'
 import { ROUTES } from '@shared/constants/routes'
 
 definePageMeta({ layout: false })
@@ -46,7 +46,7 @@ useMarketingSeo({
       description,
       datePublished: updated,
       dateModified: updated,
-      mainEntityOfPage: absoluteUrl(path),
+      mainEntityOfPage: pageUrl(path),
       image: absoluteUrl('/og/planify-og.png'),
       author: { '@id': ORGANIZATION_ID },
       publisher: { '@id': ORGANIZATION_ID },
@@ -72,7 +72,7 @@ useMarketingSeo({
         calendar with one main account (stays in sync, but every owner must allow it), <strong>subscribe</strong> by secret
         iCal address (read-only and slow to update), or <strong>export and import</strong> an .ics file (a one-time copy).
         If you want every account live on one grid without asking anyone to share, use a calendar app that signs in to each
-        account, such as <NuxtLink :to="ROUTES.LANDING">Planify</NuxtLink>.
+        account, such as <NuxtLink :to="ROUTES.LANDING" trailing-slash="append">Planify</NuxtLink>.
       </p>
 
       <h2>Why Google Calendar cannot just merge accounts</h2>
@@ -136,10 +136,10 @@ useMarketingSeo({
         (as long as the organization allows third-party apps).
       </p>
       <p>
-        <NuxtLink :to="ROUTES.LANDING">Planify</NuxtLink> works this way. You connect each Google account, give it a color,
+        <NuxtLink :to="ROUTES.LANDING" trailing-slash="append">Planify</NuxtLink> works this way. You connect each Google account, give it a color,
         and see client, work and personal events together. On top of the merged view you can write
-        <NuxtLink :to="ROUTES.FEATURE_MEETING_NOTES">notes inside each meeting</NuxtLink> and follow
-        <NuxtLink :to="ROUTES.FEATURE_CHANGE_NOTIFICATIONS">one feed of new events, invitations and cancellations</NuxtLink>
+        <NuxtLink :to="ROUTES.FEATURE_MEETING_NOTES" trailing-slash="append">notes inside each meeting</NuxtLink> and follow
+        <NuxtLink :to="ROUTES.FEATURE_CHANGE_NOTIFICATIONS" trailing-slash="append">one feed of new events, invitations and cancellations</NuxtLink>
         from every account. It is free and runs in the browser.
       </p>
 

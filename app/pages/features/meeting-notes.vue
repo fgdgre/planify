@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LandingArticle, LandingFaq, LandingPageShell, LandingRelated } from '@features/landing'
-import { APP_ID, absoluteUrl, breadcrumbJsonLd, faqJsonLd, useMarketingSeo } from '@shared/lib/seo'
+import { APP_ID, breadcrumbJsonLd, faqJsonLd, pageUrl, useMarketingSeo } from '@shared/lib/seo'
 import { ROUTES } from '@shared/constants/routes'
 
 definePageMeta({ layout: false })
@@ -42,7 +42,7 @@ useMarketingSeo({
       '@type': 'WebPage',
       name: title,
       description,
-      url: absoluteUrl(path),
+      url: pageUrl(path),
       about: { '@id': APP_ID },
     },
     breadcrumbJsonLd(breadcrumbs),
@@ -85,7 +85,7 @@ useMarketingSeo({
 
       <h2>Good fits</h2>
       <h3>Client calls</h3>
-      <p>Keep what each client asked for in the call itself, even when every client books you from their own Google Workspace. See how this works <NuxtLink :to="ROUTES.FOR_FREELANCERS">for freelancers and consultants</NuxtLink>.</p>
+      <p>Keep what each client asked for in the call itself, even when every client books you from their own Google Workspace. See how this works <NuxtLink :to="ROUTES.FOR_FREELANCERS" trailing-slash="append">for freelancers and consultants</NuxtLink>.</p>
       <h3>Recurring one-on-ones</h3>
       <p>Write the topics you want to raise next time into the upcoming event, so they are waiting for you when the meeting starts.</p>
       <h3>Interviews</h3>

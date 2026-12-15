@@ -14,7 +14,7 @@ defineProps<{
     <nav aria-label="Breadcrumb" class="mb-8 text-[13px] text-placeholder">
       <ol class="flex flex-wrap items-center gap-1.5">
         <li v-for="(crumb, index) in breadcrumbs" :key="crumb.path" class="flex items-center gap-1.5">
-          <NuxtLink v-if="index < breadcrumbs.length - 1" :to="crumb.path" v-bind="trackClick('breadcrumb')" class="hover:text-foreground">{{ crumb.name }}</NuxtLink>
+          <NuxtLink v-if="index < breadcrumbs.length - 1" :to="crumb.path" trailing-slash="append" v-bind="trackClick('breadcrumb')" class="hover:text-foreground">{{ crumb.name }}</NuxtLink>
           <span v-else aria-current="page" class="text-foreground">{{ crumb.name }}</span>
           <span v-if="index < breadcrumbs.length - 1" aria-hidden="true">/</span>
         </li>

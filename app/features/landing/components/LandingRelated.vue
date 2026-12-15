@@ -15,6 +15,7 @@ const related = computed(() => MARKETING_PAGES.filter((page) => page.path !== pr
         v-for="page in related"
         :key="page.path"
         :to="page.path"
+        trailing-slash="append"
         v-bind="trackClick('related_page')"
         class="rounded-[18px] border border-border bg-white p-5 transition-colors hover:border-primary"
       >
