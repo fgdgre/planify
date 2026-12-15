@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick, trackSection } from '@shared/lib/analytics'
 import { ROUTES } from '@shared/constants/routes'
 import { landingEffects } from '../effects'
 
@@ -113,6 +114,7 @@ function eventsAt(day: number, hour: number) {
 
 <template>
   <section
+    v-bind="trackSection('hero')"
     class="relative isolate flex h-[max(640px,calc(100dvh-4rem))] flex-col overflow-hidden px-5 pt-10 text-center tablet:px-10 tablet:pt-14"
     :style="landingEffects.aurora ? undefined : 'background: radial-gradient(ellipse 60% 50% at 50% 0%, #e3dcfb 0%, transparent 70%)'"
   >
@@ -153,12 +155,14 @@ function eventsAt(day: number, hour: number) {
       <div class="mt-6 flex flex-wrap justify-center gap-2.5">
         <NuxtLink
           :to="ROUTES.SIGNUP"
+          v-bind="trackClick('hero_signup')"
           class="rounded-[9px] bg-primary-deep px-[18px] py-[11px] text-sm font-semibold text-white shadow-[0_8px_24px_-10px_var(--primary-deep)]"
         >
           Connect Google Calendar
         </NuxtLink>
         <a
           href="#how-it-works"
+          v-bind="trackClick('hero_how_it_works')"
           class="rounded-[9px] border border-border bg-white px-[18px] py-[11px] text-sm font-semibold"
         >
           See how it works
@@ -191,6 +195,7 @@ function eventsAt(day: number, hour: number) {
           type="button"
           class="absolute top-[138px] right-3.5 z-20 hidden cursor-pointer rounded-[7px] border border-border bg-white px-2.5 py-1.5 text-[11px] tablet:block"
           @click="replayMerge"
+          v-bind="trackClick('hero_replay')"
         >
           ↻ Replay
         </button>

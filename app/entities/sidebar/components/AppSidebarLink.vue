@@ -1,5 +1,6 @@
 
 <script lang="ts" setup>
+import { trackClick } from '@shared/lib/analytics'
 import { tv } from 'tailwind-variants'
 import AppSidebarItemIcon from "./AppSidebarItemIcon.vue";
 import { sidebarVariants } from '@shared/ui/sidebar'
@@ -27,7 +28,7 @@ const isActive = computed(() => isSidebarLinkActive(route.path, target.value, re
 
 
 <template>
-  <NuxtLink :class="[sidebarGroupItem({ subListItem, activeItem: isActive, wrap })]" :to="target" :data-testid="testId">
+  <NuxtLink :class="[sidebarGroupItem({ subListItem, activeItem: isActive, wrap })]" :to="target" :data-testid="testId" v-bind="trackClick('sidebar_link')">
     <AppSidebarItemIcon v-if="icon || defaultIcon" :icon />
 
     <p class="py-1">

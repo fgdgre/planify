@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { trackClick } from '@shared/lib/analytics'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useSettingsStore } from '@features/settings'
 import { ACCOUNT_COLORS, INTERNAL_CALENDAR_COLOR, INTERNAL_SOURCE_ID, sourceIdOf, useCalendarFiltersStore } from '@entities/calendar'
@@ -104,6 +105,7 @@ const toggleGroup = (rows: { id: string }[]) => {
           :title="row.tooltip"
           :data-testid="`calendar-source-${row.id}`"
           @click="filtersStore.toggleSource(row.id)"
+          v-bind="trackClick('sidebar_calendar_toggle')"
         >
           <span
             class="size-3 rounded-full shrink-0 border-2"
@@ -129,6 +131,7 @@ const toggleGroup = (rows: { id: string }[]) => {
       :title="row.tooltip"
       :data-testid="`calendar-source-${row.id}`"
       @click="filtersStore.toggleSource(row.id)"
+      v-bind="trackClick('sidebar_calendar_toggle')"
     >
       <span
         class="size-3 rounded-full shrink-0 border-2"

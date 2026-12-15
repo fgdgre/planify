@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 import { useAppSidebar } from "@entities/sidebar";
 import { AppSidebar } from "@widgets/app-sidebar";
@@ -68,6 +69,7 @@ onBeforeUnmount(() => unreadNotifications.stop())
             test-id="mobile-menu-button"
             aria-label="Open menu"
             @click="sidebarStore.openMobileMenu()"
+            v-bind="trackClick('sidebar_toggle')"
           />
           <h1 class="truncate text-xl tablet:text-2xl font-medium">{{ layoutTitle }}</h1>
         </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import {
   opensEvent,
   toLogToast,
@@ -145,6 +146,7 @@ const view = computed(() => {
 
       <div class="flex items-center justify-between gap-3">
         <SupaSegmented
+        v-bind="trackClick('notifications_filter')"
           :model-value="activeTab"
           :options="TABS"
           test-id-prefix="notifications-tab"
@@ -157,6 +159,7 @@ const view = computed(() => {
           :ui="{ button: view.isLog ? 'invisible' : '' }"
           data-testid="notifications-read-all"
           @click="readAll"
+          v-bind="trackClick('notifications_mark_all_read')"
         >
           <span class="flex items-center gap-1.5">
             Read all
@@ -175,7 +178,7 @@ const view = computed(() => {
         data-testid="notifications-error"
       >
         <SupaInlineAlert color="error" icon="lucide:triangle-alert" :message="`Couldn't load ${view.isLog ? 'your activity' : 'notifications'}: ${view.error}`" />
-        <SupaButton variant="transparent" icon="lucide:rotate-ccw" @click="refreshActive">
+        <SupaButton variant="transparent" icon="lucide:rotate-ccw" v-bind="trackClick('notifications_refresh')" @click="refreshActive">
           Retry
         </SupaButton>
       </div>

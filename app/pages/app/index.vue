@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import { useDashboard } from '@widgets/dashboard'
 import { EventsLineChart } from '@entities/charts'
 import { NotesItem } from '@features/notes'
@@ -68,6 +69,7 @@ await load()
               icon: 'order-last',
             }"
             @click="goCalendar"
+            v-bind="trackClick('dashboard_open_calendar')"
           >
             Open Calendar
           </SupaButton>
@@ -76,6 +78,7 @@ await load()
             outline
             :ui="{ button: 'rounded-[10px] text-sm px-5 py-2 h-auto' }"
             @click="openCreateNote"
+            v-bind="trackClick('dashboard_new_note')"
           >
             Add Note
           </SupaButton>
@@ -130,7 +133,7 @@ await load()
     >
       <div class="flex items-center justify-between gap-4">
         <h2 class="text-2xl leading-8 tablet:text-3xl tablet:leading-9 font-medium text-black">Today's Schedule</h2>
-        <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.CALENDAR)">
+        <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.CALENDAR)" v-bind="trackClick('dashboard_open_calendar')">
           View all
         </NuxtLink>
       </div>
@@ -205,7 +208,7 @@ await load()
       <div class="flex flex-col gap-4 pb-16">
         <div class="flex items-center justify-between gap-4">
           <h2 class="text-2xl leading-8 tablet:text-3xl tablet:leading-9 font-medium text-black">Notes for today's events</h2>
-          <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.NOTES)">
+          <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.NOTES)" v-bind="trackClick('dashboard_open_notes')">
             View all
           </NuxtLink>
         </div>

@@ -1,5 +1,18 @@
 <script setup lang="ts">
-import { landingEffects, LandingNav, LandingHero, LandingPain, LandingDemo, LandingFeatureCards, LandingSteps, LandingFooter, LandingFaq } from '@features/landing'
+import {
+  landingEffects,
+  LandingNav,
+  LandingHero,
+  LandingPain,
+  LandingDemo,
+  LandingFeatureCards,
+  LandingStrengths,
+  LandingComparison,
+  LandingComingSoon,
+  LandingSteps,
+  LandingFooter,
+  LandingFaq,
+} from '@features/landing'
 import { APP_ID, ORGANIZATION_ID, SITE_NAME, SITE_URL, WEBSITE_ID, absoluteUrl, faqJsonLd, useMarketingSeo } from '@shared/lib/seo'
 import { ROUTES } from '@shared/constants/routes'
 
@@ -86,6 +99,9 @@ useMarketingSeo({
       <LandingPain />
       <LandingDemo v-if="landingEffects.demo" />
       <LandingFeatureCards v-else />
+      <LandingStrengths />
+      <LandingComparison />
+      <LandingComingSoon />
       <LandingSteps />
       <div id="faq" class="mx-auto max-w-[760px] scroll-mt-20 px-5 pb-16 tablet:px-10 tablet:pb-24">
         <LandingFaq :faqs title="Frequently asked questions" />
