@@ -16,6 +16,7 @@ export const useFeedbackCheckIn = () => {
   const step = ref<CheckInStep>('hidden')
   const rating = ref<CheckInRating | null>(null)
   const note = ref('')
+  const answeredOn = ref('')
   const fieldError = ref('')
   const sendError = ref('')
   const sending = ref(false)
@@ -39,6 +40,7 @@ export const useFeedbackCheckIn = () => {
 
   const answer = (value: CheckInRating) => {
     rating.value = value
+    answeredOn.value = window.location.pathname
     step.value = 'details'
   }
 
@@ -51,7 +53,13 @@ export const useFeedbackCheckIn = () => {
 
     sending.value = true
     sendError.value = ''
-    const result = await send({ source: 'check_in', kind: 'check_in', rating: rating.value, message: parsed.data })
+    const result = await send({
+      source: 'check_in',
+      kind: 'check_in',
+      rating: rating.value,
+      message: parsed.data,
+      page: answeredOn.value,
+    })
     sending.value = false
 
     if (!result.ok) {
@@ -70,10 +78,13 @@ export const useFeedbackCheckIn = () => {
       kind: 'check_in',
       rating: rating.value,
       message: note.value.trim().slice(0, FEEDBACK_MESSAGE_MAX),
+      page: answeredOn.value,
     })
   }
 
   const dismiss = () => {
+    if (sending.value) return
+
     if (step.value === 'question') void send({ source: 'check_in', kind: 'check_in_dismissed' })
     keepPickedAnswer()
     step.value = 'hidden'

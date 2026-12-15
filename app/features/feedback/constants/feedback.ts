@@ -42,7 +42,7 @@ export const FEEDBACK_ERRORS = {
 
 export type FeedbackEntry =
   | { source: 'settings'; kind: FeedbackKind; message: string; mayContact: boolean }
-  | { source: 'check_in'; kind: 'check_in'; rating: CheckInRating; message?: string }
+  | { source: 'check_in'; kind: 'check_in'; rating: CheckInRating; message?: string; page?: string }
   | { source: 'check_in'; kind: 'check_in_dismissed' }
 
 export type FeedbackResult = { ok: true } | { ok: false; error: string }

@@ -34,7 +34,7 @@ export const useFeedback = () => {
       message: 'message' in entry ? (entry.message ?? '').trim() : '',
       rating: 'rating' in entry ? entry.rating : null,
       may_contact: 'mayContact' in entry ? entry.mayContact : false,
-      page: window.location.pathname,
+      page: ('page' in entry && entry.page) || window.location.pathname,
       context: describeContext(release),
     })
 

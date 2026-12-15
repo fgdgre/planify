@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef, watch } from 'vue'
 import { trackClick } from '@shared/lib/analytics'
 import { FEEDBACK_KIND_OPTIONS } from '../constants/feedback'
 import { useFeedbackForm } from '../composables/feedback-form'
@@ -17,11 +18,29 @@ const {
   submit,
   writeAnother,
 } = useFeedbackForm()
+
+const root = useTemplateRef<HTMLElement>('root')
+const thanks = useTemplateRef<HTMLElement>('thanks')
+
+watch(
+  sent,
+  (isSent) => {
+    if (isSent) thanks.value?.focus()
+    else root.value?.querySelector('textarea')?.focus()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
-  <div class="rounded-md border border-border p-4" data-testid="feedback-form">
-    <div v-if="sent" class="flex flex-col items-start gap-3" data-testid="feedback-thanks">
+  <div ref="root" class="rounded-md border border-border p-4" data-testid="feedback-form">
+    <div
+      v-if="sent"
+      ref="thanks"
+      tabindex="-1"
+      class="flex flex-col items-start gap-3 outline-none"
+      data-testid="feedback-thanks"
+    >
       <div>
         <p class="text-sm font-medium">Thank you. Your message is with us.</p>
         <p class="text-xs text-muted-foreground mt-1">We read every message ourselves.</p>
@@ -37,10 +56,11 @@ const {
       <div class="flex flex-col gap-1">
         <SupaTextarea
           v-model="message"
+          label="Your message"
           :placeholder="placeholder"
           :error-message="fieldError"
           :disabled="sending"
-          :ui="{ textarea: 'min-h-28' }"
+          :ui="{ textarea: 'min-h-28', label: 'sr-only' }"
         />
         <p
           v-if="showsCounter"
@@ -54,7 +74,7 @@ const {
 
       <SupaCheckbox v-model="mayContact" label="You may reply to me by email" size="sm" />
 
-      <SupaInlineAlert v-if="sendError" color="error" icon="lucide:triangle-alert" :message="sendError" />
+      <SupaInlineAlert v-if="sendError" role="alert" color="error" icon="lucide:triangle-alert" :message="sendError" />
 
       <SupaButton
         color="primary"

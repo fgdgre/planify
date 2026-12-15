@@ -17,11 +17,13 @@ export const formStubs = {
       ),
   }),
   SupaTextarea: defineComponent({
-    props: { modelValue: String, errorMessage: String, placeholder: String, disabled: Boolean },
+    props: { modelValue: String, errorMessage: String, placeholder: String, disabled: Boolean, label: String },
     emits: ['update:modelValue'],
     setup: (props, { emit }) => () =>
       h('div', [
+        props.label ? h('label', { for: 'stub-textarea' }, props.label) : null,
         h('textarea', {
+          id: 'stub-textarea',
           value: props.modelValue,
           placeholder: props.placeholder,
           disabled: props.disabled,
@@ -65,6 +67,6 @@ export const formStubs = {
   }),
   SupaInlineAlert: defineComponent({
     props: { message: String },
-    setup: (props) => () => h('div', { role: 'alert' }, props.message),
+    setup: (props) => () => h('div', props.message),
   }),
 }

@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { trackClick, trackSection } from '@shared/lib/analytics'
 import { CHECK_IN_ANSWERS } from '../constants/feedback'
 import { useFeedbackCheckIn } from '../composables/feedback-check-in'
 
 const { step, note, fieldError, sendError, sending, followUp, load, answer, submit, dismiss, keepPickedAnswer } =
   useFeedbackCheckIn()
+
+const stepText = useTemplateRef<HTMLElement>('stepText')
+
+watch(
+  step,
+  (now, before) => {
+    if (now !== 'hidden' && before !== 'hidden') stepText.value?.focus()
+  },
+  { flush: 'post' },
+)
 
 onMounted(load)
 onBeforeUnmount(keepPickedAnswer)
@@ -22,13 +32,16 @@ onBeforeUnmount(keepPickedAnswer)
       <div>
         <h2 class="text-base font-medium text-black">How is Planify working for you?</h2>
         <p v-if="step === 'question'" class="mt-1 text-sm text-black/50">One click is enough. We ask this rarely.</p>
-        <p v-else-if="step === 'details'" class="mt-1 text-sm text-black/50">{{ followUp }}</p>
+        <p v-else-if="step === 'details'" ref="stepText" tabindex="-1" class="mt-1 text-sm text-black/50 outline-none">
+          {{ followUp }}
+        </p>
       </div>
 
       <button
         type="button"
-        class="touch-hitbox shrink-0 rounded p-1 text-black/40 transition-colors hover:text-black"
+        class="touch-hitbox shrink-0 rounded p-1 text-black/40 transition-colors hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
         aria-label="Close"
+        :disabled="sending"
         data-testid="feedback-check-in-dismiss"
         @click="dismiss"
         v-bind="trackClick('feedback_check_in_dismiss')"
@@ -54,13 +67,14 @@ onBeforeUnmount(keepPickedAnswer)
     <div v-else-if="step === 'details'" class="flex flex-col gap-3">
       <SupaTextarea
         v-model="note"
+        :label="followUp"
         placeholder="Optional"
         :error-message="fieldError"
         :disabled="sending"
-        :ui="{ textarea: 'min-h-20' }"
+        :ui="{ textarea: 'min-h-20', label: 'sr-only' }"
       />
 
-      <SupaInlineAlert v-if="sendError" color="error" icon="lucide:triangle-alert" :message="sendError" />
+      <SupaInlineAlert v-if="sendError" role="alert" color="error" icon="lucide:triangle-alert" :message="sendError" />
 
       <SupaButton
         color="primary"
@@ -75,6 +89,8 @@ onBeforeUnmount(keepPickedAnswer)
       </SupaButton>
     </div>
 
-    <p v-else class="text-sm text-black/60" data-testid="feedback-check-in-thanks">Thank you, that helps.</p>
+    <p v-else ref="stepText" tabindex="-1" class="text-sm text-black/60 outline-none" data-testid="feedback-check-in-thanks">
+      Thank you, that helps.
+    </p>
   </section>
 </template>

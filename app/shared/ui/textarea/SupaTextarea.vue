@@ -48,7 +48,13 @@ const id = self.crypto.randomUUID()
     <label
       v-if="label || $slots.label"
       :for="id"
-      :class="textareaVariants.label({ error: Boolean(errorMessage) || highlightError, disabled: disabled || loading })"
+      :class="
+        textareaVariants.label({
+          error: Boolean(errorMessage) || highlightError,
+          disabled: disabled || loading,
+          class: ui?.label,
+        })
+      "
     >
       <slot name="label">
         {{ label }} <span v-if="Boolean(readonly)" class="ml-1 text-placeholder">(readonly)</span>

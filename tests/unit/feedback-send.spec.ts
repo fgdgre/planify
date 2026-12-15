@@ -57,6 +57,12 @@ describe('useFeedback', () => {
     expect(insert.mock.calls[0]![0]).toMatchObject({ source: 'check_in', kind: 'check_in', rating: 3, message: '', may_contact: false })
   })
 
+  it('stores the page it is given instead of the current one', async () => {
+    await useFeedback().send({ source: 'check_in', kind: 'check_in', rating: 3, page: '/app' })
+
+    expect(insert.mock.calls[0]![0]).toMatchObject({ page: '/app' })
+  })
+
   it('stores a dismissed check-in without a rating', async () => {
     await useFeedback().send({ source: 'check_in', kind: 'check_in_dismissed' })
 

@@ -9,7 +9,7 @@ vi.mock('@shared/lib/analytics', () => ({ trackClick: () => ({}) }))
 import FeedbackForm from '@features/feedback/components/FeedbackForm.vue'
 import { FEEDBACK_ERRORS, FEEDBACK_MESSAGE_MAX } from '@features/feedback/constants/feedback'
 
-const mountForm = () => mount(FeedbackForm, { global: { stubs: formStubs } })
+const mountForm = () => mount(FeedbackForm, { global: { stubs: formStubs }, attachTo: document.body })
 type Form = ReturnType<typeof mountForm>
 
 const write = (form: Form, text: string) => form.find('textarea').setValue(text)
@@ -21,6 +21,7 @@ const submit = async (form: Form) => {
 describe('FeedbackForm', () => {
   beforeEach(() => {
     send.mockReset().mockResolvedValue({ ok: true })
+    document.body.innerHTML = ''
   })
 
   it('sends the chosen kind, the text and the reply permission', async () => {
@@ -106,5 +107,29 @@ describe('FeedbackForm', () => {
     await flushPromises()
 
     expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the message field', () => {
+    const form = mountForm()
+
+    expect(form.find('label[for="stub-textarea"]').text()).toBe('Your message')
+  })
+
+  it('moves focus to the thanks after sending and back to the field for another message', async () => {
+    const form = mountForm()
+
+    await write(form, 'Dark theme please')
+    await submit(form)
+    expect(document.activeElement).toBe(form.find('[data-testid="feedback-thanks"]').element)
+
+    await form.find('[data-testid="feedback-again"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(form.find('textarea').element)
+  })
+
+  it('does not take focus when the page opens', () => {
+    mountForm()
+
+    expect(document.activeElement).toBe(document.body)
   })
 })

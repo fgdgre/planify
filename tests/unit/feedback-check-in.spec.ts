@@ -16,10 +16,10 @@ vi.mock('@features/feedback/composables/feedback', () => ({ useFeedback: () => (
 vi.mock('@shared/lib/analytics', () => ({ track, trackClick: () => ({}), trackSection: () => ({}) }))
 
 import FeedbackCheckIn from '@features/feedback/components/FeedbackCheckIn.vue'
-import { FEEDBACK_ERRORS, FEEDBACK_MESSAGE_MAX } from '@features/feedback/constants/feedback'
+import { CHECK_IN_FOLLOW_UPS, FEEDBACK_ERRORS, FEEDBACK_MESSAGE_MAX } from '@features/feedback/constants/feedback'
 
 const mountCard = async () => {
-  const card = mount(FeedbackCheckIn, { global: { stubs: formStubs } })
+  const card = mount(FeedbackCheckIn, { global: { stubs: formStubs }, attachTo: document.body })
   await flushPromises()
   return card
 }
@@ -39,6 +39,8 @@ describe('FeedbackCheckIn', () => {
     rpc.mockReset().mockImplementation(async () => state.due)
     send.mockReset().mockResolvedValue({ ok: true })
     track.mockReset()
+    document.body.innerHTML = ''
+    window.history.replaceState({}, '', '/app')
   })
 
   it('asks the question when a check-in is due', async () => {
@@ -78,7 +80,7 @@ describe('FeedbackCheckIn', () => {
     await click(card, 'feedback-check-in-send')
 
     expect(send).toHaveBeenCalledTimes(1)
-    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 2, message: 'Search is hard to find.' })
+    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 2, message: 'Search is hard to find.', page: '/app' })
     expect(card.find('[data-testid="feedback-check-in-thanks"]').exists()).toBe(true)
     expect(card.find('textarea').exists()).toBe(false)
   })
@@ -89,7 +91,7 @@ describe('FeedbackCheckIn', () => {
     await pick(card, 3)
     await click(card, 'feedback-check-in-send')
 
-    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 3, message: '' })
+    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 3, message: '', page: '/app' })
   })
 
   it('records a dismissal and hides when closed before answering', async () => {
@@ -108,7 +110,7 @@ describe('FeedbackCheckIn', () => {
     await click(card, 'feedback-check-in-dismiss')
 
     expect(send).toHaveBeenCalledTimes(1)
-    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 1, message: '' })
+    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 1, message: '', page: '/app' })
     expect(shown(card)).toBe(false)
   })
 
@@ -119,7 +121,7 @@ describe('FeedbackCheckIn', () => {
     card.unmount()
 
     expect(send).toHaveBeenCalledTimes(1)
-    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 3, message: '' })
+    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 3, message: '', page: '/app' })
   })
 
   it('sends nothing when the user leaves without answering or after sending', async () => {
@@ -155,5 +157,59 @@ describe('FeedbackCheckIn', () => {
 
     expect(card.find('[role="alert"]').text()).toBe(FEEDBACK_ERRORS.failed)
     expect(card.find('textarea').element.value).toBe('Search is hard to find.')
+  })
+
+  it('stores the page where the answer was picked, not the page the user went to next', async () => {
+    const card = await mountCard()
+
+    await pick(card, 3)
+    window.history.pushState({}, '', '/app/calendar')
+    card.unmount()
+
+    expect(send).toHaveBeenCalledWith({ source: 'check_in', kind: 'check_in', rating: 3, message: '', page: '/app' })
+  })
+
+  it('cannot be closed while the answer is on its way, so a failure is still seen', async () => {
+    let finish: (value: { ok: false; error: string }) => void = () => {}
+    send.mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const card = await mountCard()
+
+    await pick(card, 2)
+    await click(card, 'feedback-check-in-send')
+    await click(card, 'feedback-check-in-dismiss')
+
+    expect(shown(card)).toBe(true)
+    expect(send).toHaveBeenCalledTimes(1)
+
+    finish({ ok: false, error: FEEDBACK_ERRORS.failed })
+    await flushPromises()
+
+    expect(card.find('[role="alert"]').text()).toBe(FEEDBACK_ERRORS.failed)
+  })
+
+  it('names the note field with the follow-up question', async () => {
+    const card = await mountCard()
+
+    await pick(card, 1)
+
+    expect(card.find('label').text()).toBe(CHECK_IN_FOLLOW_UPS[1])
+    expect(card.find('label').attributes('for')).toBe(card.find('textarea').attributes('id'))
+  })
+
+  it('moves focus to the follow-up question and then to the thanks, so both are read out', async () => {
+    const card = await mountCard()
+
+    await pick(card, 2)
+    await flushPromises()
+    expect(document.activeElement?.textContent).toBe(CHECK_IN_FOLLOW_UPS[2])
+
+    await click(card, 'feedback-check-in-send')
+    expect(document.activeElement).toBe(card.find('[data-testid="feedback-check-in-thanks"]').element)
+  })
+
+  it('does not take focus when the card first appears', async () => {
+    await mountCard()
+
+    expect(document.activeElement).toBe(document.body)
   })
 })
