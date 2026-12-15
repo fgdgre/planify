@@ -611,7 +611,10 @@ export type Database = {
         Args: { target_event_id: string }
         Returns: boolean
       }
-      feedback_check_in_due: { Args: Record<PropertyKey, never>; Returns: boolean }
+      feedback_check_in_due: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       log_activity: {
         Args: {
           activity: string
