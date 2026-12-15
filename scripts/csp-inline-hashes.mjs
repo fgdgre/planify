@@ -16,6 +16,7 @@ import { join } from 'node:path'
 
 export const PLACEHOLDER = '__NUXT_INLINE_SCRIPT_HASHES__'
 export const SUPABASE_PLACEHOLDER = '__SUPABASE_CONNECT_SRC__'
+export const ANALYTICS_PLACEHOLDER = '__ANALYTICS_CONNECT_SRC__'
 
 const SUPABASE_FALLBACK_SOURCES = 'https://*.supabase.co wss://*.supabase.co'
 
@@ -30,6 +31,47 @@ export function supabaseConnectSources(supabaseUrl) {
     return `${url.protocol}//${url.host} ${socketProtocol}//${url.host}`
   } catch {
     return SUPABASE_FALLBACK_SOURCES
+  }
+}
+
+const AMPLITUDE_ORIGINS = { EU: 'https://api.eu.amplitude.com', US: 'https://api2.amplitude.com' }
+
+function externalOrigin(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' ? url.origin : null
+  } catch {
+    return null
+  }
+}
+
+function sentryOrigin(dsn) {
+  try {
+    const url = new URL(dsn)
+    return url.protocol === 'https:' && url.username ? `https://${url.host}` : null
+  } catch {
+    return null
+  }
+}
+
+export function analyticsConnectSources({ amplitudeApiKey, amplitudeServerZone, amplitudeServerUrl, sentryDsn } = {}) {
+  const sources = []
+
+  if (amplitudeApiKey) {
+    if (amplitudeServerUrl) sources.push(externalOrigin(amplitudeServerUrl))
+    else sources.push(String(amplitudeServerZone).toUpperCase() === 'US' ? AMPLITUDE_ORIGINS.US : AMPLITUDE_ORIGINS.EU)
+  }
+  if (sentryDsn) sources.push(sentryOrigin(sentryDsn))
+
+  return sources.filter(Boolean).join(' ')
+}
+
+export function analyticsEnv(env = process.env) {
+  return {
+    amplitudeApiKey: env.NUXT_PUBLIC_AMPLITUDE_API_KEY,
+    amplitudeServerZone: env.NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE,
+    amplitudeServerUrl: env.NUXT_PUBLIC_AMPLITUDE_SERVER_URL,
+    sentryDsn: env.NUXT_PUBLIC_SENTRY_DSN,
   }
 }
 
@@ -75,7 +117,10 @@ export function hashInlineScript(source) {
   return `'sha256-${createHash('sha256').update(source, 'utf8').digest('base64')}'`
 }
 
-export async function applyInlineScriptHashes(publicDir, { supabaseUrl = process.env.NUXT_PUBLIC_SUPABASE_URL } = {}) {
+export async function applyInlineScriptHashes(
+  publicDir,
+  { supabaseUrl = process.env.NUXT_PUBLIC_SUPABASE_URL, analytics = analyticsEnv() } = {},
+) {
   const headersPath = join(publicDir, '_headers')
   const headers = await readFile(headersPath, 'utf8')
 
@@ -93,9 +138,11 @@ export async function applyInlineScriptHashes(publicDir, { supabaseUrl = process
   }
 
   const replacement = [...hashes].join(' ')
+  const analyticsSources = analyticsConnectSources(analytics)
   const output = headers
     .replaceAll(PLACEHOLDER, replacement)
     .replaceAll(SUPABASE_PLACEHOLDER, supabaseConnectSources(supabaseUrl))
+    .replaceAll(` ${ANALYTICS_PLACEHOLDER}`, analyticsSources ? ` ${analyticsSources}` : '')
     .replace(/[ \t]+$/gm, '')
   await writeFile(headersPath, output)
 

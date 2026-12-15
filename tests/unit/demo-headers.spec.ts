@@ -36,8 +36,12 @@ describe('public/_headers', () => {
     const csp = headersFor(rules, '/')['Content-Security-Policy']
 
     expect(csp).toContain("form-action 'self'")
-    expect(csp).toContain("connect-src 'self' __SUPABASE_CONNECT_SRC__;")
+    expect(csp).toContain("connect-src 'self' __SUPABASE_CONNECT_SRC__ __ANALYTICS_CONNECT_SRC__;")
     expect(csp).not.toContain('*.supabase.co')
+  })
+
+  it('names no analytics host itself: the build adds the configured ones', () => {
+    expect(headersFor(rules, '/')['Content-Security-Policy']).not.toMatch(/amplitude|sentry/)
   })
 
   it('never lists the Iconify API (icons are bundled)', () => {

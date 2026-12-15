@@ -1,6 +1,7 @@
 import { useDb } from '@shared/api/supabase'
 import { useToast } from "@shared/lib/toast";
 import { ROUTES } from "@shared/constants/routes";
+import { track } from "@shared/lib/analytics";
 
 export const useGoogleAuth = () => {
   const supabase = useDb()
@@ -12,6 +13,8 @@ export const useGoogleAuth = () => {
     loading.value = true
 
     try {
+      track('form_submit', { name: 'google_sign_in', auth_method: 'google' })
+
       const redirectTo = `${window.location.origin}${ROUTES.HOME}`
 
       const { error } = await supabase.auth.signInWithOAuth({
