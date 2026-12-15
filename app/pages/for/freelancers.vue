@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LandingArticle, LandingFaq, LandingPageShell, LandingRelated } from '@features/landing'
-import { APP_ID, absoluteUrl, breadcrumbJsonLd, faqJsonLd, useMarketingSeo } from '@shared/lib/seo'
+import { APP_ID, breadcrumbJsonLd, faqJsonLd, pageUrl, useMarketingSeo } from '@shared/lib/seo'
 import { ROUTES } from '@shared/constants/routes'
 
 definePageMeta({ layout: false })
@@ -42,7 +42,7 @@ useMarketingSeo({
       '@type': 'WebPage',
       name: title,
       description,
-      url: absoluteUrl(path),
+      url: pageUrl(path),
       about: { '@id': APP_ID },
       audience: { '@type': 'Audience', audienceType: 'Freelancers, consultants and contractors' },
     },
@@ -84,13 +84,13 @@ useMarketingSeo({
       <h3>Notes per client meeting</h3>
       <p>
         Write the agenda before the call and the follow-ups after it, inside the event. Next time you open that client's
-        meeting, the context is there. Read more about <NuxtLink :to="ROUTES.FEATURE_MEETING_NOTES">meeting notes in Planify</NuxtLink>.
+        meeting, the context is there. Read more about <NuxtLink :to="ROUTES.FEATURE_MEETING_NOTES" trailing-slash="append">meeting notes in Planify</NuxtLink>.
       </p>
 
       <h3>One list of what changed</h3>
       <p>
         Invites and cancellations from all clients land in one feed with an unread count, instead of five inboxes. See
-        <NuxtLink :to="ROUTES.FEATURE_CHANGE_NOTIFICATIONS">change notifications</NuxtLink>.
+        <NuxtLink :to="ROUTES.FEATURE_CHANGE_NOTIFICATIONS" trailing-slash="append">change notifications</NuxtLink>.
       </p>
 
       <h3>Join from the event</h3>
@@ -104,7 +104,7 @@ useMarketingSeo({
       </ol>
       <p>
         Prefer to do it with Google's own tools? Our guide on
-        <NuxtLink :to="ROUTES.GUIDE_MERGE_GOOGLE_CALENDARS">how to merge Google Calendars</NuxtLink> walks through sharing,
+        <NuxtLink :to="ROUTES.GUIDE_MERGE_GOOGLE_CALENDARS" trailing-slash="append">how to merge Google Calendars</NuxtLink> walks through sharing,
         subscribing and importing, and where each one stops working.
       </p>
 

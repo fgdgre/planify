@@ -6,6 +6,8 @@ export type JsonLd = Record<string, unknown>
 
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).toString()
 
+export const pageUrl = (path: string) => absoluteUrl(path.endsWith('/') ? path : `${path}/`)
+
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`
 export const WEBSITE_ID = `${SITE_URL}/#website`
 export const APP_ID = `${SITE_URL}/#app`
@@ -17,7 +19,7 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]): JsonL
       '@type': 'ListItem',
       position: index + 1,
       name: item.name,
-      item: absoluteUrl(item.path),
+      item: pageUrl(item.path),
     })),
   }
 }
@@ -40,7 +42,7 @@ export function useMarketingSeo(options: {
   type?: 'website' | 'article'
   jsonLd?: JsonLd[]
 }) {
-  const url = absoluteUrl(options.path)
+  const url = pageUrl(options.path)
   const image = absoluteUrl(OG_IMAGE.path)
 
   useSeoMeta({

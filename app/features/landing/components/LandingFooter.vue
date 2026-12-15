@@ -33,7 +33,7 @@ const ctaShown = useReveal(cta)
       <h2 class="text-[13px] font-semibold text-foreground">{{ group.name }}</h2>
       <ul class="mt-3 space-y-2 text-placeholder">
         <li v-for="page in group.pages" :key="page.path">
-          <NuxtLink :to="page.path" class="hover:text-foreground">{{ page.title }}</NuxtLink>
+          <NuxtLink :to="page.path" trailing-slash="append" class="hover:text-foreground">{{ page.title }}</NuxtLink>
         </li>
       </ul>
     </div>
@@ -45,8 +45,8 @@ const ctaShown = useReveal(cta)
       Planify
     </span>
     <span class="flex gap-4">
-      <NuxtLink :to="ROUTES.PRIVACY_POLICY">Privacy Policy</NuxtLink>
-      <NuxtLink :to="ROUTES.TERMS_OF_SERVICE">Terms of Service</NuxtLink>
+      <NuxtLink :to="ROUTES.PRIVACY_POLICY" trailing-slash="append">Privacy Policy</NuxtLink>
+      <NuxtLink :to="ROUTES.TERMS_OF_SERVICE" trailing-slash="append">Terms of Service</NuxtLink>
       <span>© 2026</span>
     </span>
   </footer>

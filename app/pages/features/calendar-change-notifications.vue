@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LandingArticle, LandingFaq, LandingPageShell, LandingRelated } from '@features/landing'
-import { APP_ID, absoluteUrl, breadcrumbJsonLd, faqJsonLd, useMarketingSeo } from '@shared/lib/seo'
+import { APP_ID, breadcrumbJsonLd, faqJsonLd, pageUrl, useMarketingSeo } from '@shared/lib/seo'
 import { ROUTES } from '@shared/constants/routes'
 
 definePageMeta({ layout: false })
@@ -51,7 +51,7 @@ useMarketingSeo({
       '@type': 'WebPage',
       name: title,
       description,
-      url: absoluteUrl(path),
+      url: pageUrl(path),
       about: { '@id': APP_ID },
     },
     breadcrumbJsonLd(breadcrumbs),
@@ -89,7 +89,7 @@ useMarketingSeo({
       <ul>
         <li><strong>One unread count</strong> for every account, in the sidebar and on the dashboard.</li>
         <li><strong>Who and where.</strong> Each notification shows the organizer, the start time and the location or meeting link.</li>
-        <li><strong>Straight to the event.</strong> Opening a notification opens the event, where your <NuxtLink :to="ROUTES.FEATURE_MEETING_NOTES">meeting notes</NuxtLink> are.</li>
+        <li><strong>Straight to the event.</strong> Opening a notification opens the event, where your <NuxtLink :to="ROUTES.FEATURE_MEETING_NOTES" trailing-slash="append">meeting notes</NuxtLink> are.</li>
         <li><strong>Search and read all.</strong> Search old notifications, or mark everything as read in one click.</li>
         <li><strong>Your own history.</strong> The Log tab lists what you changed yourself, separate from what others changed.</li>
       </ul>
@@ -97,9 +97,9 @@ useMarketingSeo({
       <h2>Why this matters</h2>
       <p>
         Google Calendar emails you about changes in each account separately, and many people filter or ignore those emails.
-        If you <NuxtLink :to="ROUTES.GUIDE_MERGE_GOOGLE_CALENDARS">combine several Google Calendars</NuxtLink> into one view,
+        If you <NuxtLink :to="ROUTES.GUIDE_MERGE_GOOGLE_CALENDARS" trailing-slash="append">combine several Google Calendars</NuxtLink> into one view,
         you also want one place that says what moved. That is especially true when clients book you from their own Workspace
-        accounts, as many <NuxtLink :to="ROUTES.FOR_FREELANCERS">freelancers and consultants</NuxtLink> know.
+        accounts, as many <NuxtLink :to="ROUTES.FOR_FREELANCERS" trailing-slash="append">freelancers and consultants</NuxtLink> know.
       </p>
 
       <LandingFaq :faqs />
