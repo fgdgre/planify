@@ -16,14 +16,17 @@ import {
   installClickTracking,
   installSectionTracking,
   isAutomatedVisitor,
+  isInternalAccount,
+  isInternalBrowser,
   isLocalHost,
   pageOf,
   parseStoredAttribution,
+  rememberInternalBrowser,
   resetUser,
   resolveAnalyticsMode,
-  resolveOptOut,
   startAnalytics,
   startVisit,
+  stopAnalytics,
   toInitialUserProps,
   track,
   type AnalyticsEvent,
@@ -65,17 +68,18 @@ export default defineNuxtPlugin((nuxtApp) => {
   const isDemo = isDemoMode()
   const isAutomated = isAutomatedVisitor(navigator)
   const isLocal = isLocalHost(window.location.hostname) && !config.amplitudeServerUrl
-  const isOptedOut = resolveOptOut({ search: window.location.search, storage: browserStorage() })
+  const storage = browserStorage()
+  const isInternal = isInternalBrowser(storage)
   const mode = resolveAnalyticsMode({
     apiKey: config.amplitudeApiKey,
     isDev: import.meta.dev,
     isDemo,
     isAutomated,
     isLocal,
-    isOptedOut,
+    isInternal,
   })
   const reportsErrors =
-    Boolean(config.sentryDsn) && !import.meta.dev && !isDemo && !isAutomated && !isLocal && !isOptedOut
+    Boolean(config.sentryDsn) && !import.meta.dev && !isDemo && !isAutomated && !isLocal && !isInternal
 
   if (mode === 'off' && !reportsErrors) {
     startAnalytics({ transport: null, context: () => ({}) })
@@ -160,6 +164,12 @@ export default defineNuxtPlugin((nuxtApp) => {
   watch(
     () => userStore.user?.id,
     (userId, previousUserId) => {
+      if (!import.meta.dev && isInternalAccount(userId)) {
+        rememberInternalBrowser(storage)
+        stopAnalytics()
+        reporter.stop()
+        return
+      }
       if (userId) {
         const stored = parseStoredAttribution(userStore.user?.user_metadata?.attribution)
         identifyUser(userId, toInitialUserProps(stored ?? currentAttribution() ?? {}))

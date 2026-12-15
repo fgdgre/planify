@@ -227,8 +227,9 @@ export const AUTOMATED_VISITOR_PATTERN = /bot|crawl|spider|headless|lighthouse|p
 
 export const LOCAL_HOST_PATTERN = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/
 
-export const ANALYTICS_OPT_OUT_PARAM = 'analytics'
-export const ANALYTICS_OPT_OUT_KEY = 'planify:analytics-opt-out'
+// TODO: list the team's account IDs (Supabase, Authentication, Users, UID column)
+export const INTERNAL_ACCOUNT_IDS: readonly string[] = []
+export const INTERNAL_BROWSER_KEY = 'planify:internal-browser'
 
 export const EVENT_BUDGET = {
   maxEventsPerPageLoad: 400,

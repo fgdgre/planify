@@ -10,18 +10,19 @@ import {
   resetUser,
   resolveAnalyticsMode,
   startAnalytics,
+  stopAnalytics,
   track,
   type AnalyticsTransport,
 } from '@shared/lib/analytics/client'
 import { createAmplitudeTransport } from '@shared/lib/analytics/amplitude-transport'
 import { EVENT_BUDGET } from '@shared/lib/analytics/config'
 
-const fakeTransport = () => ({ track: vi.fn(), identify: vi.fn(), reset: vi.fn(), flush: vi.fn() }) satisfies AnalyticsTransport
+const fakeTransport = () => ({ track: vi.fn(), identify: vi.fn(), reset: vi.fn(), flush: vi.fn(), stop: vi.fn() }) satisfies AnalyticsTransport
 
 beforeEach(() => __resetAnalyticsForTests())
 
 describe('resolveAnalyticsMode', () => {
-  const visitor = { apiKey: 'key', isDev: false, isDemo: false, isAutomated: false, isLocal: false, isOptedOut: false }
+  const visitor = { apiKey: 'key', isDev: false, isDemo: false, isAutomated: false, isLocal: false, isInternal: false }
 
   it('sends to Amplitude only for a real visitor of a build that has a key', () => {
     expect(resolveAnalyticsMode(visitor)).toBe('amplitude')
@@ -37,9 +38,9 @@ describe('resolveAnalyticsMode', () => {
     expect(resolveAnalyticsMode({ ...visitor, isLocal: true })).toBe('off')
   })
 
-  it('stays off in a browser that switched analytics off', () => {
-    expect(resolveAnalyticsMode({ ...visitor, isOptedOut: true })).toBe('off')
-    expect(resolveAnalyticsMode({ ...visitor, isOptedOut: true, isDev: true })).toBe('off')
+  it('stays off in a browser of the team, but still prints to the console in development', () => {
+    expect(resolveAnalyticsMode({ ...visitor, isInternal: true })).toBe('off')
+    expect(resolveAnalyticsMode({ ...visitor, isInternal: true, isDev: true })).toBe('console')
   })
 
   it('prints to the console in development and never sends', () => {
@@ -71,6 +72,33 @@ describe('isAutomatedVisitor', () => {
 
   it('lets an ordinary browser through', () => {
     expect(isAutomatedVisitor({ webdriver: false, userAgent: 'Mozilla/5.0 (Macintosh) Safari/605.1.15' })).toBe(false)
+  })
+})
+
+describe('stopAnalytics', () => {
+  it('sends nothing more and tells the transport to drop what it holds', () => {
+    const transport = fakeTransport()
+    startAnalytics({ transport, context: () => ({ page: 'home' }) })
+    track('page_view')
+
+    stopAnalytics()
+    track('section_view', { section: 'hero' })
+    identifyUser('user-1')
+
+    expect(transport.stop).toHaveBeenCalledTimes(1)
+    expect(transport.track).toHaveBeenCalledTimes(1)
+    expect(transport.identify).not.toHaveBeenCalled()
+  })
+
+  it('drops events that were waiting for the start', () => {
+    const transport = fakeTransport()
+    track('page_view')
+
+    stopAnalytics()
+    startAnalytics({ transport, context: () => ({}) })
+    track('section_view', { section: 'hero' })
+
+    expect(transport.track).not.toHaveBeenCalled()
   })
 })
 
@@ -197,6 +225,7 @@ describe('amplitude transport', () => {
         track: vi.fn(),
         identify: vi.fn(),
         setUserId: vi.fn(),
+        setOptOut: vi.fn(),
         reset: vi.fn(),
         flush: vi.fn(),
         setTransport: vi.fn(),
@@ -248,6 +277,36 @@ describe('amplitude transport', () => {
     await storage.set('unsent', [])
     await storage.reset()
     expect(await storage.get('unsent')).toBeUndefined()
+  })
+
+  it('drops waiting events and loads nothing once stopped', async () => {
+    const { sdk } = fakeSdk()
+    let finishLoading: (loaded: unknown) => void = () => {}
+    const load = vi.fn(() => new Promise((resolve) => (finishLoading = resolve)))
+    const transport = createAmplitudeTransport({ apiKey: 'key', serverZone: 'US' }, load as never)
+
+    transport.track('page_view', {})
+    transport.stop()
+    finishLoading(sdk)
+    await Promise.resolve()
+    await Promise.resolve()
+    transport.track('section_view', {})
+
+    expect(sdk.track).not.toHaveBeenCalled()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells a loaded SDK to stop sending', async () => {
+    const { sdk } = fakeSdk()
+    const transport = createAmplitudeTransport({ apiKey: 'key', serverZone: 'US' }, (async () => sdk) as never)
+    transport.track('page_view', {})
+    await vi.waitFor(() => expect(sdk.track).toHaveBeenCalledTimes(1))
+
+    transport.stop()
+    transport.track('section_view', {})
+
+    expect(sdk.setOptOut).toHaveBeenCalledWith(true)
+    expect(sdk.track).toHaveBeenCalledTimes(1)
   })
 
   it('sends to a custom address when one is set', async () => {
