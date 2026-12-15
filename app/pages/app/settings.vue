@@ -136,7 +136,7 @@ watch(() => route.hash, showFeedbackWhenAsked)
           <p class="text-xs text-muted-foreground uppercase tracking-wider">Feedback</p>
           <h2 class="text-xl font-semibold mt-1">Tell us what you think</h2>
           <p class="text-sm text-muted-foreground mt-1">
-            An idea, a problem or anything else. We read every message ourselves.
+            An idea, a problem or anything else.
           </p>
         </div>
 

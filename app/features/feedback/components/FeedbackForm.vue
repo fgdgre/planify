@@ -26,7 +26,7 @@ const {
         <p class="text-sm font-medium">Thank you. Your message is with us.</p>
         <p class="text-xs text-muted-foreground mt-1">We read every message ourselves.</p>
       </div>
-      <SupaButton variant="transparent" size="sm" test-id="feedback-again" @click="writeAnother">
+      <SupaButton outline size="sm" test-id="feedback-again" @click="writeAnother">
         Send another
       </SupaButton>
     </div>
