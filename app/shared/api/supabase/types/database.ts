@@ -177,6 +177,57 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          context: NonNullable<Json>
+          created_at: string
+          id: string
+          kind: string
+          may_contact: boolean
+          message: string
+          page: string | null
+          rating: number | null
+          source: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          context?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          kind: string
+          may_contact?: boolean
+          message?: string
+          page?: string | null
+          rating?: number | null
+          source: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          context?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          kind?: string
+          may_contact?: boolean
+          message?: string
+          page?: string | null
+          rating?: number | null
+          source?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       google_accounts: {
         Row: {
           access_token: string
@@ -560,6 +611,7 @@ export type Database = {
         Args: { target_event_id: string }
         Returns: boolean
       }
+      feedback_check_in_due: { Args: Record<PropertyKey, never>; Returns: boolean }
       log_activity: {
         Args: {
           activity: string

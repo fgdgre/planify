@@ -8,6 +8,10 @@ export const API = {
     NOTIFICATION_PREFERENCES: 'notification_preferences',
     ACTIVITY_LOG: 'activity_log',
     SETTINGS: 'settings',
+    FEEDBACK: 'feedback',
+  },
+  RPC: {
+    FEEDBACK_CHECK_IN_DUE: 'feedback_check_in_due',
   },
   FUNCTIONS: {
     GOOGLE_OAUTH_START: 'google-oauth-start',
