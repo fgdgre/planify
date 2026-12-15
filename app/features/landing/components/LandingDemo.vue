@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackSection } from '@shared/lib/analytics'
 import { TOUR_STEPS, type TourStep } from '@shared/api/demo/director-protocol'
 import { useReveal } from '../composables/useReveal'
 import LandingDemoFrame from './LandingDemoFrame.vue'
@@ -32,7 +33,7 @@ onBeforeUnmount(() => sentinelObserver?.disconnect())
 </script>
 
 <template>
-  <section id="demo" class="mx-auto max-w-[1560px] scroll-mt-20 px-5 pt-5 pb-16 tablet:px-10 desk:pb-[120px]">
+  <section id="demo" v-bind="trackSection('demo')" class="mx-auto max-w-[1560px] scroll-mt-20 px-5 pt-5 pb-16 tablet:px-10 desk:pb-[120px]">
     <!-- On desktop the heading, the step text and the demo are one pinned screen under the nav (h-16) while the six scroll sentinels play the tour behind it. -->
     <div class="relative desk:min-h-[600vh]">
       <div class="desk:sticky desk:top-16 desk:flex desk:h-[calc(100dvh-4rem)] desk:flex-col desk:pt-4 desk:pb-5">

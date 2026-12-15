@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackSection } from '@shared/lib/analytics'
 import { landingEffects } from '../effects'
 import { useReveal } from '../composables/useReveal'
 
@@ -66,7 +67,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="product" class="mx-auto max-w-[1260px] scroll-mt-20 border-t border-border px-5 py-16 tablet:px-10 tablet:py-[120px]">
+  <section id="product" v-bind="trackSection('pain')" class="mx-auto max-w-[1260px] scroll-mt-20 border-t border-border px-5 py-16 tablet:px-10 tablet:py-[120px]">
     <div ref="header" class="mx-auto max-w-[680px] text-center transition-[opacity,translate] duration-800 ease-[cubic-bezier(.2,.8,.2,1)]" :class="headerShown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
       <span class="text-[13px] font-semibold text-primary-deep">The problem</span>
       <h2 class="mt-2.5 mb-3.5 text-3xl leading-[1.08] font-semibold tracking-[-0.035em] tablet:text-5xl">Your week lives in three places at once</h2>

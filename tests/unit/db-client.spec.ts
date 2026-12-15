@@ -3,15 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const createBrowserClient = vi.fn(() => ({ auth: {} }))
 vi.mock('@supabase/ssr', () => ({ createBrowserClient }))
 
-vi.stubGlobal('useRuntimeConfig', () => ({
+const runtimeConfig = () => ({
   public: {
     supabaseUrl: 'https://abcdefgh.supabase.co',
     supabaseAnonKey: 'anon-key',
   },
-}))
+})
+vi.stubGlobal('useRuntimeConfig', runtimeConfig)
 
 const { useDb, onDbClientCreated, __resetDbClientForTests } = await import('@shared/api/supabase/client')
-const { fetchWithRetry } = await import('@shared/api/supabase/fetch-with-retry')
+const { __resetAnalyticsForTests, startAnalytics } = await import('@shared/lib/analytics/client')
 
 describe('useDb', () => {
   beforeEach(() => {
@@ -38,8 +39,24 @@ describe('useDb', () => {
         secure: true,
       },
       isSingleton: true,
-      global: { fetch: fetchWithRetry },
+      global: { fetch: expect.any(Function) },
     })
+  })
+
+  it('reports every request the client makes to analytics', async () => {
+    const transport = { track: vi.fn(), identify: vi.fn(), reset: vi.fn(), flush: vi.fn() }
+    __resetAnalyticsForTests()
+    startAnalytics({ transport, context: () => ({}) })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 201 })))
+
+    useDb()
+    const options = createBrowserClient.mock.calls[0] as unknown as [string, string, { global: { fetch: typeof fetch } }]
+    const response = await options[2].global.fetch('https://abcdefgh.supabase.co/rest/v1/notes?select=*', { method: 'POST' })
+
+    expect(response.status).toBe(201)
+    expect(transport.track).toHaveBeenCalledWith('request_success', { endpoint: 'rest/v1/notes', method: 'POST', status_code: 201 })
+    vi.unstubAllGlobals()
+    vi.stubGlobal('useRuntimeConfig', runtimeConfig)
   })
 })
 

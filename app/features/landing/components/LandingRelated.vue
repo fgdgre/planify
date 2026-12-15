@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick, trackSection } from '@shared/lib/analytics'
 import { MARKETING_PAGES } from '../pages'
 
 const props = defineProps<{ current: string }>()
@@ -7,13 +8,14 @@ const related = computed(() => MARKETING_PAGES.filter((page) => page.path !== pr
 </script>
 
 <template>
-  <section aria-labelledby="related-title" class="mx-auto max-w-[1060px] px-5 pb-16 tablet:px-10">
+  <section aria-labelledby="related-title" v-bind="trackSection('related')" class="mx-auto max-w-[1060px] px-5 pb-16 tablet:px-10">
     <h2 id="related-title" class="text-[22px] font-semibold tracking-[-0.03em]">Keep reading</h2>
     <div class="mt-5 grid gap-4 tablet:grid-cols-3">
       <NuxtLink
         v-for="page in related"
         :key="page.path"
         :to="page.path"
+        v-bind="trackClick('related_page')"
         class="rounded-[18px] border border-border bg-white p-5 transition-colors hover:border-primary"
       >
         <span class="text-[12px] font-semibold text-primary-deep">{{ page.group }}</span>

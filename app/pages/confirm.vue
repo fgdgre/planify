@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import { ROUTES } from "@shared/constants/routes";
 import { useUserStore } from "@entities/user";
 
@@ -36,6 +37,7 @@ onMounted(() => {
         </p>
         <NuxtLink
           :to="ROUTES.LOGIN"
+          v-bind="trackClick('confirm_to_login')"
           class="text-sm underline underline-offset-4 text-foreground hover:opacity-70"
         >
           Go to sign in
@@ -56,6 +58,7 @@ onMounted(() => {
         </p>
         <NuxtLink
           :to="ROUTES.LOGIN"
+          v-bind="trackClick('confirm_to_login')"
           class="text-sm underline underline-offset-4 text-foreground hover:opacity-70"
         >
           Already confirmed? Sign in

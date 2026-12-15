@@ -41,6 +41,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           organizer_name: null,
           html_link: null,
           meeting_url: null,
+          recurring_event_id: null,
           etag: null,
           updated_at_google: null,
           synced_at: now(),
@@ -94,6 +95,9 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           event_start_at: null,
           read_at: null,
           created_at: now(),
+          recurring_event_id: null,
+          recurrence_rule: null,
+          occurrence_count: null,
         }) satisfies Omit<Tables['notifications']['Row'], 'type' | 'source' | 'title'>,
     },
     notification_preferences: {

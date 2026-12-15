@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick, trackSection } from '@shared/lib/analytics'
 import { useForgotPassword } from "@features/auth";
 
 definePageMeta({
@@ -25,6 +26,7 @@ const {
   :message="formErrorMessage"
 />
 <form
+  v-bind="trackSection('auth_form')"
   @submit.prevent="changePassword"
   class="flex flex-col gap-10 items-center justify-center w-full"
 >
@@ -43,6 +45,7 @@ const {
 
   <SupaButton
     type="submit"
+    v-bind="trackClick('forgot_password_submit')"
     stretch="width"
     :loading
   >

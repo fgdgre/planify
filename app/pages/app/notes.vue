@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import { NotesList, useNotes, useNotesStore } from '@features/notes'
 import type { NotesLinkedFilter } from '@features/notes'
 
@@ -88,7 +89,7 @@ const openCreateNote = async () => {
 
 <template>
   <Teleport to="#page-header-actions" defer>
-    <SupaButton color="primary" @click="openCreateNote">
+    <SupaButton color="primary" v-bind="trackClick('notes_new_note')" @click="openCreateNote">
       Create Note
     </SupaButton>
   </Teleport>

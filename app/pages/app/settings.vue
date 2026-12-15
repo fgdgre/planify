@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import { EventColorSettings } from '@features/settings'
 import { useSettingsPage } from '@widgets/settings'
 import { NotificationSettings } from '@features/notification-center'
@@ -37,6 +38,7 @@ const {
           v-if="accounts.length < 3"
           color="primary"
           @click="connectGoogle"
+          v-bind="trackClick('settings_connect_google')"
         >
           Connect Google account
         </SupaButton>
@@ -56,6 +58,7 @@ const {
               size="sm"
               :loading="isLoading"
               @click="deleteAccount(account.id)"
+              v-bind="trackClick('settings_disconnect_google')"
             >
               Delete account
             </SupaButton>
@@ -91,6 +94,7 @@ const {
               color="primary"
               :loading="isColorsSaving"
               @click="requestColorsSave"
+              v-bind="trackClick('settings_save')"
             >
               Save changes
             </SupaButton>
