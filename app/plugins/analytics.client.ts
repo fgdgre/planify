@@ -1,5 +1,6 @@
 import { isDemoMode } from '@shared/api/demo'
 import { useUserStore } from '@entities/user'
+import { getSafeStorage } from '@shared/lib/safe-storage'
 import {
   ERROR_TRACKING,
   SOURCE_APP,
@@ -15,12 +16,17 @@ import {
   installClickTracking,
   installSectionTracking,
   isAutomatedVisitor,
+  isInternalAccount,
+  isInternalBrowser,
+  isLocalHost,
   pageOf,
   parseStoredAttribution,
+  rememberInternalBrowser,
   resetUser,
   resolveAnalyticsMode,
   startAnalytics,
   startVisit,
+  stopAnalytics,
   toInitialUserProps,
   track,
   type AnalyticsEvent,
@@ -41,6 +47,14 @@ const whenIdle = () =>
     setTimeout(resolve, IDLE_TIMEOUT_MS / 2)
   })
 
+const browserStorage = () => {
+  try {
+    return getSafeStorage()
+  } catch {
+    return undefined
+  }
+}
+
 const hostOf = (url: string): string[] => {
   try {
     return [new URL(url).hostname]
@@ -53,8 +67,19 @@ export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig().public
   const isDemo = isDemoMode()
   const isAutomated = isAutomatedVisitor(navigator)
-  const mode = resolveAnalyticsMode({ apiKey: config.amplitudeApiKey, isDev: import.meta.dev, isDemo, isAutomated })
-  const reportsErrors = Boolean(config.sentryDsn) && !import.meta.dev && !isDemo && !isAutomated
+  const isLocal = isLocalHost(window.location.hostname) && !config.amplitudeServerUrl
+  const storage = browserStorage()
+  const isInternal = isInternalBrowser(storage)
+  const mode = resolveAnalyticsMode({
+    apiKey: config.amplitudeApiKey,
+    isDev: import.meta.dev,
+    isDemo,
+    isAutomated,
+    isLocal,
+    isInternal,
+  })
+  const reportsErrors =
+    Boolean(config.sentryDsn) && !import.meta.dev && !isDemo && !isAutomated && !isLocal && !isInternal
 
   if (mode === 'off' && !reportsErrors) {
     startAnalytics({ transport: null, context: () => ({}) })
@@ -79,7 +104,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       createAmplitudeTransport(
         {
           apiKey: config.amplitudeApiKey,
-          serverZone: String(config.amplitudeServerZone).toUpperCase() === 'US' ? 'US' : 'EU',
+          serverZone: String(config.amplitudeServerZone).toUpperCase() === 'EU' ? 'EU' : 'US',
           serverUrl: config.amplitudeServerUrl || undefined,
         },
         () => whenIdle().then(() => import('@amplitude/analytics-browser/lite')),
@@ -139,6 +164,12 @@ export default defineNuxtPlugin((nuxtApp) => {
   watch(
     () => userStore.user?.id,
     (userId, previousUserId) => {
+      if (!import.meta.dev && isInternalAccount(userId)) {
+        rememberInternalBrowser(storage)
+        stopAnalytics()
+        reporter.stop()
+        return
+      }
       if (userId) {
         const stored = parseStoredAttribution(userStore.user?.user_metadata?.attribution)
         identifyUser(userId, toInitialUserProps(stored ?? currentAttribution() ?? {}))

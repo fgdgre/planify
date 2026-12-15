@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { googleMeetingUrl, normalizeGoogleEvent } from './google-event.ts'
+import { googleMeetingUrl, normalizeGoogleEvent, recurrenceRuleOf, recurringEventIds } from './google-event.ts'
 
 const baseEvent = {
   id: 'g1',
@@ -55,4 +55,35 @@ Deno.test('normalizeGoogleEvent clears meeting_url when the event has no video l
     null,
   )
   assertEquals(normalizeGoogleEvent({ ...baseEvent, conferenceData: { entryPoints: 'bad' } }).meeting_url, null)
+})
+
+Deno.test('normalizeGoogleEvent keeps the series id of a repeating occurrence', () => {
+  assertEquals(normalizeGoogleEvent({ ...baseEvent, recurringEventId: 'series1' }).recurring_event_id, 'series1')
+  assertEquals(normalizeGoogleEvent(baseEvent).recurring_event_id, null)
+  assertEquals(normalizeGoogleEvent({ ...baseEvent, recurringEventId: '' }).recurring_event_id, null)
+  assertEquals(normalizeGoogleEvent({ ...baseEvent, recurringEventId: 42 }).recurring_event_id, null)
+})
+
+Deno.test('recurringEventIds lists each series once', () => {
+  assertEquals(
+    recurringEventIds([
+      { id: 'a_1', recurringEventId: 'a' },
+      { id: 'a_2', recurringEventId: 'a' },
+      { id: 'single' },
+      { id: 'b_1', recurringEventId: 'b' },
+      null,
+    ]),
+    ['a', 'b'],
+  )
+})
+
+Deno.test('recurrenceRuleOf picks the RRULE line of the parent event', () => {
+  assertEquals(
+    recurrenceRuleOf({ recurrence: ['EXDATE;TZID=Europe/Kyiv:20261224T090000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE'] }),
+    'RRULE:FREQ=WEEKLY;BYDAY=MO,WE',
+  )
+  assertEquals(recurrenceRuleOf({ recurrence: ['RDATE;VALUE=DATE:20261224'] }), null)
+  assertEquals(recurrenceRuleOf({ recurrence: 'RRULE:FREQ=DAILY' }), null)
+  assertEquals(recurrenceRuleOf({}), null)
+  assertEquals(recurrenceRuleOf(null), null)
 })

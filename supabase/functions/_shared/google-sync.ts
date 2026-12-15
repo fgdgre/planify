@@ -1,6 +1,7 @@
 import { createAdminClient, ensureFreshAccessToken } from './google.ts'
 import { HttpError } from './http.ts'
-import { normalizeGoogleEvent } from './google-event.ts'
+import { normalizeGoogleEvent, recurringEventIds } from './google-event.ts'
+import { rememberNewSeries } from './google-series.ts'
 
 export const SYNC_WINDOW_PAST_DAYS = 30
 export const SYNC_WINDOW_FUTURE_DAYS = 90
@@ -59,6 +60,12 @@ export async function syncAccountEvents(googleAccountId: string, ownerUserId: st
 
     if (!json.nextPageToken) {
       completeCalendars.set(calendar.calendar_id, new Set(items.map((event: any) => event.id)))
+    }
+
+    try {
+      await rememberNewSeries(admin, accessToken, account.id, calendar.calendar_id, recurringEventIds(items))
+    } catch (error) {
+      console.error('[edge] series lookup failed:', error instanceof Error ? error.message : 'unknown error')
     }
 
     for (const event of items) {

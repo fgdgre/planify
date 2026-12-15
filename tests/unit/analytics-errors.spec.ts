@@ -110,6 +110,29 @@ describe('createErrorReporter', () => {
     expect(beforeSend(event('a'))).toBeNull()
   })
 
+  it('reports nothing once stopped, before or after Sentry has loaded', async () => {
+    const early = fakeSentry()
+    const earlyLoad = vi.fn(async () => early)
+    const stoppedEarly = createErrorReporter(options, earlyLoad as never)
+    stoppedEarly.capture(new Error('held'))
+    stoppedEarly.stop()
+    stoppedEarly.start()
+    stoppedEarly.capture(new Error('late'))
+
+    const sentry = fakeSentry()
+    const stoppedLate = createErrorReporter(options, (async () => sentry) as never)
+    stoppedLate.start()
+    await vi.waitFor(() => expect(sentry.init).toHaveBeenCalled())
+    const { beforeSend } = sentry.init.mock.calls[0][0]
+    stoppedLate.stop()
+    stoppedLate.capture(new Error('after stop'))
+
+    expect(earlyLoad).not.toHaveBeenCalled()
+    expect(early.captureException).not.toHaveBeenCalled()
+    expect(sentry.captureException).not.toHaveBeenCalled()
+    expect(beforeSend({ exception: { values: [{ type: 'TypeError', value: 'caught by Sentry itself' }] } })).toBeNull()
+  })
+
   it('removes the query string from the page address of a report', async () => {
     const sentry = fakeSentry()
     const reporter = createErrorReporter(options, (async () => sentry) as never)

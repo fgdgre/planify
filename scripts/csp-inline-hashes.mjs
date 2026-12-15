@@ -59,7 +59,7 @@ export function analyticsConnectSources({ amplitudeApiKey, amplitudeServerZone, 
 
   if (amplitudeApiKey) {
     if (amplitudeServerUrl) sources.push(externalOrigin(amplitudeServerUrl))
-    else sources.push(String(amplitudeServerZone).toUpperCase() === 'US' ? AMPLITUDE_ORIGINS.US : AMPLITUDE_ORIGINS.EU)
+    else sources.push(String(amplitudeServerZone).toUpperCase() === 'EU' ? AMPLITUDE_ORIGINS.EU : AMPLITUDE_ORIGINS.US)
   }
   if (sentryDsn) sources.push(sentryOrigin(sentryDsn))
 

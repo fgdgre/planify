@@ -13,9 +13,10 @@ describe('analyticsConnectSources', () => {
     expect(analyticsConnectSources({ amplitudeServerZone: 'EU', amplitudeApiKey: '', sentryDsn: '' })).toBe('')
   })
 
-  it('allows the Amplitude host of the chosen region, European by default', () => {
-    expect(analyticsConnectSources({ amplitudeApiKey: 'key' })).toBe('https://api.eu.amplitude.com')
-    expect(analyticsConnectSources({ amplitudeApiKey: 'key', amplitudeServerZone: 'us' })).toBe('https://api2.amplitude.com')
+  it('allows the Amplitude host of the chosen region, US by default', () => {
+    expect(analyticsConnectSources({ amplitudeApiKey: 'key' })).toBe('https://api2.amplitude.com')
+    expect(analyticsConnectSources({ amplitudeApiKey: 'key', amplitudeServerZone: '' })).toBe('https://api2.amplitude.com')
+    expect(analyticsConnectSources({ amplitudeApiKey: 'key', amplitudeServerZone: 'eu' })).toBe('https://api.eu.amplitude.com')
   })
 
   it('allows a custom Amplitude address instead, and nothing extra when it is on the site itself', () => {
@@ -32,7 +33,7 @@ describe('analyticsConnectSources', () => {
 
   it('lists both hosts when both services are configured', () => {
     expect(analyticsConnectSources({ amplitudeApiKey: 'key', sentryDsn: DSN })).toBe(
-      'https://api.eu.amplitude.com https://o123.ingest.de.sentry.io',
+      'https://api2.amplitude.com https://o123.ingest.de.sentry.io',
     )
   })
 })
@@ -51,7 +52,7 @@ describe('applyInlineScriptHashes', () => {
     const headers = await build({ amplitudeApiKey: 'key', sentryDsn: DSN })
 
     expect(headers).toContain(
-      "connect-src 'self' https://abcdefgh.supabase.co wss://abcdefgh.supabase.co https://api.eu.amplitude.com https://o123.ingest.de.sentry.io;",
+      "connect-src 'self' https://abcdefgh.supabase.co wss://abcdefgh.supabase.co https://api2.amplitude.com https://o123.ingest.de.sentry.io;",
     )
     expect(headers).not.toContain('__ANALYTICS_CONNECT_SRC__')
   })

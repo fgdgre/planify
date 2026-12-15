@@ -57,6 +57,8 @@ export function createErrorReporter(
   const allow = createErrorLimiter()
 
   const beforeSend = <T extends SentryEventLike>(event: T): T | null => {
+    if (dead) return null
+
     const first = event.exception?.values?.[0]
     const key = first ? `${first.type}: ${first.value}` : (event.message ?? 'unknown')
     if (!allow(key)) return null
@@ -82,6 +84,8 @@ export function createErrorReporter(
 
     load()
       .then((loaded) => {
+        if (dead) return
+
         loaded.init({
           dsn,
           environment,
@@ -122,5 +126,10 @@ export function createErrorReporter(
     sentry?.setUser(id ? { id } : null)
   }
 
-  return { start, capture, setUser, isReady: () => sentry !== null }
+  const stop = () => {
+    dead = true
+    held = []
+  }
+
+  return { start, capture, setUser, stop, isReady: () => sentry !== null }
 }

@@ -225,6 +225,15 @@ export const SEARCH_ENGINE_DOMAINS = ['google.', 'bing.com', 'duckduckgo.com', '
 
 export const AUTOMATED_VISITOR_PATTERN = /bot|crawl|spider|headless|lighthouse|pagespeed|prerender|playwright|puppeteer/i
 
+export const LOCAL_HOST_PATTERN = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/
+
+export const INTERNAL_ACCOUNT_IDS: readonly string[] = [
+  'f3dd19c9-a2b5-4247-8e14-da89208d5b4c',
+  'ee486311-3bd4-4ec1-91db-593a5dae0bd2',
+  '9ff8c49c-32dc-4fd1-83bb-74c95d5b7fd9',
+]
+export const INTERNAL_BROWSER_KEY = 'planify:internal-browser'
+
 export const EVENT_BUDGET = {
   maxEventsPerPageLoad: 400,
   maxQueuedBeforeReady: 100,

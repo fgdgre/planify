@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { opensEvent, toNotificationToast } from '@features/notification-center/helpers/to-toast'
+import { notificationSchema } from '@features/notification-center/schemas/notification'
 import type { AppNotification } from '@shared/types/notification'
 
 const notification = (fields: Partial<AppNotification>): AppNotification => ({
@@ -15,6 +16,9 @@ const notification = (fields: Partial<AppNotification>): AppNotification => ({
   event_start_at: null,
   read_at: null,
   created_at: '2026-12-05T10:00:00.000Z',
+  recurring_event_id: null,
+  recurrence_rule: null,
+  occurrence_count: null,
   ...fields,
 })
 
@@ -42,5 +46,64 @@ describe('toNotificationToast', () => {
     expect(opensEvent(notification({ type: 'event_created', calendar_event_id: null }))).toBe(false)
     expect(opensEvent(notification({ type: 'event_cancelled' }))).toBe(true)
     expect(opensEvent(notification({ type: 'event_deleted' }))).toBe(false)
+  })
+
+  it('says how a new repeating event repeats', () => {
+    const toast = toNotificationToast(
+      notification({ recurring_event_id: 'series1', recurrence_rule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', event_start_at: '2026-12-07T09:00:00.000Z' }),
+    )
+    expect(toast.description).toMatch(/^New event · Repeats weekly on Mon, Wed · Starts /)
+  })
+
+  it('still marks a repeating event when its rule is unknown', () => {
+    expect(toNotificationToast(notification({ type: 'event_invited', recurring_event_id: 'series1' })).description).toBe(
+      'Invitation · Repeating event',
+    )
+  })
+
+  it('does not mention repetition for a one-off event', () => {
+    expect(toNotificationToast(notification({})).description).toBe('New event')
+  })
+
+  it('counts the occurrences a cancellation covers', () => {
+    const series = notification({
+      type: 'event_cancelled',
+      recurring_event_id: 'series1',
+      recurrence_rule: 'RRULE:FREQ=DAILY',
+      occurrence_count: 12,
+      event_start_at: '2026-12-07T09:00:00.000Z',
+    })
+    expect(toNotificationToast(series).description).toMatch(/^Cancelled · 12 occurrences · Repeats daily · From /)
+
+    const single = notification({ type: 'event_cancelled', recurring_event_id: 'series1', recurrence_rule: 'RRULE:FREQ=DAILY', occurrence_count: 1 })
+    expect(toNotificationToast(single).description).toBe('Cancelled · One occurrence · Repeats daily')
+
+    expect(toNotificationToast(notification({ type: 'event_cancelled' })).description).toBe('Cancelled')
+  })
+})
+
+describe('notificationSchema', () => {
+  const row = {
+    id: '11111111-1111-4111-8111-111111111111',
+    user_id: '22222222-2222-4222-8222-222222222222',
+    type: 'event_created',
+    source: 'google',
+    title: 'Client call',
+    description: null,
+    author_name: null,
+    author_email: null,
+    calendar_event_id: null,
+    event_start_at: null,
+    read_at: null,
+    created_at: '2026-12-05T10:00:00.000Z',
+  }
+
+  it('reads a row without the repeating-event fields as a one-off event', () => {
+    expect(notificationSchema.parse(row)).toMatchObject({ recurring_event_id: null, recurrence_rule: null, occurrence_count: null })
+  })
+
+  it('keeps the repeating-event fields of a row that has them', () => {
+    const parsed = notificationSchema.parse({ ...row, recurring_event_id: 'series1', recurrence_rule: 'RRULE:FREQ=DAILY', occurrence_count: 3 })
+    expect(parsed).toMatchObject({ recurring_event_id: 'series1', recurrence_rule: 'RRULE:FREQ=DAILY', occurrence_count: 3 })
   })
 })

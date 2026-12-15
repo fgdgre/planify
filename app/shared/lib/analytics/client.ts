@@ -1,6 +1,7 @@
 import {
   AUTOMATED_VISITOR_PATTERN,
   EVENT_BUDGET,
+  LOCAL_HOST_PATTERN,
   type AnalyticsEvent,
   type CleanProps,
   type ContextProps,
@@ -15,6 +16,7 @@ export interface AnalyticsTransport {
   identify(userId: string, userProps: Record<string, string>): void
   reset(): void
   flush(): void
+  stop(): void
 }
 
 export type AnalyticsMode = 'amplitude' | 'console' | 'off'
@@ -24,13 +26,19 @@ interface ModeInput {
   isDev: boolean
   isDemo: boolean
   isAutomated: boolean
+  isLocal: boolean
+  isInternal: boolean
 }
 
-export function resolveAnalyticsMode({ apiKey, isDev, isDemo, isAutomated }: ModeInput): AnalyticsMode {
+export function resolveAnalyticsMode({ apiKey, isDev, isDemo, isAutomated, isLocal, isInternal }: ModeInput): AnalyticsMode {
   if (isDemo) return 'off'
   if (isDev) return 'console'
-  if (isAutomated || !apiKey) return 'off'
+  if (isAutomated || isLocal || isInternal || !apiKey) return 'off'
   return 'amplitude'
+}
+
+export function isLocalHost(hostname: string): boolean {
+  return LOCAL_HOST_PATTERN.test(hostname)
 }
 
 export function isAutomatedVisitor(browser: { webdriver?: boolean; userAgent: string }): boolean {
@@ -43,10 +51,12 @@ export function createConsoleTransport(): AnalyticsTransport {
     identify: (userId, userProps) => console.debug('[analytics] identify', userId, userProps),
     reset: () => console.debug('[analytics] reset'),
     flush: () => {},
+    stop: () => console.debug('[analytics] stopped'),
   }
 }
 
 let started = false
+let stopped = false
 let transport: AnalyticsTransport | null = null
 let getContext: () => ContextProps = () => ({})
 let pending: Array<() => void> = []
@@ -80,13 +90,26 @@ function send(event: AnalyticsEvent, props: Record<string, unknown>): void {
 }
 
 export function startAnalytics(options: { transport: AnalyticsTransport | null; context: () => ContextProps }): void {
-  transport = options.transport
+  transport = stopped ? null : options.transport
   getContext = options.context
   started = true
 
   const queued = pending
   pending = []
   if (transport) queued.forEach((call) => call())
+}
+
+export function stopAnalytics(): void {
+  const current = transport
+
+  stopped = true
+  transport = null
+  pending = []
+  try {
+    current?.stop()
+  } catch {
+    return
+  }
 }
 
 export function track<E extends AnalyticsEvent>(event: E, props: EventProps<E> = {}): void {
@@ -132,6 +155,7 @@ export function flushRequestSummary(): void {
 
 export function __resetAnalyticsForTests(): void {
   started = false
+  stopped = false
   transport = null
   getContext = () => ({})
   pending = []

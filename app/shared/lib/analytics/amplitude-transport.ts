@@ -3,7 +3,7 @@ import { AMPLITUDE_PRIVACY, EVENT_BUDGET } from './config'
 
 type AmplitudeSdk = Pick<
   typeof import('@amplitude/analytics-browser/lite'),
-  'init' | 'track' | 'identify' | 'setUserId' | 'reset' | 'flush' | 'setTransport' | 'Identify'
+  'init' | 'track' | 'identify' | 'setUserId' | 'reset' | 'flush' | 'setTransport' | 'setOptOut' | 'Identify'
 >
 
 export interface AmplitudeOptions {
@@ -43,6 +43,8 @@ export function createAmplitudeTransport(
   let queue: Array<(sdk: AmplitudeSdk) => void> = []
 
   const start = (loaded: AmplitudeSdk) => {
+    if (dead) return
+
     loaded.init(apiKey, undefined, {
       serverZone,
       ...(serverUrl && { serverUrl }),
@@ -99,6 +101,11 @@ export function createAmplitudeTransport(
       if (!sdk) return
       sdk.setTransport('beacon')
       sdk.flush()
+    },
+    stop: () => {
+      dead = true
+      queue = []
+      sdk?.setOptOut(true)
     },
   }
 }
