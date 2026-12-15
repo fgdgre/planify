@@ -5,6 +5,8 @@ import { AppSidebarContent, useAppSidebar } from "@entities/sidebar";
 import logo from '@assets/images/logo.svg'
 import { sidebarVariants } from '@shared/ui/sidebar'
 import { useLogout } from "@features/auth";
+import { feedbackSectionHash, scrollToFeedbackSection } from "@features/feedback";
+import { resolveAppPath } from "@shared/api/demo";
 import { useUserStore } from "@entities/user";
 import { useNotificationsStore } from "@entities/notification";
 import { ROUTES } from "@shared/constants/routes";
@@ -49,6 +51,12 @@ defineEmits<{
 }>()
 
 const { loading: logoutLoading, logout } = useLogout()
+
+const openFeedback = async () => {
+  sidebarStore.closeMobileMenu()
+  await navigateTo({ path: resolveAppPath(ROUTES.SETTINGS), hash: feedbackSectionHash })
+  scrollToFeedbackSection()
+}
 
 const showOnHover = computed(() => !isMobile.value)
 
@@ -150,6 +158,18 @@ const sidebarFooterWrapper = computed(() =>
         <p class="font-semibold text-[12px] truncate">{{ userInfo?.name }}</p>
         <p class="text-[12px] text-sidebar-foreground/70 truncate">{{ userInfo?.email }}</p>
       </div>
+
+      <SupaButton
+        icon="lucide:message-square-text"
+        stretch="height"
+        variant="transparent"
+        test-id="sidebar-feedback"
+        title="Send feedback"
+        aria-label="Send feedback"
+        :ui="{ button: 'text-sidebar-foreground/70 p-0 shrink-0', icon: 'size-5' }"
+        @click="openFeedback"
+        v-bind="trackClick('sidebar_feedback')"
+      />
 
       <SupaButton
         icon="material-symbols:logout"
