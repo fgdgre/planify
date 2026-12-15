@@ -17,6 +17,23 @@ export function googleMeetingUrl(event: any): string | null {
   return video ? video.uri : null
 }
 
+export function recurrenceRuleOf(event: any): string | null {
+  if (!Array.isArray(event?.recurrence)) return null
+
+  const rule = event.recurrence.find((line: unknown) => typeof line === 'string' && line.toUpperCase().startsWith('RRULE:'))
+  return typeof rule === 'string' ? rule : null
+}
+
+export function recurringEventIds(events: any[]): string[] {
+  const ids = new Set<string>()
+
+  for (const event of events) {
+    if (typeof event?.recurringEventId === 'string' && event.recurringEventId) ids.add(event.recurringEventId)
+  }
+
+  return [...ids]
+}
+
 export function normalizeGoogleEvent(event: any) {
   const startDateTime = event.start?.dateTime ?? null
   const endDateTime = event.end?.dateTime ?? null
@@ -33,6 +50,7 @@ export function normalizeGoogleEvent(event: any) {
     end_at: allDay ? `${endDate}T00:00:00.000Z` : endDateTime,
     all_day: allDay,
     status: event.status ?? 'confirmed',
+    recurring_event_id: typeof event.recurringEventId === 'string' && event.recurringEventId ? event.recurringEventId : null,
     organizer_email: event.organizer?.email ?? null,
     organizer_name: event.organizer?.displayName ?? event.creator?.displayName ?? null,
     creator_email: event.creator?.email ?? null,
