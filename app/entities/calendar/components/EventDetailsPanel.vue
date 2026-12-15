@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { computed, useTemplateRef } from 'vue'
-import { isHttpsUrl, sanitizeHtml } from '@shared/lib/html/sanitize'
+import { sanitizeHtml } from '@shared/lib/html/sanitize'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import type { Note } from '@shared/types/note'
 import { useTourTarget } from '@shared/api/demo'
 import EventNoteTile from './EventNoteTile.vue'
-import { findMeetingLink } from '../helpers/meeting-link'
+import { useEventLinks } from '../composables/event-links'
 
 const props = withDefaults(
   defineProps<{
@@ -41,10 +41,9 @@ const DESCRIPTION_TAGS = ['b', 'i', 'em', 'strong', 'a', 'br', 'p', 'ul', 'ol', 
 
 const sanitize = (html: string) => sanitizeHtml(html, DESCRIPTION_TAGS)
 
-const originalEventLink = computed(() => {
-  const link = props.selectedEvent?.html_link
-  return isHttpsUrl(link) ? link : null
-})
+const { meetingLinkOf, originalLinkOf } = useEventLinks()
+
+const originalEventLink = computed(() => (props.selectedEvent ? originalLinkOf(props.selectedEvent) : null))
 
 const formatDate = (isoString: string, allDay: boolean) => {
   const date = new Date(isoString.replace(/\[.*\]$/, ''))
@@ -72,7 +71,7 @@ const meetingLink = computed(() => {
   const event = props.selectedEvent
   if (!event || event.cancelled) return null
   if (new Date(event.end_at.replace(/\[.*\]$/, '')).getTime() < Date.now()) return null
-  return findMeetingLink(event)
+  return meetingLinkOf(event)
 })
 
 const formattedTime = computed(() => {

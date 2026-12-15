@@ -5,7 +5,7 @@ import { EventsLineChart } from '@entities/charts'
 import { NotesItem } from '@features/notes'
 import { RecentNotifications } from '@features/notification-center'
 import { FeedbackCheckIn } from '@features/feedback'
-import { findMeetingLink, type MeetingLink } from '@entities/calendar'
+import { mapCalendarEventRowToDisplay, useEventLinks, type MeetingLink } from '@entities/calendar'
 import { resolveAppPath, useTourTarget } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
 
@@ -31,12 +31,14 @@ const {
   load,
 } = useDashboard()
 
+const { meetingLinkOf } = useEventLinks()
+
 const meetingLinks = computed(() => {
   const now = Date.now()
   const links = new Map<string, MeetingLink>()
   for (const event of todaysEvents.value) {
     if (new Date(event.end_at.replace(/\[.*\]$/, '')).getTime() < now) continue
-    const link = findMeetingLink(event)
+    const link = meetingLinkOf(mapCalendarEventRowToDisplay(event))
     if (link) links.set(event.id, link)
   }
   return links
