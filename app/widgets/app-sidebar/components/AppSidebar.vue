@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { trackClick, trackSection } from '@shared/lib/analytics'
 import { tv } from 'tailwind-variants'
 import { AppSidebarContent, useAppSidebar } from "@entities/sidebar";
 import logo from '@assets/images/logo.svg'
@@ -95,6 +96,7 @@ const sidebarFooterWrapper = computed(() =>
     />
   </Transition>
   <aside
+    v-bind="trackSection('sidebar')"
     :class="[
       sidebarWrapper({
         theme: 'black',
@@ -158,6 +160,7 @@ const sidebarFooterWrapper = computed(() =>
         test-id="logout-button"
         :ui="{ button: 'col-start-3 row-span-2 text-sidebar-foreground/70 p-0 shrink-0', icon: 'size-5' }"
         @click="logout"
+        v-bind="trackClick('sidebar_logout')"
       />
     </footer>
   </aside>

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { trackClick } from '@shared/lib/analytics'
 import { ScheduleXCalendar } from '@schedule-x/vue'
 import { useCalendarApp, useCalendarSwipe } from '@widgets/calendar'
 import { CalendarSearch } from '@entities/calendar'
@@ -42,7 +43,7 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
 
 <template>
   <Teleport to="#page-header-actions" defer>
-    <SupaButton color="primary" data-testid="calendar-new-event" @click="openCreateEvent">
+    <SupaButton color="primary" data-testid="calendar-new-event" v-bind="trackClick('calendar_new_event')" @click="openCreateEvent">
       New Event
     </SupaButton>
   </Teleport>
@@ -61,6 +62,7 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
           data-testid="calendar-refresh"
           :aria-label="isRefreshing ? 'Syncing events' : 'Sync events'"
           @click="refreshEvents"
+          v-bind="trackClick('calendar_sync')"
         >
           <span class="max-tablet:sr-only">{{ isRefreshing ? 'Syncing events...' : 'Sync events' }}</span>
         </SupaButton>

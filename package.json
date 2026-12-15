@@ -14,6 +14,7 @@
     "db:types": "supabase gen types typescript --project-id piqouitlhtmlnvyzvftd --schema public > app/shared/api/supabase/types/database.ts"
   },
   "dependencies": {
+    "@amplitude/analytics-browser": "2.53.0",
     "@internationalized/date": "^3.12.0",
     "@nuxt/icon": "2.2.1",
     "@nuxtjs/tailwindcss": "6.14.0",
@@ -24,19 +25,20 @@
     "@schedule-x/resize": "3.7.3",
     "@schedule-x/theme-default": "^3.7.3",
     "@schedule-x/vue": "^3.6.0",
+    "@sentry/browser": "11.25.0",
     "@supabase/ssr": "0.8.0",
     "@supabase/supabase-js": "^2.97.0",
     "@tailwindcss/vite": "^4.2.0",
-    "@tiptap/extension-link": "^3.22.5",
-    "@tiptap/extension-placeholder": "^3.22.5",
-    "@tiptap/pm": "^3.22.5",
-    "@tiptap/starter-kit": "^3.22.5",
-    "@tiptap/vue-3": "^3.22.5",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-placeholder": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/vue-3": "^3.35.2",
     "@vueuse/core": "^14.2.1",
     "@vueuse/nuxt": "14.2.1",
     "chart.js": "^4.5.1",
     "deno": "^2.7.5",
-    "dompurify": "^3.3.3",
+    "dompurify": "^3.5.1",
     "lodash": "^4.17.23",
     "nuxt": "^4.3.1",
     "pinia": "^3.0.4",
@@ -48,7 +50,7 @@
     "vue": "^3.5.28",
     "vue-chartjs": "^5.3.3",
     "vue-router": "^4.6.4",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@iconify-json/clarity": "^1.2.4",

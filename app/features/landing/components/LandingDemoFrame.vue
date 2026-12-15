@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import type { TourStep } from '@shared/api/demo/director-protocol'
 import { useDemoFrame } from '../composables/useDemoFrame'
 
@@ -68,6 +69,7 @@ const showLink = computed(() => status.value === 'fallback' || !enabled.value)
         type="button"
         class="group absolute inset-0 flex cursor-pointer items-end justify-center pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         @click="takeControl"
+        v-bind="trackClick('demo_take_control')"
       >
         <span class="rounded-full bg-foreground px-4 py-2 text-[13px] font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           Click to try it yourself
@@ -76,7 +78,7 @@ const showLink = computed(() => status.value === 'fallback' || !enabled.value)
 
       <div v-if="controlled" class="absolute right-4 bottom-4 flex items-center gap-3 rounded-full bg-foreground px-4 py-2 text-[13px] font-semibold text-white shadow-lg">
         <span><span class="text-primary-soft">●</span> You're in control</span>
-        <button type="button" class="cursor-pointer rounded-full bg-primary px-3 py-1 text-white transition-colors hover:bg-primary-deep" @click="resume">
+        <button type="button" class="cursor-pointer rounded-full bg-primary px-3 py-1 text-white transition-colors hover:bg-primary-deep" @click="resume" v-bind="trackClick('demo_resume')">
           ▶ Resume tour
         </button>
       </div>
@@ -86,6 +88,7 @@ const showLink = computed(() => status.value === 'fallback' || !enabled.value)
     <a
       v-if="showLink"
       :href="DEMO_URL"
+      v-bind="trackClick('demo_open')"
       target="_blank"
       rel="noopener"
       class="shrink-0 self-center text-sm font-semibold text-primary-deep underline-offset-4 hover:underline"

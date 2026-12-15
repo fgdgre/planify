@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick, trackSection } from '@shared/lib/analytics'
 import { useGoogleAuth, useSignup } from "@features/auth";
 import { ROUTES } from "~/shared/constants/routes";
 
@@ -21,7 +22,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
 </script>
 
 <template>
-  <div class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
+  <div v-bind="trackSection('auth_form')" class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
     <div class="bg-primary w-full hidden lg:flex items-center justify-center p-12">
       <div class="flex flex-col gap-12 text-white max-w-[420px] w-full">
         <div class="flex flex-col gap-6">
@@ -100,6 +101,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
               :disabled="loading"
               icon="logos:google-icon"
               @click="signInWithGoogle"
+              v-bind="trackClick('signup_google')"
             >
               Sign up with Google
             </SupaButton>
@@ -187,6 +189,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
             <div class="w-full flex flex-col gap-4">
               <SupaButton
                 type="submit"
+                v-bind="trackClick('signup_submit')"
                 stretch="width"
                 :loading
                 rounded="full"
@@ -198,7 +201,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
                 <div class="mx-auto">
                   Already have an account?
 
-                  <NuxtLink :to="ROUTES.LOGIN" class="text-primary">
+                  <NuxtLink :to="ROUTES.LOGIN" v-bind="trackClick('signup_to_login')" class="text-primary">
                     Login
                   </NuxtLink>
                 </div>

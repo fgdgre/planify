@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackSection } from '@shared/lib/analytics'
 import { useReveal } from '../composables/useReveal'
 
 const header = ref<HTMLElement | null>(null)
@@ -22,7 +23,7 @@ const feed = [
 </script>
 
 <template>
-  <section class="mx-auto max-w-[1260px] px-5 pt-5 pb-16 tablet:px-10 tablet:pb-[120px]">
+  <section v-bind="trackSection('feature_cards')" class="mx-auto max-w-[1260px] px-5 pt-5 pb-16 tablet:px-10 tablet:pb-[120px]">
     <div ref="header" class="mx-auto max-w-[680px] text-center transition-[opacity,translate] duration-800 ease-[cubic-bezier(.2,.8,.2,1)]" :class="headerShown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
       <span class="text-[13px] font-semibold text-primary-deep">How Planify helps</span>
       <h2 class="mt-2.5 mb-3.5 text-3xl leading-[1.08] font-semibold tracking-[-0.035em] tablet:text-5xl">

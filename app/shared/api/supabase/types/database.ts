@@ -53,6 +53,39 @@ export type Database = {
           },
         ]
       }
+      calendar_event_series: {
+        Row: {
+          calendar_id: string
+          created_at: string
+          google_account_id: string
+          recurrence_rule: string | null
+          recurring_event_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          calendar_id: string
+          created_at?: string
+          google_account_id: string
+          recurrence_rule?: string | null
+          recurring_event_id: string
+        }
+        Update: {
+          calendar_id?: string
+          created_at?: string
+          google_account_id?: string
+          recurrence_rule?: string | null
+          recurring_event_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_series_google_account_id_fkey"
+            columns: ["google_account_id"]
+            isOneToOne: false
+            referencedRelation: "google_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_events: {
         Row: {
           all_day: boolean
@@ -70,6 +103,7 @@ export type Database = {
           meeting_url: string | null
           organizer_email: string | null
           organizer_name: string | null
+          recurring_event_id: string | null
           start_at: string
           status: string
           synced_at: string
@@ -94,6 +128,7 @@ export type Database = {
           meeting_url?: string | null
           organizer_email?: string | null
           organizer_name?: string | null
+          recurring_event_id?: string | null
           start_at: string
           status?: string
           synced_at?: string
@@ -117,6 +152,7 @@ export type Database = {
           meeting_url?: string | null
           organizer_email?: string | null
           organizer_name?: string | null
+          recurring_event_id?: string | null
           start_at?: string
           status?: string
           synced_at?: string
@@ -399,7 +435,10 @@ export type Database = {
           description: string | null
           event_start_at: string | null
           id: string
+          occurrence_count: number | null
           read_at: string | null
+          recurrence_rule: string | null
+          recurring_event_id: string | null
           source: string
           title: string
           type: string
@@ -414,7 +453,10 @@ export type Database = {
           description?: string | null
           event_start_at?: string | null
           id?: string
+          occurrence_count?: number | null
           read_at?: string | null
+          recurrence_rule?: string | null
+          recurring_event_id?: string | null
           source: string
           title: string
           type: string
@@ -428,7 +470,10 @@ export type Database = {
           description?: string | null
           event_start_at?: string | null
           id?: string
+          occurrence_count?: number | null
           read_at?: string | null
+          recurrence_rule?: string | null
+          recurring_event_id?: string | null
           source?: string
           title?: string
           type?: string

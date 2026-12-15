@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick, trackSection } from '@shared/lib/analytics'
 import { useResetPassword } from "@features/auth";
 import { useUserStore } from "@entities/user";
 import { ROUTES } from "~/shared/constants/routes";
@@ -27,7 +28,7 @@ onMounted(checkRecoverySession)
 </script>
 
 <template>
-  <div class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
+  <div v-bind="trackSection('auth_form')" class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
     <div class="px-6 py-10 tablet:px-[75px] flex items-center justify-center">
       <div class="max-w-[350px] w-full">
         <div class="flex gap-2 items-center">
@@ -116,6 +117,7 @@ onMounted(checkRecoverySession)
               <div class="w-full flex flex-col gap-4">
                 <SupaButton
                   type="submit"
+                  v-bind="trackClick('reset_password_submit')"
                   stretch="width"
                   :loading
                   rounded="full"
