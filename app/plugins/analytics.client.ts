@@ -1,5 +1,6 @@
 import { isDemoMode } from '@shared/api/demo'
 import { useUserStore } from '@entities/user'
+import { getSafeStorage } from '@shared/lib/safe-storage'
 import {
   ERROR_TRACKING,
   SOURCE_APP,
@@ -15,10 +16,12 @@ import {
   installClickTracking,
   installSectionTracking,
   isAutomatedVisitor,
+  isLocalHost,
   pageOf,
   parseStoredAttribution,
   resetUser,
   resolveAnalyticsMode,
+  resolveOptOut,
   startAnalytics,
   startVisit,
   toInitialUserProps,
@@ -41,6 +44,14 @@ const whenIdle = () =>
     setTimeout(resolve, IDLE_TIMEOUT_MS / 2)
   })
 
+const browserStorage = () => {
+  try {
+    return getSafeStorage()
+  } catch {
+    return undefined
+  }
+}
+
 const hostOf = (url: string): string[] => {
   try {
     return [new URL(url).hostname]
@@ -53,8 +64,18 @@ export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig().public
   const isDemo = isDemoMode()
   const isAutomated = isAutomatedVisitor(navigator)
-  const mode = resolveAnalyticsMode({ apiKey: config.amplitudeApiKey, isDev: import.meta.dev, isDemo, isAutomated })
-  const reportsErrors = Boolean(config.sentryDsn) && !import.meta.dev && !isDemo && !isAutomated
+  const isLocal = isLocalHost(window.location.hostname) && !config.amplitudeServerUrl
+  const isOptedOut = resolveOptOut({ search: window.location.search, storage: browserStorage() })
+  const mode = resolveAnalyticsMode({
+    apiKey: config.amplitudeApiKey,
+    isDev: import.meta.dev,
+    isDemo,
+    isAutomated,
+    isLocal,
+    isOptedOut,
+  })
+  const reportsErrors =
+    Boolean(config.sentryDsn) && !import.meta.dev && !isDemo && !isAutomated && !isLocal && !isOptedOut
 
   if (mode === 'off' && !reportsErrors) {
     startAnalytics({ transport: null, context: () => ({}) })
@@ -79,7 +100,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       createAmplitudeTransport(
         {
           apiKey: config.amplitudeApiKey,
-          serverZone: String(config.amplitudeServerZone).toUpperCase() === 'US' ? 'US' : 'EU',
+          serverZone: String(config.amplitudeServerZone).toUpperCase() === 'EU' ? 'EU' : 'US',
           serverUrl: config.amplitudeServerUrl || undefined,
         },
         () => whenIdle().then(() => import('@amplitude/analytics-browser/lite')),

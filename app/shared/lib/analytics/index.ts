@@ -9,6 +9,7 @@ export {
   startAnalytics,
   resolveAnalyticsMode,
   isAutomatedVisitor,
+  isLocalHost,
   createConsoleTransport,
   type AnalyticsTransport,
   type AnalyticsMode,
@@ -19,3 +20,4 @@ export { startVisit, currentAttribution, toInitialUserProps, parseStoredAttribut
 export { withRequestTracking } from './request-tracking'
 export { createErrorReporter, createErrorLimiter, describeError } from './errors'
 export { pageOf } from './sanitize'
+export { resolveOptOut } from './opt-out'

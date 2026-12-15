@@ -101,7 +101,7 @@ export default defineNuxtConfig({
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,
       supabaseAnonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY,
       amplitudeApiKey: process.env.NUXT_PUBLIC_AMPLITUDE_API_KEY || '',
-      amplitudeServerZone: process.env.NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE || 'EU',
+      amplitudeServerZone: process.env.NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE || 'US',
       amplitudeServerUrl: process.env.NUXT_PUBLIC_AMPLITUDE_SERVER_URL || '',
       sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN || '',
       appRelease: process.env.NUXT_PUBLIC_APP_RELEASE || '',

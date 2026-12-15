@@ -46,6 +46,12 @@ useMarketingSeo({
     </p>
 
     <p class="mt-4">
+      To switch both off in your browser, open any Planify page with
+      <code>?analytics=off</code> at the end of the address. Only that choice
+      is saved in your browser, and <code>?analytics=on</code> removes it.
+    </p>
+
+    <p class="mt-4">
       When you create an account with an email address, the source of your
       first visit (for example a campaign name or the site that linked to us)
       is saved with the account.

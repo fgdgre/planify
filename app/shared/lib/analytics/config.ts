@@ -225,6 +225,11 @@ export const SEARCH_ENGINE_DOMAINS = ['google.', 'bing.com', 'duckduckgo.com', '
 
 export const AUTOMATED_VISITOR_PATTERN = /bot|crawl|spider|headless|lighthouse|pagespeed|prerender|playwright|puppeteer/i
 
+export const LOCAL_HOST_PATTERN = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/
+
+export const ANALYTICS_OPT_OUT_PARAM = 'analytics'
+export const ANALYTICS_OPT_OUT_KEY = 'planify:analytics-opt-out'
+
 export const EVENT_BUDGET = {
   maxEventsPerPageLoad: 400,
   maxQueuedBeforeReady: 100,

@@ -5,6 +5,7 @@ import {
   flushRequestSummary,
   identifyUser,
   isAutomatedVisitor,
+  isLocalHost,
   recordRequest,
   resetUser,
   resolveAnalyticsMode,
@@ -20,7 +21,7 @@ const fakeTransport = () => ({ track: vi.fn(), identify: vi.fn(), reset: vi.fn()
 beforeEach(() => __resetAnalyticsForTests())
 
 describe('resolveAnalyticsMode', () => {
-  const visitor = { apiKey: 'key', isDev: false, isDemo: false, isAutomated: false }
+  const visitor = { apiKey: 'key', isDev: false, isDemo: false, isAutomated: false, isLocal: false, isOptedOut: false }
 
   it('sends to Amplitude only for a real visitor of a build that has a key', () => {
     expect(resolveAnalyticsMode(visitor)).toBe('amplitude')
@@ -32,9 +33,32 @@ describe('resolveAnalyticsMode', () => {
     expect(resolveAnalyticsMode({ ...visitor, isAutomated: true })).toBe('off')
   })
 
+  it('never sends from a local address, even from a build that has a key', () => {
+    expect(resolveAnalyticsMode({ ...visitor, isLocal: true })).toBe('off')
+  })
+
+  it('stays off in a browser that switched analytics off', () => {
+    expect(resolveAnalyticsMode({ ...visitor, isOptedOut: true })).toBe('off')
+    expect(resolveAnalyticsMode({ ...visitor, isOptedOut: true, isDev: true })).toBe('off')
+  })
+
   it('prints to the console in development and never sends', () => {
     expect(resolveAnalyticsMode({ ...visitor, isDev: true })).toBe('console')
     expect(resolveAnalyticsMode({ ...visitor, isDev: true, isDemo: true })).toBe('off')
+  })
+})
+
+describe('isLocalHost', () => {
+  it('recognises addresses of this computer', () => {
+    expect(isLocalHost('localhost')).toBe(true)
+    expect(isLocalHost('127.0.0.1')).toBe(true)
+    expect(isLocalHost('[::1]')).toBe(true)
+    expect(isLocalHost('app.localhost')).toBe(true)
+  })
+
+  it('treats a deployed site as not local', () => {
+    expect(isLocalHost('planiifyy.netlify.app')).toBe(false)
+    expect(isLocalHost('localhost.example.org')).toBe(false)
   })
 })
 

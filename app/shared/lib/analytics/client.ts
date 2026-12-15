@@ -1,6 +1,7 @@
 import {
   AUTOMATED_VISITOR_PATTERN,
   EVENT_BUDGET,
+  LOCAL_HOST_PATTERN,
   type AnalyticsEvent,
   type CleanProps,
   type ContextProps,
@@ -24,13 +25,19 @@ interface ModeInput {
   isDev: boolean
   isDemo: boolean
   isAutomated: boolean
+  isLocal: boolean
+  isOptedOut: boolean
 }
 
-export function resolveAnalyticsMode({ apiKey, isDev, isDemo, isAutomated }: ModeInput): AnalyticsMode {
-  if (isDemo) return 'off'
+export function resolveAnalyticsMode({ apiKey, isDev, isDemo, isAutomated, isLocal, isOptedOut }: ModeInput): AnalyticsMode {
+  if (isDemo || isOptedOut) return 'off'
   if (isDev) return 'console'
-  if (isAutomated || !apiKey) return 'off'
+  if (isAutomated || isLocal || !apiKey) return 'off'
   return 'amplitude'
+}
+
+export function isLocalHost(hostname: string): boolean {
+  return LOCAL_HOST_PATTERN.test(hostname)
 }
 
 export function isAutomatedVisitor(browser: { webdriver?: boolean; userAgent: string }): boolean {
