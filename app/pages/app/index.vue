@@ -4,6 +4,7 @@ import { useDashboard } from '@widgets/dashboard'
 import { EventsLineChart } from '@entities/charts'
 import { NotesItem } from '@features/notes'
 import { RecentNotifications } from '@features/notification-center'
+import { FeedbackCheckIn } from '@features/feedback'
 import { mapCalendarEventRowToDisplay, useEventLinks, type MeetingLink } from '@entities/calendar'
 import { resolveAppPath, useTourTarget } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
@@ -129,6 +130,8 @@ await load()
     <section class="px-4 pb-6 tablet:px-6 tablet:pb-8">
       <RecentNotifications />
     </section>
+
+    <FeedbackCheckIn class="mx-4 mb-6 tablet:mx-6 tablet:mb-8" />
 
     <section
       class="px-4 pt-10 tablet:px-6 tablet:pt-16 flex flex-col gap-8 min-h-[400px] bg-[linear-gradient(180deg,#fff_0%,rgba(150,136,207,0.05)_100%)]"

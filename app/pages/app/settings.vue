@@ -3,6 +3,7 @@ import { trackClick } from '@shared/lib/analytics'
 import { EventColorSettings } from '@features/settings'
 import { useSettingsPage } from '@widgets/settings'
 import { NotificationSettings } from '@features/notification-center'
+import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
 
 definePageMeta({
   title: 'Settings',
@@ -21,6 +22,15 @@ const {
   requestColorsSave,
   requestColorsDiscard,
 } = useSettingsPage()
+
+const route = useRoute()
+
+const showFeedbackWhenAsked = () => {
+  if (isFeedbackSectionHash(route.hash)) scrollToFeedbackSection()
+}
+
+onMounted(showFeedbackWhenAsked)
+watch(() => route.hash, showFeedbackWhenAsked)
 </script>
 
 <template>
@@ -119,6 +129,18 @@ const {
         </div>
 
         <NotificationSettings />
+      </div>
+
+      <div :id="FEEDBACK_SECTION_ID" class="space-y-4 scroll-mt-6">
+        <div>
+          <p class="text-xs text-muted-foreground uppercase tracking-wider">Feedback</p>
+          <h2 class="text-xl font-semibold mt-1">Tell us what you think</h2>
+          <p class="text-sm text-muted-foreground mt-1">
+            An idea, a problem or anything else.
+          </p>
+        </div>
+
+        <FeedbackForm />
       </div>
     </div>
   </div>

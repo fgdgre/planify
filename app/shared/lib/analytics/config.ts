@@ -67,6 +67,7 @@ export const ANALYTICS_EVENTS = {
   request_error: ['endpoint', 'method', 'status_code', 'error_code', 'error_message'],
   requests_summary: ['read_success_count', 'suppressed_error_count'],
   app_error: ['error_name', 'error_message'],
+  feedback_sent: ['name'],
 } as const
 
 export const ANALYTICS_PAGES = {
@@ -117,6 +118,7 @@ export const TRACKED_SECTIONS = [
   'event_sidebar',
   'note_sidebar',
   'google_connect',
+  'feedback_check_in',
 ] as const
 
 export const SECTIONS_WITHOUT_VIEW_EVENT: readonly string[] = [
@@ -129,6 +131,7 @@ export const SECTIONS_WITHOUT_VIEW_EVENT: readonly string[] = [
   'notes',
   'notifications',
   'settings',
+  'feedback_check_in',
 ]
 
 export const TRACKED_ELEMENTS = {
@@ -194,6 +197,11 @@ export const TRACKED_ELEMENTS = {
   settings_color: 'button_click',
   google_connect_confirm: 'cta_click',
   google_connect_cancel: 'button_click',
+  sidebar_feedback: 'button_click',
+  feedback_send: 'cta_click',
+  feedback_check_in_answer: 'button_click',
+  feedback_check_in_send: 'cta_click',
+  feedback_check_in_dismiss: 'button_click',
 } as const
 
 export const USER_PROPERTIES = [

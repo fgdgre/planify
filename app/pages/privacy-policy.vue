@@ -51,6 +51,16 @@ useMarketingSeo({
       is saved with the account.
     </p>
 
+    <h2 class="mt-10 text-xl font-semibold">Feedback you send us</h2>
+
+    <p class="mt-4">
+      When you send feedback from the app or answer our short check-in
+      question, we store your message with your account, the page you sent it
+      from, and basic technical details (app version, window size and browser
+      language). We use it only to improve Planify, and we reply by email only
+      if you allow it.
+    </p>
+
     <p class="mt-4">
       If you want your data removed, contact:
       ddemin20052016@gmail.com
