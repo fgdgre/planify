@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackSection } from '@shared/lib/analytics'
 import { landingEffects } from '../effects'
 import { useReveal } from '../composables/useReveal'
 
@@ -26,7 +27,7 @@ function moveLight(event: PointerEvent) {
 </script>
 
 <template>
-  <section id="how-it-works" class="mx-auto max-w-[1260px] scroll-mt-20 px-5 pt-5 pb-16 tablet:px-10 tablet:pb-[120px]">
+  <section id="how-it-works" v-bind="trackSection('steps')" class="mx-auto max-w-[1260px] scroll-mt-20 px-5 pt-5 pb-16 tablet:px-10 tablet:pb-[120px]">
     <div ref="header" class="mx-auto max-w-[680px] text-center transition-[opacity,translate] duration-800 ease-[cubic-bezier(.2,.8,.2,1)]" :class="headerShown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
       <span class="text-[13px] font-semibold text-primary-deep">Get started</span>
       <h2 class="mt-2.5 mb-3.5 text-3xl leading-[1.08] font-semibold tracking-[-0.035em] tablet:text-5xl">Set up in under a minute</h2>

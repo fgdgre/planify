@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import { EventDetailsPanel } from '@entities/calendar'
 import TabLinkedEvent from './TabLinkedEvent.vue'
 import { useNoteSidebar } from '../composables/note-sidebar'
@@ -88,6 +89,7 @@ const {
           variant="transparent"
           data-testid="note-add-event"
           @click="openEventPicker()"
+          v-bind="trackClick('note_link_event')"
         >
           Add event
         </SupaButton>
@@ -135,6 +137,7 @@ const {
           :outline="!isEditable"
           stretch="width"
           @click="openEventPicker()"
+          v-bind="trackClick('note_link_event')"
         >
           Add event
         </SupaButton>

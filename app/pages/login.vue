@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trackClick, trackSection } from '@shared/lib/analytics'
 import { useGoogleAuth, useLogin } from "@features/auth";
 import { ROUTES } from "~/shared/constants/routes";
 
@@ -21,7 +22,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
 </script>
 
 <template>
-  <div class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
+  <div v-bind="trackSection('auth_form')" class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
     <div class="px-6 py-10 tablet:px-[75px] flex items-center justify-center">
       <div class="max-w-[350px] w-full">
         <div class="flex gap-2 items-center">
@@ -64,6 +65,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
               :disabled="loading"
               icon="logos:google-icon"
               @click="signInWithGoogle"
+              v-bind="trackClick('login_google')"
             >
               Continue with Google
             </SupaButton>
@@ -114,7 +116,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
                   />
                 </template>
                 <template #label>
-                  <NuxtLink :to="ROUTES.FORGOT_PASSWORD" class="text-primary opacity-80 hover:opacity-100 text-xs ml-2" tabindex="-1">
+                  <NuxtLink :to="ROUTES.FORGOT_PASSWORD" v-bind="trackClick('login_forgot_password')" class="text-primary opacity-80 hover:opacity-100 text-xs ml-2" tabindex="-1">
                     Forgot password?
                   </NuxtLink>
                 </template>
@@ -123,6 +125,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
             <div class="w-full flex flex-col gap-4">
               <SupaButton
                 type="submit"
+                v-bind="trackClick('login_submit')"
                 stretch="width"
                 :loading
                 rounded="full"
@@ -134,7 +137,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
                 <div class="mx-auto">
                   Don't have an account?
 
-                  <NuxtLink :to="ROUTES.SIGNUP" class="text-primary">
+                  <NuxtLink :to="ROUTES.SIGNUP" v-bind="trackClick('login_to_signup')" class="text-primary">
                     Sign up for Planify
                   </NuxtLink>
                 </div>
