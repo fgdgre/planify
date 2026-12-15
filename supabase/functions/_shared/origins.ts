@@ -9,11 +9,8 @@
  *
  * Sources, merged and de-duplicated:
  *   - APP_BASE_URL            (required, the production app origin)
- *   - APP_ALLOWED_ORIGINS     (optional, comma-separated extra origins, e.g. preview deploys)
- *   - local dev origins       (http://localhost:3000, http://127.0.0.1:3000)
+ *   - APP_ALLOWED_ORIGINS     (optional, comma-separated extra origins, e.g. preview deploys or http://localhost:3000)
  */
-
-export const DEFAULT_DEV_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000'] as const
 
 export interface OriginEnv {
   APP_BASE_URL?: string | null
@@ -53,10 +50,6 @@ export function buildAllowedOrigins(env: OriginEnv): string[] {
   if (base) origins.add(base)
 
   for (const origin of parseOriginList(env.APP_ALLOWED_ORIGINS)) {
-    origins.add(origin)
-  }
-
-  for (const origin of DEFAULT_DEV_ORIGINS) {
     origins.add(origin)
   }
 

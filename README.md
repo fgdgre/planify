@@ -185,13 +185,20 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GOOGLE_REDIRECT_URI=
 APP_BASE_URL=            # origin production-застосунку, напр. https://planiifyy.netlify.app
-APP_ALLOWED_ORIGINS=     # опційно: додаткові origin через кому (preview deploys)
+APP_ALLOWED_ORIGINS=     # опційно: додаткові origin через кому (preview deploys, http://localhost:3000 на час локальної розробки)
 OAUTH_STATE_SECRET=      # випадковий секрет для підпису OAuth state, напр. `openssl rand -hex 32`
 ```
 
 `SUPABASE_SERVICE_ROLE_KEY` має використовуватися тільки на server-side у Supabase Edge Functions. Його не можна передавати в Nuxt client.
 
-`APP_BASE_URL`, `APP_ALLOWED_ORIGINS` і `http://localhost:3000` формують allow-list origin-ів: тільки вони можуть викликати Edge Functions з браузера (CORS) і бути ціллю редиректу після Google OAuth.
+`APP_BASE_URL` і `APP_ALLOWED_ORIGINS` формують allow-list origin-ів: тільки вони можуть викликати Edge Functions з браузера (CORS) і бути ціллю редиректу після Google OAuth.
+
+`http://localhost:3000` не входить в allow-list за замовчуванням. Щоб локальний застосунок міг викликати Edge Functions (підключення Google, синхронізація), додайте його на час роботи і приберіть після; функції читають новий секрет одразу, без redeploy:
+
+```bash
+supabase secrets set APP_ALLOWED_ORIGINS=http://localhost:3000
+supabase secrets unset APP_ALLOWED_ORIGINS
+```
 
 ## Скрипти
 
@@ -211,7 +218,7 @@ OAUTH_STATE_SECRET=      # випадковий секрет для підпис
 - **Google OAuth.** Параметр `state` підписаний HMAC-SHA256 (`OAUTH_STATE_SECRET`) і дійсний 10 хвилин. Callback (`google-oauth-callback`) нічого не записує в базу: він лише перевіряє підпис і повертає браузер на `/app/settings`. Підключення завершує `google-oauth-complete` з JWT користувача, і `user_id` у `state` має збігатися з користувачем сесії. Тому чужий consent-link не може прив'язати Google-акаунт жертви до акаунта атакуючого.
 - **Ownership.** `google-list-calendars` і `google-sync-events` перевіряють, що `googleAccountId` належить користувачу (через RLS user-клієнт і повторно в `ensureFreshAccessToken`).
 - **Токени не потрапляють у браузер.** `authenticated` має SELECT лише на не-секретні колонки `google_accounts` (міграція `supabase/migrations/20261013000000_google_accounts_token_column_grants.sql`); клієнт завжди запитує явний список колонок (`app/shared/constants/google-accounts.ts`).
-- **Редиректи.** Усі origin-и для редиректу та CORS беруться з allow-list (`APP_BASE_URL`, `APP_ALLOWED_ORIGINS`, localhost). Wildcard CORS не використовується.
+- **Редиректи.** Усі origin-и для редиректу та CORS беруться з allow-list (`APP_BASE_URL`, `APP_ALLOWED_ORIGINS`); localhost дозволено лише тоді, коли його явно додано в `APP_ALLOWED_ORIGINS`. Wildcard CORS не використовується.
 - **Помилки.** Edge Functions повертають лише короткі коди (`{ "error": "google_account_not_found" }`); деталі (відповіді Google, назви env) лишаються в логах функцій.
 - **HTTP headers.** `public/_headers` додає на Netlify HSTS, `X-Frame-Options: SAMEORIGIN` разом із `frame-ancestors 'self'` (лендинг вбудовує `/demo` в iframe), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` і Content-Security-Policy зі `script-src 'self'` плюс хеш inline-скрипта, `form-action 'self'` та `connect-src`, обмеженим origin-ом Supabase-проєкту (підставляється під час збірки з `NUXT_PUBLIC_SUPABASE_URL`).
 - **Рендеринг HTML.** `v-html` використовується лише через DOMPurify з allow-list тегів (`app/shared/lib/html/sanitize.ts`); дозволені лише посилання `http(s)`, `mailto` і `tel`, і кожне отримує `target="_blank"` та `rel="noopener noreferrer nofollow"`, зокрема в описах подій із Google.
