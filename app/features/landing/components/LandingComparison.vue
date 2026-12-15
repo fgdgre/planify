@@ -45,12 +45,6 @@ const goodFit = [
   'You want your notes next to the meeting, and private.',
   'You do not want to pay for a calendar.',
 ]
-
-const otherFit = [
-  'You need Outlook or iCloud calendars. Planify works with Google Calendar only.',
-  'You want AI to plan your day for you. Planify does not do that yet.',
-  'You want a desktop or mobile app. Planify runs in the browser.',
-]
 </script>
 
 <template>
@@ -58,7 +52,7 @@ const otherFit = [
     <div class="mx-auto max-w-[680px] text-center">
       <span class="text-[13px] font-semibold text-primary-deep">Compare</span>
       <h2 class="mt-2.5 mb-3.5 text-3xl leading-[1.08] font-semibold tracking-[-0.035em] tablet:text-5xl">Planify next to other calendars</h2>
-      <p class="text-base leading-[1.55] text-placeholder">An honest look, so you can pick the right tool even when it is not ours.</p>
+      <p class="text-base leading-[1.55] text-placeholder">What each one is made for, what it costs and how many calendars it shows together.</p>
     </div>
 
     <div class="mt-12 overflow-x-auto rounded-[18px] border border-border">
@@ -94,19 +88,11 @@ const otherFit = [
     </div>
     <p class="mt-3 text-[13px] text-placeholder">Checked on each product's own website on 15 December 2026. Prices are in US dollars and can change.</p>
 
-    <div class="mt-10 grid gap-[18px] tablet:grid-cols-2">
-      <div class="rounded-[18px] bg-primary-soft p-6">
-        <h3 class="text-lg font-semibold tracking-[-0.035em]">Planify is a good fit when</h3>
-        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-[1.55]">
-          <li v-for="item in goodFit" :key="item">{{ item }}</li>
-        </ul>
-      </div>
-      <div class="rounded-[18px] border border-border bg-white p-6">
-        <h3 class="text-lg font-semibold tracking-[-0.035em]">Another tool fits better when</h3>
-        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-[1.55] text-placeholder">
-          <li v-for="item in otherFit" :key="item">{{ item }}</li>
-        </ul>
-      </div>
+    <div class="mt-10 rounded-[18px] bg-primary-soft p-6">
+      <h3 class="text-lg font-semibold tracking-[-0.035em]">Planify is a good fit when</h3>
+      <ul class="mt-3 grid list-disc gap-2 pl-5 text-sm leading-[1.55] tablet:grid-cols-3 tablet:gap-10">
+        <li v-for="item in goodFit" :key="item">{{ item }}</li>
+      </ul>
     </div>
 
     <div class="mt-10 text-center">

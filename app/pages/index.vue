@@ -7,7 +7,6 @@ import {
   LandingDemo,
   LandingFeatureCards,
   LandingStrengths,
-  LandingFeatureDetails,
   LandingComparison,
   LandingComingSoon,
   LandingSteps,
@@ -101,7 +100,6 @@ useMarketingSeo({
       <LandingDemo v-if="landingEffects.demo" />
       <LandingFeatureCards v-else />
       <LandingStrengths />
-      <LandingFeatureDetails />
       <LandingComparison />
       <LandingComingSoon />
       <LandingSteps />
