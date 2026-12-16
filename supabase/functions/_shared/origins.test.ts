@@ -27,18 +27,33 @@ Deno.test('parseOriginList splits on commas and drops invalid entries', () => {
   assertEquals(parseOriginList(undefined), [])
 })
 
-Deno.test('buildAllowedOrigins merges base, extras and dev origins without duplicates', () => {
+Deno.test('buildAllowedOrigins merges base and extras without duplicates', () => {
   const allowed = buildAllowedOrigins({
     APP_BASE_URL: 'https://planiifyy.netlify.app/',
-    APP_ALLOWED_ORIGINS: 'https://preview.example,http://localhost:3000',
+    APP_ALLOWED_ORIGINS: 'https://preview.example,https://planiifyy.netlify.app,https://preview.example/path',
   })
 
-  assertEquals(allowed, [
-    'https://planiifyy.netlify.app',
-    'https://preview.example',
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-  ])
+  assertEquals(allowed, ['https://planiifyy.netlify.app', 'https://preview.example'])
+})
+
+Deno.test('buildAllowedOrigins leaves local development origins out by default', () => {
+  const allowed = buildAllowedOrigins({ APP_BASE_URL: 'https://planiifyy.netlify.app' })
+
+  assertEquals(allowed, ['https://planiifyy.netlify.app'])
+  assertEquals(resolveAllowedOrigin('http://localhost:3000', allowed), null)
+  assertEquals(resolveAllowedOrigin('http://127.0.0.1:3000', allowed), null)
+})
+
+Deno.test('buildAllowedOrigins accepts a local development origin only when it is listed', () => {
+  const allowed = buildAllowedOrigins({
+    APP_BASE_URL: 'https://planiifyy.netlify.app',
+    APP_ALLOWED_ORIGINS: 'http://localhost:3000',
+  })
+
+  assertEquals(allowed, ['https://planiifyy.netlify.app', 'http://localhost:3000'])
+  assertEquals(resolveAllowedOrigin('http://localhost:3000/app/settings', allowed), 'http://localhost:3000')
+  assertEquals(resolveAllowedOrigin('http://127.0.0.1:3000', allowed), null)
+  assertEquals(resolveAllowedOrigin('http://localhost:5173', allowed), null)
 })
 
 Deno.test('resolveAllowedOrigin only accepts allow-listed origins', () => {
