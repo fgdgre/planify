@@ -7,6 +7,7 @@ export { default as LandingFeatureCards } from './components/LandingFeatureCards
 export { default as LandingSteps } from './components/LandingSteps.vue'
 export { default as LandingDemo } from './components/LandingDemo.vue'
 export { default as LandingStrengths } from './components/LandingStrengths.vue'
+export { default as LandingSecurity } from './components/LandingSecurity.vue'
 export { default as LandingComparison } from './components/LandingComparison.vue'
 export { default as LandingComingSoon } from './components/LandingComingSoon.vue'
 export { default as LandingPageShell } from './components/LandingPageShell.vue'

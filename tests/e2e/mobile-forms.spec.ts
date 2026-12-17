@@ -80,7 +80,7 @@ test.describe('desktop forms', () => {
 
   test('login keeps the two-column layout', async ({ page }) => {
     await page.goto('/login')
-    await expect(page.getByText('Connect up to 3 email calendars', { exact: false })).toBeVisible()
+    await expect(page.getByText('Up to 3 Google accounts on one calendar')).toBeVisible()
   })
 
   test('mouse users keep the compact controls', async ({ page }) => {

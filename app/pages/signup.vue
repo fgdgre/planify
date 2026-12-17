@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick, trackSection } from '@shared/lib/analytics'
-import { useGoogleAuth, useSignup } from "@features/auth";
+import { AuthAside, useGoogleAuth, useSignup } from "@features/auth";
 import { ROUTES } from "~/shared/constants/routes";
 
 definePageMeta({
@@ -23,40 +23,10 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
 
 <template>
   <div v-bind="trackSection('auth_form')" class="grid grid-cols-1 lg:grid-cols-2 min-h-full w-full">
-    <div class="bg-primary w-full hidden lg:flex items-center justify-center p-12">
-      <div class="flex flex-col gap-12 text-white max-w-[420px] w-full">
-        <div class="flex flex-col gap-6">
-          <h2 class="text-5xl font-medium">Plan everything,<br />effortlessly</h2>
-          <p>Join thousands of users who organize their lives with Planify.</p>
-        </div>
-
-        <div class="flex flex-col gap-4">
-          <div class="flex gap-3 items-center">
-            <div class="rounded-full bg-[rgba(255,255,255,0.20)] w-8 h-8 flex items-center justify-center shrink-0">
-              <SupaIcon name="lucide:check" />
-            </div>
-
-            <p>Free trial</p>
-          </div>
-
-          <div class="flex gap-3 items-center">
-            <div class="rounded-full bg-[rgba(255,255,255,0.20)] w-8 h-8 flex items-center justify-center shrink-0">
-              <SupaIcon name="lucide:check" />
-            </div>
-
-            <p>No credit card required</p>
-          </div>
-
-          <div class="flex gap-3 items-center">
-            <div class="rounded-full bg-[rgba(255,255,255,0.20)] w-8 h-8 flex items-center justify-center shrink-0">
-              <SupaIcon name="lucide:check" />
-            </div>
-
-            <p>Start organizing instantly</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthAside
+      title="Plan everything, effortlessly"
+      text="Create a free account, then connect your Google calendars. There is nothing to install."
+    />
 
     <div class="px-6 py-10 tablet:px-[75px] flex items-center justify-center">
       <div class="max-w-[350px] w-full">
