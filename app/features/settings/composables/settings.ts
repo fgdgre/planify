@@ -4,6 +4,7 @@ import type { EventColorConfig, UserPreferences } from "@features/settings/types
 import { PRESET_COLORS, INTERNAL_CALENDAR_COLOR } from '@entities/calendar'
 import { userPreferencesSchema } from "@features/settings/schemas/preferences";
 import { defaultPreferences } from "@features/settings/constants/preferences";
+import { resolveTimeZone } from "@features/settings/helpers/time-zone";
 import { useToast } from "@shared/lib/toast";
 import type { GoogleAccount } from "@shared/types/google";
 import { API } from '@shared/constants/api'
@@ -45,7 +46,8 @@ export const useSettings = () => {
   }
 
   const setUserPreferences = async (userId: string, preferences: UserPreferences) => {
-    const parsed = userPreferencesSchema.parse(preferences)
+    const merged = { ...settingsStore.preferences, ...preferences }
+    const parsed = userPreferencesSchema.parse({ ...merged, timeZone: resolveTimeZone(merged) })
     settingsStore.setLoading(true)
 
     const { error } = await supabase
