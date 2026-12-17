@@ -7,6 +7,7 @@ import {
   LandingDemo,
   LandingFeatureCards,
   LandingStrengths,
+  LandingSecurity,
   LandingComparison,
   LandingComingSoon,
   LandingSteps,
@@ -36,6 +37,10 @@ const faqs = [
   {
     question: 'Can other people see my notes?',
     answer: 'No. Notes are stored in your Planify account and are not added to the Google event, so guests and other attendees never see them.',
+  },
+  {
+    question: 'How does Planify protect my Google Calendar data?',
+    answer: 'Every table in the database has access rules that limit a signed-in account to its own events, notes and settings. The access keys Google gives Planify stay on the server and are never sent to your browser. Planify shows no ads, sets no tracking cookies and does not sell your data. If you remove a Google account in Settings, its events and stored access keys are deleted.',
   },
   {
     question: 'Which calendars does Planify support?',
@@ -101,6 +106,7 @@ useMarketingSeo({
       <LandingFeatureCards v-else />
       <LandingStrengths />
       <LandingComparison />
+      <LandingSecurity />
       <LandingComingSoon />
       <LandingSteps />
       <div id="faq" class="mx-auto max-w-[760px] scroll-mt-20 px-5 pb-16 tablet:px-10 tablet:pb-24">

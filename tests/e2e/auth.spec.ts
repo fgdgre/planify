@@ -34,4 +34,31 @@ test.describe('Auth pages', () => {
     await expect(page).toHaveURL(/\/forgot-password$/)
     await expect(page.getByTestId('email-input')).toBeVisible()
   })
+
+  test('login lists what Planify offers today next to the form', async ({ page }) => {
+    await page.goto('/login')
+
+    await expect(page.getByRole('heading', { name: 'Your schedule, unified' })).toBeVisible()
+    await expect(page.getByText('Only you can see your data')).toBeVisible()
+    await expect(page.getByText('Free, with no paid plan')).toBeVisible()
+    await expect(page.getByText('Beautiful design')).toHaveCount(0)
+  })
+
+  test('signup shows the same list and no trial or user-count claims', async ({ page }) => {
+    await page.goto('/signup')
+
+    await expect(page.getByText('One feed of invites and changes')).toBeVisible()
+    await expect(page.getByText(/free trial|credit card|thousands of users/i)).toHaveCount(0)
+  })
+
+  test('landing explains how calendar data is protected and links to the privacy policy', async ({ page }) => {
+    await page.goto('/')
+
+    const security = page.locator('#security')
+    await expect(security.getByRole('heading', { name: 'Your calendar stays yours' })).toBeVisible()
+    await expect(security.getByRole('heading', { level: 3 })).toHaveCount(4)
+
+    await security.getByRole('link', { name: 'Read the privacy policy' }).click()
+    await expect(page).toHaveURL(/\/privacy-policy\/?$/)
+  })
 })

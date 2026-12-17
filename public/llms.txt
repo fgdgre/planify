@@ -6,7 +6,7 @@ Planify connects each Google account through its own Google sign-in, so no calen
 
 ## Pages
 
-- [Home](https://planiifyy.netlify.app/): what Planify does, with an interactive demo and FAQ
+- [Home](https://planiifyy.netlify.app/): what Planify does and how calendar data is protected, with an interactive demo and FAQ
 - [How to merge multiple Google Calendars into one view](https://planiifyy.netlify.app/guides/merge-google-calendars/): sharing, secret iCal address, .ics import, Android work profile and multi-account apps compared
 - [Meeting notes linked to calendar events](https://planiifyy.netlify.app/features/meeting-notes/): private notes inside Google Calendar events
 - [Calendar change notifications](https://planiifyy.netlify.app/features/calendar-change-notifications/): one feed of new events, invitations and cancellations across Google accounts

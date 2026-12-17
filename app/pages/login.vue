@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick, trackSection } from '@shared/lib/analytics'
-import { useGoogleAuth, useLogin } from "@features/auth";
+import { AuthAside, useGoogleAuth, useLogin } from "@features/auth";
 import { ROUTES } from "~/shared/constants/routes";
 
 definePageMeta({
@@ -149,39 +149,9 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
         </div>
     </div>
 
-    <div class="bg-primary w-full hidden lg:flex items-center justify-center p-12">
-      <div class="flex flex-col gap-12 text-white max-w-[420px] w-full">
-        <div class="flex flex-col gap-6">
-          <h2 class="text-5xl font-medium">Your schedule, unified</h2>
-          <p>Connect up to 3 email calendars. Create events and notes. Stay organized.</p>
-        </div>
-
-        <div class="flex flex-col gap-4">
-          <div class="flex gap-3 items-center">
-            <div class="rounded-full bg-[rgba(255,255,255,0.20)] w-8 h-8 flex items-center justify-center shrink-0">
-              <SupaIcon name="ic:outline-email" />
-            </div>
-
-            <p>3 email accounts</p>
-          </div>
-
-          <div class="flex gap-3 items-center">
-            <div class="rounded-full bg-[rgba(255,255,255,0.20)] w-8 h-8 flex items-center justify-center shrink-0">
-              <SupaIcon name="lucide:edit" />
-            </div>
-
-            <p>Smart notes</p>
-          </div>
-
-          <div class="flex gap-3 items-center">
-            <div class="rounded-full bg-[rgba(255,255,255,0.20)] w-8 h-8 flex items-center justify-center shrink-0">
-              <SupaIcon name="solar:pallete-2-broken" />
-            </div>
-
-            <p>Beautiful design</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthAside
+      title="Your schedule, unified"
+      text="See every Google account on one calendar, write notes inside your meetings and get one feed of what changed."
+    />
   </div>
 </template>
