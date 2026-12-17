@@ -82,6 +82,23 @@ describe('timeZoneOffset', () => {
     expect(timeZoneOffset('Asia/Kolkata', WINTER)).toBe('UTC+5:30')
     expect(timeZoneOffset('UTC', WINTER)).toBe('UTC')
   })
+
+  it('writes a zero offset as plain UTC, however the runtime spells it', () => {
+    const reportOffsetAs = (value: string) =>
+      vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockReturnValue([{ type: 'timeZoneName', value }])
+
+    reportOffsetAs('GMT+0')
+    expect(timeZoneOffset('UTC', WINTER)).toBe('UTC')
+
+    reportOffsetAs('GMT+00:00')
+    expect(timeZoneOffset('Africa/Abidjan', WINTER)).toBe('UTC')
+  })
+
+  it('writes negative offsets with a plain hyphen', () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockReturnValue([{ type: 'timeZoneName', value: 'GMT\u22125' }])
+
+    expect(timeZoneOffset('America/New_York', WINTER)).toBe('UTC-5')
+  })
 })
 
 describe('timeZoneLabel', () => {

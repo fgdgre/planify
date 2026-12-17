@@ -1,5 +1,7 @@
 const FALLBACK_TIME_ZONE = 'UTC'
 
+const ZERO_OFFSET = /^([+-]0{1,2}(:00)?)?$/
+
 const RENAMED_TIME_ZONES: Record<string, string> = {
   'Europe/Kiev': 'Europe/Kyiv',
 }
@@ -41,7 +43,8 @@ export const listTimeZones = (extra: string[] = []): string[] => {
 export const timeZoneOffset = (timeZone: string, at: Date = new Date()): string => {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' }).formatToParts(at)
   const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? 'GMT'
-  return name.replace('GMT', FALLBACK_TIME_ZONE)
+  const offset = name.replace('GMT', '').replace('\u2212', '-')
+  return ZERO_OFFSET.test(offset) ? FALLBACK_TIME_ZONE : `${FALLBACK_TIME_ZONE}${offset}`
 }
 
 export const timeZoneLabel = (timeZone: string, at: Date = new Date()): string =>
