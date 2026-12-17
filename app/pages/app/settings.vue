@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
-import { EventColorSettings } from '@features/settings'
+import { EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { useSettingsPage } from '@widgets/settings'
 import { NotificationSettings } from '@features/notification-center'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
@@ -117,6 +117,18 @@ watch(() => route.hash, showFeedbackWhenAsked)
           @update:dirty="(value) => (isColorsDirty = value)"
           @update:saving="(value) => (isColorsSaving = value)"
         />
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <p class="text-xs text-muted-foreground uppercase tracking-wider">Date and time</p>
+          <h2 class="text-xl font-semibold mt-1">Time zone</h2>
+          <p class="text-sm text-muted-foreground mt-1">
+            Planify will use it for reminders it sends you. Times in the app follow the time zone of the device you are on.
+          </p>
+        </div>
+
+        <TimeZoneSettings />
       </div>
 
       <div class="space-y-4">
