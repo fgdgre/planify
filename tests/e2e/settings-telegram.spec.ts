@@ -7,7 +7,8 @@ test.describe('Telegram setting', () => {
     await page.goto('/demo/settings')
 
     await expect(page.getByTestId('telegram-status')).toContainText('Not connected')
-    await expect(page.getByTestId('telegram-lead')).toContainText('15 minutes before')
+    await expect(page.getByTestId('telegram-lead-15')).toBeChecked()
+    await expect(page.getByTestId('telegram-lead-60')).not.toBeChecked()
 
     await page.getByTestId('telegram-connect').click()
 
