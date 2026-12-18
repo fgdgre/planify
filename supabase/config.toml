@@ -34,3 +34,21 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/google-sync-all/deno.json"
 entrypoint = "./functions/google-sync-all/index.ts"
+
+[functions.telegram-link]
+enabled = true
+verify_jwt = false
+import_map = "./functions/telegram-link/deno.json"
+entrypoint = "./functions/telegram-link/index.ts"
+
+[functions.telegram-webhook]
+enabled = true
+verify_jwt = false
+import_map = "./functions/telegram-webhook/deno.json"
+entrypoint = "./functions/telegram-webhook/index.ts"
+
+[functions.telegram-remind]
+enabled = true
+verify_jwt = false
+import_map = "./functions/telegram-remind/deno.json"
+entrypoint = "./functions/telegram-remind/index.ts"

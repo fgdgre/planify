@@ -18,6 +18,7 @@ export const API = {
     GOOGLE_OAUTH_COMPLETE: 'google-oauth-complete',
     GOOGLE_LIST_CALENDARS: 'google-list-calendars',
     GOOGLE_SYNC_EVENTS: 'google-sync-events',
+    TELEGRAM_LINK: 'telegram-link',
   },
   CHANNELS: {
     NOTIFICATIONS: (userId: string) => `notifications:${userId}`,

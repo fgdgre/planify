@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "test:e2e:prod": "nuxt generate && E2E_STATIC=1 playwright test",
     "db:types": "supabase gen types typescript --project-id piqouitlhtmlnvyzvftd --schema public > app/shared/api/supabase/types/database.ts",
-    "feedback:read": "node scripts/feedback-export.mjs"
+    "feedback:read": "node scripts/feedback-export.mjs",
+    "telegram:setup": "node scripts/telegram-setup.mjs"
   },
   "dependencies": {
     "@amplitude/analytics-browser": "2.53.0",

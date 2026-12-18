@@ -1,4 +1,5 @@
-import { useGoogleCalendar, EdgeFunctionError, getGoogleConnectErrorMessage } from '@features/integrations/google-calendar'
+import { useGoogleCalendar, getGoogleConnectErrorMessage } from '@features/integrations/google-calendar'
+import { EdgeFunctionError } from '@shared/api/edge-functions'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
 import { useSettings } from '@features/settings'
