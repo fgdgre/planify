@@ -11,9 +11,8 @@ vi.mock('@entities/google-account', () => ({
   useGoogleAccounts: () => ({ fetchConnectedAccounts: vi.fn() }),
 }))
 
-const { useGoogleCalendar, EdgeFunctionError } = await import(
-  '@features/integrations/google-calendar/composables/useGoogleCalendar'
-)
+const { useGoogleCalendar } = await import('@features/integrations/google-calendar/composables/useGoogleCalendar')
+const { EdgeFunctionError } = await import('@shared/api/edge-functions')
 
 const httpError = (status: number, payload: unknown) =>
   new FunctionsHttpError(new Response(typeof payload === 'string' ? payload : JSON.stringify(payload), { status }))

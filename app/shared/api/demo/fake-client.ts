@@ -204,8 +204,12 @@ const demoUnavailableError = () =>
 function createFakeFunctions() {
   return {
     /** Accepts `name?query` since the real invoke has no query option; the query is irrelevant here. */
-    invoke: async (nameWithQuery: string) => {
+    invoke: async (nameWithQuery: string, options?: { method?: string }) => {
       const name = nameWithQuery.split('?')[0]
+
+      if (name === API.FUNCTIONS.TELEGRAM_LINK && options?.method === 'GET') {
+        return { data: { linked: false, username: null, leadMinutes: 15 }, error: null }
+      }
 
       if (name === API.FUNCTIONS.GOOGLE_LIST_CALENDARS || name === API.FUNCTIONS.GOOGLE_SYNC_EVENTS) {
         return { data: { ok: true }, error: null }

@@ -12,6 +12,7 @@ const LOOKS: Record<string, Look> = {
   event_invited: { color: 'success', icon: 'lucide:mail-plus', label: 'Invitation', opensEvent: true },
   event_cancelled: { color: 'error', icon: 'lucide:calendar-x', label: 'Cancelled', opensEvent: true },
   event_deleted: { color: 'error', icon: 'lucide:trash-2', label: 'Deleted' },
+  event_reminder: { color: 'info', icon: 'lucide:alarm-clock', label: 'Reminder', opensEvent: true },
   account_connected: { color: 'info', icon: 'lucide:link' },
   account_disconnected: { color: 'info', icon: 'lucide:unlink' },
   preferences_updated: { color: 'info', icon: 'lucide:settings' },

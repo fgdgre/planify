@@ -48,6 +48,15 @@ describe('toNotificationToast', () => {
     expect(opensEvent(notification({ type: 'event_deleted' }))).toBe(false)
   })
 
+  it('shows a reminder as its own kind that opens the event', () => {
+    const reminder = notification({ type: 'event_reminder', source: 'telegram', description: 'Sent to Telegram', event_start_at: '2026-12-18T12:00:00.000Z' })
+    const toast = toNotificationToast(reminder)
+
+    expect(toast.icon).toBe('lucide:alarm-clock')
+    expect(toast.description).toMatch(/^Reminder · Starts .+ · Sent to Telegram$/)
+    expect(opensEvent(reminder)).toBe(true)
+  })
+
   it('says how a new repeating event repeats', () => {
     const toast = toNotificationToast(
       notification({ recurring_event_id: 'series1', recurrence_rule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', event_start_at: '2026-12-07T09:00:00.000Z' }),
