@@ -1,7 +1,7 @@
 import type { SendResult } from './telegram-api.ts'
 import { type OutgoingMessage, type ReminderEvent, buildReminderMessage } from './telegram-messages.ts'
 
-export type DueReminder = ReminderEvent & { user_id: string; chat_id: number }
+export type DueReminder = ReminderEvent & { user_id: string; chat_id: number; lead_minutes: number }
 
 export interface ReminderStore {
   due(): Promise<DueReminder[]>

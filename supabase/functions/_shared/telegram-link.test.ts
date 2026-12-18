@@ -2,12 +2,13 @@ import { assert, assertEquals, assertNotEquals } from 'jsr:@std/assert@1'
 import {
   DEFAULT_LEAD_MINUTES,
   LEAD_MINUTES_OPTIONS,
+  MAX_REMINDERS,
   buildDeepLink,
   createLinkToken,
   hashLinkToken,
-  isLeadMinutes,
   isLinkToken,
   linkTokenExpiry,
+  normalizeLeadMinutes,
   safeEqual,
 } from './telegram-link.ts'
 
@@ -50,14 +51,22 @@ Deno.test('buildDeepLink opens the bot with the token as the start parameter', (
   assertEquals(buildDeepLink('PlanifyBot', 'tok_en-1'), 'https://t.me/PlanifyBot?start=tok_en-1')
 })
 
-Deno.test('isLeadMinutes accepts only the offered choices', () => {
-  for (const option of LEAD_MINUTES_OPTIONS) assertEquals(isLeadMinutes(option), true)
+Deno.test('normalizeLeadMinutes keeps one to three offered choices, farthest first', () => {
+  assertEquals(MAX_REMINDERS, 3)
+  assertEquals(normalizeLeadMinutes(DEFAULT_LEAD_MINUTES), [15])
+  assertEquals(normalizeLeadMinutes([10, 60]), [60, 10])
+  assertEquals(normalizeLeadMinutes([5, 30, 15]), [30, 15, 5])
+  assertEquals(normalizeLeadMinutes([...LEAD_MINUTES_OPTIONS].slice(0, MAX_REMINDERS)), [15, 10, 5])
+})
 
-  assertEquals(isLeadMinutes(DEFAULT_LEAD_MINUTES), true)
-  assertEquals(isLeadMinutes(7), false)
-  assertEquals(isLeadMinutes('15'), false)
-  assertEquals(isLeadMinutes(129600), false)
-  assertEquals(isLeadMinutes(null), false)
+Deno.test('normalizeLeadMinutes drops repeats before counting', () => {
+  assertEquals(normalizeLeadMinutes([10, 10, 60, 10]), [60, 10])
+})
+
+Deno.test('normalizeLeadMinutes refuses anything else', () => {
+  for (const bad of [[], [5, 10, 15, 30], [7], ['15'], [15, null], [15, 129600], 15, '15', null, undefined, { 0: 15 }]) {
+    assertEquals(normalizeLeadMinutes(bad), null, JSON.stringify(bad))
+  }
 })
 
 Deno.test('safeEqual compares whole strings', () => {

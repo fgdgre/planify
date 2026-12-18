@@ -1,6 +1,7 @@
 export const LINK_TOKEN_TTL_MINUTES = 15
 export const LEAD_MINUTES_OPTIONS = [5, 10, 15, 30, 60] as const
-export const DEFAULT_LEAD_MINUTES = 15
+export const DEFAULT_LEAD_MINUTES: LeadMinutes[] = [15]
+export const MAX_REMINDERS = 3
 
 export type LeadMinutes = (typeof LEAD_MINUTES_OPTIONS)[number]
 
@@ -31,8 +32,14 @@ export function buildDeepLink(botUsername: string, token: string): string {
   return `https://t.me/${botUsername}?start=${token}`
 }
 
-export function isLeadMinutes(value: unknown): value is LeadMinutes {
-  return LEAD_MINUTES_OPTIONS.some((option) => option === value)
+const isLeadMinutes = (value: unknown): value is LeadMinutes => LEAD_MINUTES_OPTIONS.some((option) => option === value)
+
+export function normalizeLeadMinutes(value: unknown): LeadMinutes[] | null {
+  if (!Array.isArray(value) || !value.every(isLeadMinutes)) return null
+
+  const unique = [...new Set(value)].sort((left, right) => right - left)
+
+  return unique.length >= 1 && unique.length <= MAX_REMINDERS ? unique : null
 }
 
 export function safeEqual(left: string, right: string): boolean {

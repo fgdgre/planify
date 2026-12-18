@@ -15,7 +15,7 @@ import {
 } from './telegram-messages.ts'
 import { localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
 
-export type ChatLink = { userId: string; leadMinutes: number; timeZone: string | null }
+export type ChatLink = { userId: string; leadMinutes: number[]; timeZone: string | null }
 
 export interface BotStore {
   findLink(chatId: number): Promise<ChatLink | null>

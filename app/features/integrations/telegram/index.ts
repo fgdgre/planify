@@ -1,3 +1,3 @@
 export { useTelegramLink } from './composables/telegram-link'
-export { TELEGRAM_LEAD_OPTIONS } from './constants'
-export type { TelegramLinkStatus } from './types'
+export { TELEGRAM_MAX_REMINDERS } from './constants'
+export type { TelegramLeadOption, TelegramLinkStatus } from './types'

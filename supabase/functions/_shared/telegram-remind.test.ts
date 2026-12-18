@@ -10,6 +10,7 @@ const due = (id: string, userId: string, chatId: number): DueReminder => ({
   event_id: id,
   user_id: userId,
   chat_id: chatId,
+  lead_minutes: 15,
   title: `Event ${id}`,
   start_at: '2026-12-18T12:00:00.000Z',
   end_at: '2026-12-18T12:30:00.000Z',

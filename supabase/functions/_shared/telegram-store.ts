@@ -7,7 +7,9 @@ import type { DueReminder, ReminderStore } from './telegram-remind.ts'
 
 type Admin = ReturnType<typeof createAdminClient>
 
-export type LinkStatus = { linked: boolean; username: string | null; leadMinutes: number }
+export type LinkStatus = { linked: boolean; username: string | null; leadMinutes: number[] }
+
+type LinkRow = { user_id: string; lead_minutes: number[] }
 
 const UNIQUE_VIOLATION = '23505'
 const MAX_REMINDERS_PER_RUN = 200
@@ -43,7 +45,7 @@ export async function saveLinkToken(admin: Admin, userId: string, tokenHash: str
   ensure(error)
 }
 
-export async function saveLeadMinutes(admin: Admin, userId: string, leadMinutes: LeadMinutes): Promise<void> {
+export async function saveLeadMinutes(admin: Admin, userId: string, leadMinutes: LeadMinutes[]): Promise<void> {
   const { error } = await admin
     .from('telegram_links')
     .upsert({ user_id: userId, lead_minutes: leadMinutes }, { onConflict: 'user_id' })
@@ -58,7 +60,7 @@ const savedTimeZone = async (admin: Admin, userId: string): Promise<string | nul
   return typeof timeZone === 'string' ? timeZone : null
 }
 
-const toChatLink = async (admin: Admin, row: { user_id: string; lead_minutes: number } | null): Promise<ChatLink | null> =>
+const toChatLink = async (admin: Admin, row: LinkRow | null): Promise<ChatLink | null> =>
   row ? { userId: row.user_id, leadMinutes: row.lead_minutes, timeZone: await savedTimeZone(admin, row.user_id) } : null
 
 export function createBotStore(admin: Admin): BotStore {
@@ -82,7 +84,7 @@ export function createBotStore(admin: Admin): BotStore {
       })
       ensure(error)
 
-      return toChatLink(admin, (data as { user_id: string; lead_minutes: number }[] | null)?.[0] ?? null)
+      return toChatLink(admin, (data as LinkRow[] | null)?.[0] ?? null)
     },
 
     removeLink: (userId) => removeLink(admin, userId),
@@ -121,6 +123,7 @@ export function createReminderStore(admin: Admin): ReminderStore {
         description: 'Sent to Telegram',
         calendar_event_id: reminder.event_id,
         event_start_at: reminder.start_at,
+        reminder_lead_minutes: reminder.lead_minutes,
       })
 
       if (error && error.code !== UNIQUE_VIOLATION) ensure(error)

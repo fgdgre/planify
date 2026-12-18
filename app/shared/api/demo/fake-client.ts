@@ -208,7 +208,7 @@ function createFakeFunctions() {
       const name = nameWithQuery.split('?')[0]
 
       if (name === API.FUNCTIONS.TELEGRAM_LINK && options?.method === 'GET') {
-        return { data: { linked: false, username: null, leadMinutes: 15 }, error: null }
+        return { data: { linked: false, username: null, leadMinutes: [15] }, error: null }
       }
 
       if (name === API.FUNCTIONS.GOOGLE_LIST_CALENDARS || name === API.FUNCTIONS.GOOGLE_SYNC_EVENTS) {

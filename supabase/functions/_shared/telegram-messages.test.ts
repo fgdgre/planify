@@ -144,9 +144,11 @@ Deno.test('the agenda says so when the day is empty', () => {
   assertEquals(message.text, '<b>Tomorrow, Sun, 20 Dec</b>\n\nNothing planned.')
 })
 
-Deno.test('the connected message names the lead time', () => {
-  assertEquals(connectedMessage(15).text.includes('15 minutes before'), true)
-  assertEquals(connectedMessage(60).text.includes('1 hour before'), true)
+Deno.test('the connected message names every lead time', () => {
+  assertEquals(connectedMessage([15]).text.includes('I will remind you 15 minutes before each event.'), true)
+  assertEquals(connectedMessage([60]).text.includes('I will remind you 1 hour before each event.'), true)
+  assertEquals(connectedMessage([60, 10]).text.includes('I will remind you 1 hour and 10 minutes before each event.'), true)
+  assertEquals(connectedMessage([60, 30, 5]).text.includes('I will remind you 1 hour, 30 minutes and 5 minutes before each event.'), true)
 })
 
 Deno.test('the expired link message points back to Settings', () => {
@@ -156,10 +158,11 @@ Deno.test('the expired link message points back to Settings', () => {
 
 Deno.test('the settings message shows the lead time and the zone in use', () => {
   assertEquals(
-    settingsMessage(30, 'Europe/Kyiv', APP).text,
+    settingsMessage([30], 'Europe/Kyiv', APP).text,
     'Reminders: 30 minutes before an event\nTime zone: Europe/Kyiv\n\nChange both in Planify → Settings.',
   )
-  assertEquals(settingsMessage(5, null, APP).text.split('\n')[1], 'Time zone: UTC (none saved in Planify yet)')
+  assertEquals(settingsMessage([5], null, APP).text.split('\n')[1], 'Time zone: UTC (none saved in Planify yet)')
+  assertEquals(settingsMessage([60, 10], null, APP).text.split('\n')[0], 'Reminders: 1 hour and 10 minutes before an event')
 })
 
 Deno.test('a reminder cuts a very long title and place so the message stays within the limit', () => {
