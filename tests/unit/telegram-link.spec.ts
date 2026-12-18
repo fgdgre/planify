@@ -107,14 +107,14 @@ describe('useTelegramLink', () => {
     expect(telegram.connectUrl.value).toBe(CONNECT.url)
   })
 
-  it('explains that the demo cannot connect', async () => {
+  it('explains that the demo has no Telegram', async () => {
     invoke.mockResolvedValue(failure(400, 'demo_unavailable'))
     const telegram = start()
 
     await telegram.connect()
 
     expect(telegram.connectUrl.value).toBeNull()
-    expect(telegram.error.value).toBe('Telegram cannot be connected in the demo.')
+    expect(telegram.error.value).toBe('Telegram is not available in the demo.')
     expect(telegram.isBusy.value).toBe(false)
   })
 

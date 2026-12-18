@@ -10,7 +10,7 @@ export const TELEGRAM_LEAD_OPTIONS = TELEGRAM_LEAD_MINUTES.map((minutes) => ({
 export const TELEGRAM_STATUS_CHECK_MS = 5000
 
 export const TELEGRAM_ERROR_MESSAGES: Record<string, string> = {
-  demo_unavailable: 'Telegram cannot be connected in the demo.',
+  demo_unavailable: 'Telegram is not available in the demo.',
   telegram_unavailable: 'Telegram is not answering right now. Try again in a minute.',
 }
 
