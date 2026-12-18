@@ -1,0 +1,17 @@
+import { test, expect } from '@playwright/test'
+
+test.describe('Telegram setting', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  test('shows the card and says the demo has no Telegram', async ({ page }) => {
+    await page.goto('/demo/settings')
+
+    await expect(page.getByTestId('telegram-status')).toContainText('Not connected')
+    await expect(page.getByTestId('telegram-lead')).toContainText('15 minutes before')
+
+    await page.getByTestId('telegram-connect').click()
+
+    await expect(page.getByTestId('telegram-error')).toHaveText('Telegram is not available in the demo.')
+    await expect(page.getByTestId('telegram-open')).toHaveCount(0)
+  })
+})
