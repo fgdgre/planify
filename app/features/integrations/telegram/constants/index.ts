@@ -1,11 +1,8 @@
 export const TELEGRAM_LEAD_MINUTES = [5, 10, 15, 30, 60] as const
 
-export type TelegramLeadMinutes = (typeof TELEGRAM_LEAD_MINUTES)[number]
+export const TELEGRAM_MAX_REMINDERS = 3
 
-export const TELEGRAM_LEAD_OPTIONS = TELEGRAM_LEAD_MINUTES.map((minutes) => ({
-  value: String(minutes),
-  label: minutes === 60 ? '1 hour before' : `${minutes} minutes before`,
-}))
+export const telegramLeadLabel = (minutes: number) => (minutes === 60 ? '1 hour' : `${minutes} min`)
 
 export const TELEGRAM_STATUS_CHECK_MS = 5000
 

@@ -74,6 +74,11 @@ const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Sett
 
 const leadLabel = (leadMinutes: number) => (leadMinutes === 60 ? '1 hour' : `${leadMinutes} minutes`)
 
+const leadsLabel = (leadMinutes: number[]) => {
+  const labels = leadMinutes.map(leadLabel)
+  return labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels.join('')
+}
+
 const cut = (text: string, length: number) => {
   const flat = text.replace(/\s+/g, ' ').trim()
   return flat.length > length ? `${flat.slice(0, length)}…` : flat
@@ -150,12 +155,12 @@ export function helpMessage(): OutgoingMessage {
   }
 }
 
-export function connectedMessage(leadMinutes: number): OutgoingMessage {
+export function connectedMessage(leadMinutes: number[]): OutgoingMessage {
   return {
     text: [
       '✅ This chat is now connected to your Planify account.',
       '',
-      `I will remind you ${leadLabel(leadMinutes)} before each event. You can change that in Planify → Settings.`,
+      `I will remind you ${leadsLabel(leadMinutes)} before each event. You can change that in Planify → Settings.`,
       '',
       '/today — today\'s events',
       '/help — everything I can do',
@@ -181,11 +186,11 @@ export function stoppedMessage(): OutgoingMessage {
   return { text: 'Disconnected. I will not send reminders here any more. To connect again, use Settings in Planify.' }
 }
 
-export function settingsMessage(leadMinutes: number, savedTimeZone: string | null, appOrigin: string): OutgoingMessage {
+export function settingsMessage(leadMinutes: number[], savedTimeZone: string | null, appOrigin: string): OutgoingMessage {
   const zone = savedTimeZone ? resolveTimeZone(savedTimeZone) : 'UTC (none saved in Planify yet)'
 
   return withButtons(
-    [`Reminders: ${leadLabel(leadMinutes)} before an event`, `Time zone: ${zone}`, '', 'Change both in Planify → Settings.'].join('\n'),
+    [`Reminders: ${leadsLabel(leadMinutes)} before an event`, `Time zone: ${zone}`, '', 'Change both in Planify → Settings.'].join('\n'),
     [settingsButton(appOrigin)],
   )
 }

@@ -1,17 +1,15 @@
-import { getCurrentScope, onScopeDispose, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref } from 'vue'
 import { EdgeFunctionError, callEdgeFunction } from '@shared/api/edge-functions'
 import { API } from '@shared/constants/api'
 import {
   TELEGRAM_ERROR_MESSAGES,
   TELEGRAM_FALLBACK_ERROR,
   TELEGRAM_LEAD_MINUTES,
+  TELEGRAM_MAX_REMINDERS,
   TELEGRAM_STATUS_CHECK_MS,
-  type TelegramLeadMinutes,
+  telegramLeadLabel,
 } from '../constants'
-import type { TelegramConnectLink, TelegramLinkStatus } from '../types'
-
-const isLeadMinutes = (value: number): value is TelegramLeadMinutes =>
-  (TELEGRAM_LEAD_MINUTES as readonly number[]).includes(value)
+import type { TelegramConnectLink, TelegramLeadOption, TelegramLinkStatus } from '../types'
 
 const toMessage = (failure: unknown) =>
   (failure instanceof EdgeFunctionError && TELEGRAM_ERROR_MESSAGES[failure.code]) || TELEGRAM_FALLBACK_ERROR
@@ -88,11 +86,30 @@ export const useTelegramLink = () => {
       timer = setInterval(checkWhetherLinked, TELEGRAM_STATUS_CHECK_MS)
     })
 
-  const setLeadMinutes = async (leadMinutes: number) => {
-    if (!isLeadMinutes(leadMinutes)) return
+  const leadOptions = computed<TelegramLeadOption[]>(() => {
+    const picked = status.value?.leadMinutes ?? []
+    const locked = !status.value || isBusy.value
+
+    return TELEGRAM_LEAD_MINUTES.map((minutes) => {
+      const checked = picked.includes(minutes)
+      const isLastOne = checked && picked.length === 1
+      const isOverLimit = !checked && picked.length >= TELEGRAM_MAX_REMINDERS
+
+      return { minutes, label: telegramLeadLabel(minutes), checked, disabled: locked || isLastOne || isOverLimit }
+    })
+  })
+
+  const toggleLead = async (minutes: number) => {
+    const option = leadOptions.value.find((candidate) => candidate.minutes === minutes)
+    if (!status.value || !option || option.disabled) return
+
+    const picked = status.value.leadMinutes
+    const leadMinutes = (option.checked ? picked.filter((lead) => lead !== minutes) : [...picked, minutes]).sort(
+      (left, right) => right - left,
+    )
 
     await run(isBusy, async () => {
-      status.value = await post<TelegramLinkStatus>({ action: 'set_lead', leadMinutes })
+      status.value = await post<TelegramLinkStatus>({ action: 'set_leads', leadMinutes })
     })
   }
 
@@ -104,5 +121,5 @@ export const useTelegramLink = () => {
 
   if (getCurrentScope()) onScopeDispose(stopChecking)
 
-  return { status, connectUrl, isLoading, isBusy, error, load, connect, setLeadMinutes, disconnect }
+  return { status, connectUrl, leadOptions, isLoading, isBusy, error, load, connect, toggleLead, disconnect }
 }

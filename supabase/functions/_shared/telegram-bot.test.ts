@@ -7,7 +7,7 @@ const NOW = new Date('2026-12-18T09:00:00.000Z')
 const APP = 'https://planify.example'
 const CHAT = 777
 
-const LINK: ChatLink = { userId: 'user-1', leadMinutes: 15, timeZone: 'Europe/Kyiv' }
+const LINK: ChatLink = { userId: 'user-1', leadMinutes: [60, 15], timeZone: 'Europe/Kyiv' }
 
 const EVENTS: AgendaEvent[] = [
   { id: 'a', title: 'Standup', start_at: '2026-12-18T08:00:00.000Z', end_at: '2026-12-18T08:15:00.000Z', all_day: false },
@@ -117,7 +117,7 @@ Deno.test('commands that need an account ask an unconnected chat to connect', as
 Deno.test('/settings shows the lead time and zone', async () => {
   const { run, replies } = setup({ link: LINK })
   await run(message('/settings'))
-  assertEquals(replies[0]!.text.split('\n').slice(0, 2), ['Reminders: 15 minutes before an event', 'Time zone: Europe/Kyiv'])
+  assertEquals(replies[0]!.text.split('\n').slice(0, 2), ['Reminders: 1 hour and 15 minutes before an event', 'Time zone: Europe/Kyiv'])
 })
 
 Deno.test('/stop disconnects the chat', async () => {

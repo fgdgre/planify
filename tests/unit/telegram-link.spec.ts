@@ -8,8 +8,10 @@ vi.mock('@shared/api/supabase', () => ({ useDb: () => ({ functions: { invoke } }
 const { useTelegramLink } = await import('@features/integrations/telegram/composables/telegram-link')
 
 const NOW = new Date('2026-12-18T10:00:00.000Z')
-const NOT_LINKED = { linked: false, username: null, leadMinutes: 15 }
-const LINKED = { linked: true, username: 'ivan', leadMinutes: 15 }
+const NOT_LINKED = { linked: false, username: null, leadMinutes: [15] }
+const LINKED = { linked: true, username: 'ivan', leadMinutes: [15] }
+const TWO_REMINDERS = { ...LINKED, leadMinutes: [60, 10] }
+const THREE_REMINDERS = { ...LINKED, leadMinutes: [60, 30, 5] }
 const CONNECT = { url: 'https://t.me/PlanifyBot?start=token', expiresAt: '2026-12-18T10:15:00.000Z' }
 
 const answer = (data: unknown) => ({ data, error: null })
@@ -118,20 +120,71 @@ describe('useTelegramLink', () => {
     expect(telegram.isBusy.value).toBe(false)
   })
 
-  it('saves a new reminder time', async () => {
-    invoke.mockResolvedValue(answer({ ...LINKED, leadMinutes: 30 }))
+  const loaded = async (status: unknown) => {
+    invoke.mockResolvedValueOnce(answer(status))
     const telegram = start()
+    await telegram.load()
+    invoke.mockClear()
+    return telegram
+  }
 
-    await telegram.setLeadMinutes(30)
+  const optionsOf = (telegram: ReturnType<typeof start>) =>
+    telegram.leadOptions.value.map((option) => `${option.label}${option.checked ? ' on' : ''}${option.disabled ? ' locked' : ''}`)
 
-    expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_lead', leadMinutes: 30 } })
-    expect(telegram.status.value?.leadMinutes).toBe(30)
+  it('marks the reminder times in use', async () => {
+    const telegram = await loaded(TWO_REMINDERS)
+
+    expect(optionsOf(telegram)).toEqual(['5 min', '10 min on', '15 min', '30 min', '1 hour on'])
   })
 
-  it('does not send a reminder time outside the choices', async () => {
-    const telegram = start()
+  it('locks the last reminder so there is always one', async () => {
+    const telegram = await loaded(LINKED)
 
-    await telegram.setLeadMinutes(7)
+    expect(optionsOf(telegram)).toEqual(['5 min', '10 min', '15 min on locked', '30 min', '1 hour'])
+  })
+
+  it('locks the free choices once three reminders are picked', async () => {
+    const telegram = await loaded(THREE_REMINDERS)
+
+    expect(optionsOf(telegram)).toEqual(['5 min on', '10 min locked', '15 min locked', '30 min on', '1 hour on'])
+  })
+
+  it('locks every choice until the status has loaded', () => {
+    expect(optionsOf(start())).toEqual(['5 min locked', '10 min locked', '15 min locked', '30 min locked', '1 hour locked'])
+  })
+
+  it('adds a reminder and keeps the list ordered from the farthest', async () => {
+    const telegram = await loaded(TWO_REMINDERS)
+    invoke.mockResolvedValue(answer({ ...LINKED, leadMinutes: [60, 30, 10] }))
+
+    await telegram.toggleLead(30)
+
+    expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_leads', leadMinutes: [60, 30, 10] } })
+    expect(telegram.status.value?.leadMinutes).toEqual([60, 30, 10])
+  })
+
+  it('removes a reminder', async () => {
+    const telegram = await loaded(TWO_REMINDERS)
+    invoke.mockResolvedValue(answer({ ...LINKED, leadMinutes: [60] }))
+
+    await telegram.toggleLead(10)
+
+    expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_leads', leadMinutes: [60] } })
+  })
+
+  it('does not remove the last reminder, add a fourth, or accept a time that is not offered', async () => {
+    const one = await loaded(LINKED)
+    await one.toggleLead(15)
+
+    const three = await loaded(THREE_REMINDERS)
+    await three.toggleLead(10)
+    await three.toggleLead(7)
+
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  it('changes nothing before the status has loaded', async () => {
+    await start().toggleLead(30)
 
     expect(invoke).not.toHaveBeenCalled()
   })
