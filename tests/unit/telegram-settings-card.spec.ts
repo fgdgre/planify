@@ -1,0 +1,148 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
+import { mount } from '@vue/test-utils'
+import { formStubs } from './helpers/form-stubs'
+
+const link = vi.hoisted(() => ({ current: null as unknown }))
+vi.mock('@features/integrations/telegram/composables/telegram-link', () => ({ useTelegramLink: () => link.current }))
+
+import TelegramSettings from '@features/integrations/telegram/components/TelegramSettings.vue'
+
+const OPTIONS = [
+  { minutes: 5, label: '5 min', checked: false, disabled: false },
+  { minutes: 10, label: '10 min', checked: true, disabled: false },
+  { minutes: 15, label: '15 min', checked: false, disabled: true },
+  { minutes: 60, label: '1 hour', checked: true, disabled: false },
+]
+
+const SupaCheckbox = defineComponent({
+  props: { modelValue: Boolean, label: String, disabled: Boolean, testId: String },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () =>
+    h('label', [
+      h('input', {
+        type: 'checkbox',
+        'data-testid': props.testId,
+        checked: props.modelValue,
+        disabled: props.disabled,
+        onChange: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).checked),
+      }),
+      props.label,
+    ]),
+})
+
+const useLink = (overrides: Record<string, unknown> = {}) => {
+  const actions = { load: vi.fn(), connect: vi.fn(), toggleLead: vi.fn(), disconnect: vi.fn() }
+  link.current = {
+    status: ref({ linked: false, username: null, leadMinutes: [15] }),
+    connectUrl: ref(null),
+    leadOptions: ref(OPTIONS),
+    isLoading: ref(false),
+    isBusy: ref(false),
+    error: ref(null),
+    ...actions,
+    ...overrides,
+  }
+  return actions
+}
+
+const mountCard = () => mount(TelegramSettings, { global: { stubs: { ...formStubs, SupaCheckbox } } })
+
+describe('TelegramSettings', () => {
+  beforeEach(() => {
+    link.current = null
+  })
+
+  it('loads the link status when it appears', () => {
+    const { load } = useLink()
+    mountCard()
+
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers to connect while no chat is connected', async () => {
+    const { connect } = useLink()
+    const card = mountCard()
+
+    expect(card.find('[data-testid="telegram-status"]').text()).toContain('Not connected')
+    expect(card.find('[data-testid="telegram-disconnect"]').exists()).toBe(false)
+
+    await card.find('[data-testid="telegram-connect"]').trigger('click')
+    expect(connect).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the bot link while waiting for the chat', () => {
+    useLink({ connectUrl: ref('https://t.me/PlanifyBot?start=token') })
+    const open = mountCard().find('[data-testid="telegram-open"]')
+
+    expect(open.attributes('href')).toBe('https://t.me/PlanifyBot?start=token')
+    expect(open.attributes('target')).toBe('_blank')
+    expect(open.attributes('rel')).toBe('noopener noreferrer')
+  })
+
+  it('hides the bot link when there is none', () => {
+    useLink()
+
+    expect(mountCard().find('[data-testid="telegram-open"]').exists()).toBe(false)
+  })
+
+  it('names the connected account and offers to disconnect', async () => {
+    const { disconnect } = useLink({ status: ref({ linked: true, username: 'ivan', leadMinutes: [30] }) })
+    const card = mountCard()
+
+    expect(card.find('[data-testid="telegram-status"]').text()).toContain('Connected as @ivan')
+    expect(card.find('[data-testid="telegram-connect"]').exists()).toBe(false)
+
+    await card.find('[data-testid="telegram-disconnect"]').trigger('click')
+    expect(disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('says connected when the account has no username', () => {
+    useLink({ status: ref({ linked: true, username: null, leadMinutes: [15] }) })
+
+    expect(mountCard().find('[data-testid="telegram-status"]').text()).toBe('Connected.')
+  })
+
+  it('offers every reminder time and marks the ones in use', () => {
+    useLink()
+    const boxes = mountCard().findAll('[data-testid^="telegram-lead-"]')
+
+    expect(boxes.map((box) => box.attributes('data-testid'))).toEqual(['telegram-lead-5', 'telegram-lead-10', 'telegram-lead-15', 'telegram-lead-60'])
+    expect(boxes.map((box) => (box.element as HTMLInputElement).checked)).toEqual([false, true, false, true])
+    expect(boxes.map((box) => (box.element as HTMLInputElement).disabled)).toEqual([false, false, true, false])
+  })
+
+  it('shows the label of each reminder time', () => {
+    useLink()
+
+    expect(mountCard().find('[data-testid="telegram-leads"]').text()).toBe('5 min10 min15 min1 hour')
+  })
+
+  it('switches a reminder time when its box is clicked', async () => {
+    const { toggleLead } = useLink()
+
+    await mountCard().find('[data-testid="telegram-lead-5"]').setValue(true)
+
+    expect(toggleLead).toHaveBeenCalledWith(5)
+  })
+
+  it('shows Loading until the status has loaded and keeps Connect off', () => {
+    useLink({ status: ref(null), isLoading: ref(true) })
+    const card = mountCard()
+
+    expect(card.find('[data-testid="telegram-status"]').text()).toBe('Loading...')
+    expect(card.find('[data-testid="telegram-connect"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows what went wrong', () => {
+    useLink({ error: ref('Telegram is not available in the demo.') })
+
+    expect(mountCard().find('[data-testid="telegram-error"]').text()).toBe('Telegram is not available in the demo.')
+  })
+
+  it('shows no error line when nothing went wrong', () => {
+    useLink()
+
+    expect(mountCard().find('[data-testid="telegram-error"]').exists()).toBe(false)
+  })
+})
