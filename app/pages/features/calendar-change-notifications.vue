@@ -26,7 +26,7 @@ const kinds = [
 const faqs = [
   {
     question: 'Do I get emails or push notifications?',
-    answer: 'Not for changes. If you connect Telegram in Settings, you get a reminder there before an event starts. News about changes lives inside Planify: an unread badge in the sidebar, the latest three on the dashboard, and the full list on the Notifications page.',
+    answer: 'There are no emails, but you can get them in Telegram. Connect your chat in Settings and choose which kinds of changes to send there, next to reminders before events. Inside Planify there is an unread badge in the sidebar, the latest three on the dashboard, and the full list on the Notifications page.',
   },
   {
     question: 'Can I turn off the kinds I do not care about?',
