@@ -3,6 +3,7 @@ import { trackClick } from '@shared/lib/analytics'
 import { AccountNameField, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { NotificationSettings } from '@features/notification-center'
+import { AssistantSettings } from '@features/integrations/assistants'
 import { TelegramSettings } from '@features/integrations/telegram'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
 
@@ -29,6 +30,7 @@ const SECTIONS = [
   { value: 'event-colors', label: 'Event colors' },
   { value: 'time-zone', label: 'Time zone' },
   { value: 'telegram', label: 'Telegram' },
+  { value: 'assistants', label: 'AI assistants' },
   { value: 'notifications', label: 'Notifications' },
   { value: FEEDBACK_SECTION_ID, label: 'Feedback' },
 ]
@@ -165,6 +167,18 @@ watch(() => route.hash, showFeedbackWhenAsked)
           </div>
 
           <TelegramSettings />
+        </div>
+
+        <div id="assistants" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+          <div>
+            <p class="text-xs text-muted-foreground uppercase tracking-wider">Integrations</p>
+            <h2 class="text-xl font-semibold mt-1">AI assistants</h2>
+            <p class="text-sm text-muted-foreground mt-1">
+              Let an assistant such as Claude read your events and notes and answer questions about them. It cannot change anything.
+            </p>
+          </div>
+
+          <AssistantSettings />
         </div>
 
         <div id="notifications" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
