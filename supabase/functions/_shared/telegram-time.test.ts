@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { dayBounds, formatDay, formatTime, localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
+import { dayBounds, formatDay, formatLocalIso, formatTime, localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
 
 Deno.test('resolveTimeZone keeps a known zone and falls back to UTC', () => {
   assertEquals(resolveTimeZone('Europe/Kyiv'), 'Europe/Kyiv')
@@ -55,4 +55,11 @@ Deno.test('dayBounds follows the clock change: a 23-hour and a 25-hour day', () 
   const autumn = dayBounds('2026-10-25', 'Europe/Kyiv')
   assertEquals(autumn.from.toISOString(), '2026-10-24T21:00:00.000Z')
   assertEquals(autumn.to.toISOString(), '2026-10-25T22:00:00.000Z')
+})
+
+Deno.test('formatLocalIso keeps the moment and shows the clock of the zone', () => {
+  assertEquals(formatLocalIso('2026-12-22T12:00:00.000Z', 'Europe/Warsaw'), '2026-12-22T13:00:00+01:00')
+  assertEquals(formatLocalIso('2026-07-01T12:00:00.000Z', 'Europe/Warsaw'), '2026-07-01T14:00:00+02:00')
+  assertEquals(formatLocalIso('2026-12-22T02:15:30.000Z', 'America/St_Johns'), '2026-12-21T22:45:30-03:30')
+  assertEquals(formatLocalIso('2026-12-22T12:00:00+00:00', 'UTC'), '2026-12-22T12:00:00+00:00')
 })

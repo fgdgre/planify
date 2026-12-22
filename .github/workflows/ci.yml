@@ -82,7 +82,7 @@ jobs:
           deno-version: v2.x
 
       - name: Run Deno tests (shared OAuth state, origin allow-list, CORS, HTTP helpers)
-        run: deno test --no-lock supabase/functions/_shared/
+        run: deno test --no-lock --node-modules-dir=none supabase/functions/_shared/
 
   landing-demo-e2e:
     name: E2E (landing demo + auth, production build)

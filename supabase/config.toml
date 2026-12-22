@@ -52,3 +52,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/telegram-remind/deno.json"
 entrypoint = "./functions/telegram-remind/index.ts"
+
+[functions.mcp]
+enabled = true
+verify_jwt = false
+import_map = "./functions/mcp/deno.json"
+entrypoint = "./functions/mcp/index.ts"

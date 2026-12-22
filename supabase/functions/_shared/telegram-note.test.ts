@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { noteToTelegramHtml, stripTags } from './telegram-note.ts'
+import { noteToPlainText, noteToTelegramHtml, stripTags } from './telegram-note.ts'
 
 const convert = (html: string, length = 600) => noteToTelegramHtml(html, length)
 
@@ -75,4 +75,12 @@ Deno.test('a huge hostile note is handled quickly', () => {
   convert('<a "'.repeat(200_000))
   convert('<b>'.repeat(200_000))
   assertEquals(performance.now() - started < 500, true)
+})
+
+Deno.test('noteToPlainText keeps lines and bullets and drops the markup', () => {
+  assertEquals(
+    noteToPlainText('<h2>Plan</h2><p>Q&amp;A &lt;now&gt; <strong>bold</strong></p><ul><li><p>one</p></li><li><p>two</p></li></ul>', 1000),
+    'Plan\nQ&A <now> bold\n• one\n• two',
+  )
+  assertEquals(noteToPlainText(null, 1000), '')
 })

@@ -66,6 +66,16 @@ export function localDate(at: Date, timeZone: string): string {
   return `${clock.year}-${pad(clock.month)}-${pad(clock.day)}`
 }
 
+export function formatLocalIso(iso: string, timeZone: string): string {
+  const at = new Date(iso)
+  const clock = clockIn(at, timeZone)
+  const offset = Math.round(offsetAt(at, timeZone) / 60_000)
+  const size = Math.abs(offset)
+  const time = [clock.hour, clock.minute, clock.second].map(pad).join(':')
+
+  return `${localDate(at, timeZone)}T${time}${offset < 0 ? '-' : '+'}${pad(Math.floor(size / 60))}:${pad(size % 60)}`
+}
+
 export function shiftDate(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00.000Z`) + days * DAY_MS).toISOString().slice(0, 10)
 }
