@@ -4,7 +4,6 @@ import { trackClick, trackSection } from '@shared/lib/analytics'
 
 const plans = [
   { title: 'AI assistant', text: 'Ask for a summary of your week, or turn rough meeting notes into a clear list of what to do next.' },
-  { title: 'Telegram reminders', text: 'A message in Telegram before a meeting starts and when something on your calendar changes.' },
   { title: 'More notifications', text: 'More kinds of changes in the feed, and a way to get them outside Planify.' },
 ]
 </script>
@@ -17,7 +16,7 @@ const plans = [
       <p class="text-base leading-[1.55] text-placeholder">These are not in Planify yet. Everything above this section works today.</p>
     </div>
 
-    <div class="mt-12 grid gap-[18px] tablet:grid-cols-3">
+    <div class="mx-auto mt-12 grid max-w-[820px] gap-[18px] tablet:grid-cols-2">
       <div v-for="plan in plans" :key="plan.title" class="rounded-[18px] border border-dashed border-zinc-300 bg-zinc-50 p-6">
         <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-primary-deep">Coming soon</span>
         <h3 class="mt-4 mb-1.5 text-lg font-semibold tracking-[-0.035em]">{{ plan.title }}</h3>
