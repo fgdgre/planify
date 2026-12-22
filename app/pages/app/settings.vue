@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
-import { EventColorSettings, TimeZoneSettings } from '@features/settings'
+import { AccountNameField, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { NotificationSettings } from '@features/notification-center'
 import { TelegramSettings } from '@features/integrations/telegram'
@@ -88,6 +88,7 @@ watch(() => route.hash, showFeedbackWhenAsked)
             >
               <p class="font-semibold text-sm">{{ account.display_name || account.email }}</p>
               <p class="text-xs text-muted-foreground">{{ account.email }}</p>
+              <AccountNameField :account="account" />
               <SupaButton
                 color="error"
                 size="sm"

@@ -10,6 +10,8 @@ test.describe('Telegram setting', () => {
     await expect(page.getByTestId('telegram-lead-15')).toBeChecked()
     await expect(page.getByTestId('telegram-lead-60')).not.toBeChecked()
 
+    await expect(page.getByTestId('telegram-detail-account_name')).toBeChecked()
+    await expect(page.getByTestId('telegram-detail-account_email')).toBeChecked()
     await expect(page.getByTestId('telegram-detail-notes')).toBeChecked()
     await expect(page.getByTestId('telegram-detail-organizer')).not.toBeChecked()
 
@@ -20,5 +22,21 @@ test.describe('Telegram setting', () => {
 
     await expect(page.getByTestId('telegram-error')).toHaveText('Telegram is not available in the demo.')
     await expect(page.getByTestId('telegram-open')).toHaveCount(0)
+  })
+
+  test('saves another name for a Google account', async ({ page }) => {
+    await page.goto('/demo/settings')
+
+    const name = page.locator('input[data-testid^="account-name-"]').first()
+    const save = page.locator('button[data-testid^="account-name-save-"]')
+
+    await expect(name).toHaveValue(/Alex Morgan/)
+    await expect(save).toHaveCount(0)
+
+    await name.fill('Work')
+    await save.click()
+
+    await expect(save).toHaveCount(0)
+    await expect(name).toHaveValue('Work')
   })
 })

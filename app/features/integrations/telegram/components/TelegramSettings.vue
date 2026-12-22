@@ -112,7 +112,7 @@ onMounted(load)
         <div class="min-w-0">
           <p class="text-sm font-medium">Show in messages</p>
           <p class="text-xs text-muted-foreground">
-            For reminders, /today and /tomorrow. The title and time are always there.
+            The title and time are always there. /today and /tomorrow leave out the account.
           </p>
         </div>
 
