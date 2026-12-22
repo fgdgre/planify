@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 const token = process.env.TELEGRAM_BOT_TOKEN
 const secret = process.env.TELEGRAM_WEBHOOK_SECRET
 const projectUrl = process.env.SUPABASE_URL ?? process.env.NUXT_PUBLIC_SUPABASE_URL
@@ -16,11 +18,15 @@ if (!/^[A-Za-z0-9_-]{16,256}$/.test(secret)) {
   process.exit(1)
 }
 
+const profile = JSON.parse(readFileSync(new URL('./telegram-profile.json', import.meta.url), 'utf8'))
+const withPhoto = process.argv.includes('--photo')
+
 const call = async (method, payload) => {
+  const isUpload = payload instanceof FormData
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    headers: isUpload ? undefined : { 'Content-Type': 'application/json' },
+    body: isUpload ? payload : JSON.stringify(payload),
   })
   const body = await response.json()
 
@@ -51,9 +57,22 @@ await call('setMyCommands', {
   ],
 })
 
+await call('setMyDescription', { description: profile.description })
+await call('setMyShortDescription', { short_description: profile.shortDescription })
+
+if (withPhoto) {
+  const photo = readFileSync(new URL('./telegram-bot-photo.jpg', import.meta.url))
+  const upload = new FormData()
+  upload.append('photo', JSON.stringify({ type: 'static', photo: 'attach://photo_file' }))
+  upload.append('photo_file', new Blob([photo], { type: 'image/jpeg' }), 'planify.jpg')
+  await call('setMyProfilePhoto', upload)
+}
+
 const bot = await call('getMe', {})
 const webhook = await call('getWebhookInfo', {})
 
 console.log(`Bot: @${bot.username}`)
 console.log(`Webhook: ${webhook.url}`)
 console.log(`Pending updates: ${webhook.pending_update_count}`)
+console.log('Description: set')
+console.log(withPhoto ? 'Picture: set' : 'Picture: not changed (run with --photo to set it)')
