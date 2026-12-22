@@ -10,6 +10,9 @@ test.describe('Telegram setting', () => {
     await expect(page.getByTestId('telegram-lead-15')).toBeChecked()
     await expect(page.getByTestId('telegram-lead-60')).not.toBeChecked()
 
+    await expect(page.getByTestId('telegram-detail-notes')).toBeChecked()
+    await expect(page.getByTestId('telegram-detail-organizer')).not.toBeChecked()
+
     await page.getByTestId('telegram-connect').click()
 
     await expect(page.getByTestId('telegram-error')).toHaveText('Telegram is not available in the demo.')

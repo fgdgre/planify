@@ -3,7 +3,20 @@ import { computed, onMounted } from 'vue'
 import { TELEGRAM_MAX_REMINDERS } from '../constants'
 import { useTelegramLink } from '../composables/telegram-link'
 
-const { status, connectUrl, leadOptions, isLoading, isBusy, error, load, connect, toggleLead, disconnect } = useTelegramLink()
+const {
+  status,
+  connectUrl,
+  leadOptions,
+  detailOptions,
+  isLoading,
+  isBusy,
+  error,
+  load,
+  connect,
+  toggleLead,
+  toggleDetail,
+  disconnect,
+} = useTelegramLink()
 
 const statusText = computed(() => {
   if (!status.value) return isLoading.value ? 'Loading...' : 'Could not load the status.'
@@ -89,6 +102,28 @@ onMounted(load)
             size="sm"
             :test-id="`telegram-lead-${option.minutes}`"
             @update:model-value="toggleLead(option.minutes)"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3 p-4 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-4">
+        <div class="min-w-0">
+          <p class="text-sm font-medium">Show in messages</p>
+          <p class="text-xs text-muted-foreground">
+            For reminders, /today and /tomorrow. The title and time are always there.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-x-4 gap-y-2" data-testid="telegram-details">
+          <SupaCheckbox
+            v-for="option in detailOptions"
+            :key="option.value"
+            :model-value="option.checked"
+            :label="option.label"
+            :disabled="option.disabled"
+            size="sm"
+            :test-id="`telegram-detail-${option.value}`"
+            @update:model-value="toggleDetail(option.value)"
           />
         </div>
       </div>
