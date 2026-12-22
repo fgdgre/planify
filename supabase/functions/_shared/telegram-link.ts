@@ -6,8 +6,20 @@ export const MAX_REMINDERS = 3
 export const MESSAGE_DETAILS = ['location', 'meeting', 'organizer', 'notes'] as const
 export const DEFAULT_MESSAGE_DETAILS: MessageDetail[] = ['location', 'meeting', 'notes']
 
+export const NOTIFICATION_TYPES = [
+  'event_created',
+  'event_invited',
+  'event_cancelled',
+  'event_deleted',
+  'account_connected',
+  'account_disconnected',
+  'preferences_updated',
+] as const
+export const DEFAULT_NOTIFICATION_TYPES: NotificationType[] = ['event_created', 'event_invited', 'event_cancelled']
+
 export type LeadMinutes = (typeof LEAD_MINUTES_OPTIONS)[number]
 export type MessageDetail = (typeof MESSAGE_DETAILS)[number]
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 
 const LINK_TOKEN_BYTES = 32
 const LINK_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/
@@ -46,11 +58,15 @@ export function normalizeLeadMinutes(value: unknown): LeadMinutes[] | null {
   return unique.length >= 1 && unique.length <= MAX_REMINDERS ? unique : null
 }
 
-export function normalizeMessageDetails(value: unknown): MessageDetail[] | null {
-  if (!Array.isArray(value) || !value.every((item) => MESSAGE_DETAILS.some((detail) => detail === item))) return null
+const pickOffered = <T extends string>(offered: readonly T[], value: unknown): T[] | null => {
+  if (!Array.isArray(value) || !value.every((item) => offered.some((option) => option === item))) return null
 
-  return MESSAGE_DETAILS.filter((detail) => value.includes(detail))
+  return offered.filter((option) => value.includes(option))
 }
+
+export const normalizeMessageDetails = (value: unknown): MessageDetail[] | null => pickOffered(MESSAGE_DETAILS, value)
+
+export const normalizeNotificationTypes = (value: unknown): NotificationType[] | null => pickOffered(NOTIFICATION_TYPES, value)
 
 export function safeEqual(left: string, right: string): boolean {
   if (!left || left.length !== right.length) return false

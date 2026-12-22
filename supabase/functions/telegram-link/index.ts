@@ -9,8 +9,16 @@ import {
   linkTokenExpiry,
   normalizeLeadMinutes,
   normalizeMessageDetails,
+  normalizeNotificationTypes,
 } from '../_shared/telegram-link.ts'
-import { readLinkStatus, removeLink, saveLeadMinutes, saveLinkToken, saveMessageDetails } from '../_shared/telegram-store.ts'
+import {
+  readLinkStatus,
+  removeLink,
+  saveLeadMinutes,
+  saveLinkToken,
+  saveMessageDetails,
+  saveNotificationTypes,
+} from '../_shared/telegram-store.ts'
 
 let cachedBotUsername: string | null = null
 
@@ -40,7 +48,12 @@ Deno.serve(async (req) => {
       return jsonResponse(await readLinkStatus(admin, user.id), { headers: cors })
     }
 
-    const body = await readJsonBody<{ action?: unknown; leadMinutes?: unknown; messageDetails?: unknown }>(req)
+    const body = await readJsonBody<{
+      action?: unknown
+      leadMinutes?: unknown
+      messageDetails?: unknown
+      notificationTypes?: unknown
+    }>(req)
 
     if (body.action === 'connect') {
       const username = await botUsername()
@@ -66,6 +79,15 @@ Deno.serve(async (req) => {
       if (!details) throw new HttpError(400, 'invalid_message_details')
 
       await saveMessageDetails(admin, user.id, details)
+
+      return jsonResponse(await readLinkStatus(admin, user.id), { headers: cors })
+    }
+
+    if (body.action === 'set_notifications') {
+      const types = normalizeNotificationTypes(body.notificationTypes)
+      if (!types) throw new HttpError(400, 'invalid_notification_types')
+
+      await saveNotificationTypes(admin, user.id, types)
 
       return jsonResponse(await readLinkStatus(admin, user.id), { headers: cors })
     }

@@ -1,0 +1,189 @@
+import { assertEquals } from 'jsr:@std/assert@1'
+import type { SendResult } from './telegram-api.ts'
+import type { OutgoingMessage } from './telegram-messages.ts'
+import { type DueNotification, buildNotificationsMessage, sendDueNotifications } from './telegram-notify.ts'
+
+const APP = 'https://planify.example'
+
+const news = (id: string, over: Partial<DueNotification> = {}): DueNotification => ({
+  notification_id: id,
+  user_id: 'u1',
+  chat_id: 1,
+  type: 'event_invited',
+  title: `Event ${id}`,
+  description: 'Room 4',
+  author: 'Anna',
+  event_id: `event-${id}`,
+  start_at: '2026-12-23T09:00:00.000Z',
+  all_day: false,
+  occurrence_count: null,
+  time_zone: 'Europe/Warsaw',
+  message_details: ['location', 'organizer'],
+  ...over,
+})
+
+const setup = (due: DueNotification[], answers: Record<number, SendResult | SendResult[]> = {}, recordFails = false) => {
+  const log: string[] = []
+  const sent: OutgoingMessage[] = []
+
+  return {
+    log,
+    sent,
+    run: () =>
+      sendDueNotifications({
+        appOrigin: APP,
+        store: {
+          due: () => Promise.resolve(due),
+          record: (ids) => {
+            log.push(`record:${ids.join(',')}`)
+            return recordFails ? Promise.reject(new Error('db down')) : Promise.resolve()
+          },
+          removeLink: (userId) => {
+            log.push(`unlink:${userId}`)
+            return Promise.resolve()
+          },
+        },
+        send: (chatId, message) => {
+          log.push(`send:${chatId}`)
+          sent.push(message)
+          const planned = answers[chatId]
+          return Promise.resolve((Array.isArray(planned) ? planned.shift() : planned) ?? { ok: true })
+        },
+      }),
+  }
+}
+
+Deno.test('one change is a message of its own with the event behind the button', () => {
+  assertEquals(buildNotificationsMessage([news('a')], APP), {
+    text: ['✉️ <b>Event a</b>', 'Invitation · Wed, 23 Dec, 10:00 (Europe/Warsaw)', '📍 Room 4', '👤 Anna'].join('\n'),
+    buttons: [{ text: 'Open in Planify', url: `${APP}/app/calendar/?eventId=event-a&date=2026-12-23` }],
+  })
+})
+
+Deno.test('each type has its own label', () => {
+  const second = (type: string) => buildNotificationsMessage([news('a', { type })], APP).text.split('\n')[1]!.split(' · ')[0]
+
+  assertEquals(['event_created', 'event_invited', 'event_cancelled', 'event_deleted'].map(second), [
+    'New event',
+    'Invitation',
+    'Cancelled',
+    'Deleted',
+  ])
+})
+
+Deno.test('place and organizer follow the choice in Settings', () => {
+  const text = buildNotificationsMessage([news('a', { message_details: [] })], APP).text
+
+  assertEquals(text.includes('Room 4'), false)
+  assertEquals(text.includes('Anna'), false)
+})
+
+Deno.test('an all-day event shows the day without a time', () => {
+  const event = news('a', { all_day: true, start_at: '2026-12-23T00:00:00.000Z', time_zone: 'America/New_York' })
+
+  assertEquals(buildNotificationsMessage([event], APP).text.split('\n')[1], 'Invitation · Wed, 23 Dec')
+})
+
+Deno.test('a series says how many events it has', () => {
+  assertEquals(
+    buildNotificationsMessage([news('a', { occurrence_count: 12 })], APP).text.split('\n')[1],
+    'Invitation · 12 events from Wed, 23 Dec, 10:00 (Europe/Warsaw)',
+  )
+})
+
+Deno.test('account news shows the address and opens the Notifications page', () => {
+  const account = news('a', {
+    type: 'account_connected',
+    title: 'Google account connected',
+    description: 'work@test.local',
+    event_id: null,
+    start_at: null,
+    message_details: [],
+  })
+
+  assertEquals(buildNotificationsMessage([account], APP), {
+    text: '🔗 <b>Google account connected</b>\nwork@test.local',
+    buttons: [{ text: 'Open Notifications', url: `${APP}/app/notifications/` }],
+  })
+})
+
+Deno.test('several changes come as one list, each with a link to its event', () => {
+  const message = buildNotificationsMessage([news('a'), news('b', { type: 'event_deleted', event_id: null })], APP)
+
+  assertEquals(message, {
+    text: [
+      '<b>2 updates in Planify</b>',
+      '',
+      `✉️ <a href="${APP}/app/calendar/?eventId=event-a&amp;date=2026-12-23">Event a</a>`,
+      '      Invitation · Wed, 23 Dec, 10:00',
+      '🗑 Event b',
+      '      Deleted · Wed, 23 Dec, 10:00',
+      '',
+      'Times are in Europe/Warsaw.',
+    ].join('\n'),
+    buttons: [{ text: 'Open Notifications', url: `${APP}/app/notifications/` }],
+  })
+})
+
+Deno.test('a very long list is cut and says how much is left', () => {
+  const many = Array.from({ length: 100 }, (_, index) => news(String(index), { title: 'x'.repeat(300) }))
+  const { text } = buildNotificationsMessage(many, APP)
+
+  assertEquals(/…and \d+ more/.test(text), true)
+  assertEquals(text.replace(/<[^>]+>/g, '').length < 4096, true)
+  assertEquals(text.startsWith('<b>100 updates in Planify</b>'), true)
+})
+
+Deno.test('markup in a title, place or name is shown as text', () => {
+  const { text } = buildNotificationsMessage([news('a', { title: '<b>x', description: '<i>', author: 'A&B' })], APP)
+
+  assertEquals(text.includes('&lt;b&gt;x'), true)
+  assertEquals(text.includes('&lt;i&gt;'), true)
+  assertEquals(text.includes('A&amp;B'), true)
+})
+
+Deno.test('changes of one person go out as one message and are all recorded after it', async () => {
+  const { run, log } = setup([news('a'), news('c', { user_id: 'u2', chat_id: 2 }), news('b')])
+
+  assertEquals(await run(), { due: 3, sent: 2, blocked: 0, failed: 0, unrecorded: 0 })
+  assertEquals(log, ['send:1', 'record:a,b', 'send:2', 'record:c'])
+})
+
+Deno.test('nothing due means nothing is sent', async () => {
+  const { run, log } = setup([])
+
+  assertEquals(await run(), { due: 0, sent: 0, blocked: 0, failed: 0, unrecorded: 0 })
+  assertEquals(log, [])
+})
+
+Deno.test('a refused message is tried again as plain text, and a second refusal is not recorded', async () => {
+  const refused: SendResult = { ok: false, reason: 'failed' }
+  const second = setup([news('a')], { 1: [refused] })
+  const never = setup([news('a')], { 1: refused })
+
+  assertEquals((await second.run()).sent, 1)
+  assertEquals(second.sent[1]!.buttons, undefined)
+  assertEquals(second.sent[1]!.text.includes('<b>'), false)
+  assertEquals((await never.run()).failed, 1)
+  assertEquals(never.log, ['send:1', 'send:1'])
+})
+
+Deno.test('a chat that blocked the bot is disconnected, others still get their message', async () => {
+  const { run, log } = setup([news('a'), news('b', { user_id: 'u2', chat_id: 2 })], { 1: { ok: false, reason: 'blocked' } })
+
+  assertEquals(await run(), { due: 2, sent: 1, blocked: 1, failed: 0, unrecorded: 0 })
+  assertEquals(log, ['send:1', 'unlink:u1', 'send:2', 'record:b'])
+})
+
+Deno.test('a rate limit ends the run and leaves the rest for the next one', async () => {
+  const { run, log } = setup([news('a'), news('b', { user_id: 'u2', chat_id: 2 })], { 1: { ok: false, reason: 'rate_limited' } })
+
+  assertEquals(await run(), { due: 2, sent: 0, blocked: 0, failed: 2, unrecorded: 0 })
+  assertEquals(log, ['send:1'])
+})
+
+Deno.test('a sent message that could not be recorded is counted', async () => {
+  const { run } = setup([news('a')], {}, true)
+
+  assertEquals(await run(), { due: 1, sent: 1, blocked: 0, failed: 0, unrecorded: 1 })
+})

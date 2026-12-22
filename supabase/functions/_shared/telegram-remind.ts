@@ -19,6 +19,17 @@ type ReminderContext = {
   now: Date
 }
 
+export async function sendOrSimplify(
+  send: (chatId: number, message: OutgoingMessage) => Promise<SendResult>,
+  chatId: number,
+  message: OutgoingMessage,
+): Promise<SendResult> {
+  const result = await send(chatId, message)
+  if (result.ok || result.reason !== 'failed' || !message.buttons) return result
+
+  return send(chatId, { text: stripTags(message.text) })
+}
+
 export async function sendDueReminders({ store, send, appOrigin, now }: ReminderContext): Promise<ReminderRun> {
   const reminders = await store.due()
   const run: ReminderRun = { due: reminders.length, sent: 0, blocked: 0, failed: 0, unrecorded: 0 }
@@ -27,12 +38,7 @@ export async function sendDueReminders({ store, send, appOrigin, now }: Reminder
   for (const [index, reminder] of reminders.entries()) {
     if (disconnected.has(reminder.user_id)) continue
 
-    const message = buildReminderMessage(reminder, appOrigin, now)
-    let result = await send(reminder.chat_id, message)
-
-    if (!result.ok && result.reason === 'failed' && message.buttons) {
-      result = await send(reminder.chat_id, { text: stripTags(message.text) })
-    }
+    const result = await sendOrSimplify(send, reminder.chat_id, buildReminderMessage(reminder, appOrigin, now))
 
     if (result.ok) {
       run.sent += 1

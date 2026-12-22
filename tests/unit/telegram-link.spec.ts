@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { FunctionsHttpError } from '@supabase/supabase-js'
+import { NOTIFICATION_PREFERENCE_KEYS } from '@entities/notification/constants/types'
 
 const invoke = vi.fn()
 vi.mock('@shared/api/supabase', () => ({ useDb: () => ({ functions: { invoke } }) }))
@@ -9,8 +10,9 @@ const { useTelegramLink } = await import('@features/integrations/telegram/compos
 
 const NOW = new Date('2026-12-18T10:00:00.000Z')
 const DETAILS = ['location', 'meeting', 'notes']
-const NOT_LINKED = { linked: false, username: null, leadMinutes: [15], messageDetails: DETAILS }
-const LINKED = { linked: true, username: 'ivan', leadMinutes: [15], messageDetails: DETAILS }
+const TYPES = ['event_created', 'event_invited', 'event_cancelled']
+const NOT_LINKED = { linked: false, username: null, leadMinutes: [15], messageDetails: DETAILS, notificationTypes: TYPES }
+const LINKED = { linked: true, username: 'ivan', leadMinutes: [15], messageDetails: DETAILS, notificationTypes: TYPES }
 const TWO_REMINDERS = { ...LINKED, leadMinutes: [60, 10] }
 const THREE_REMINDERS = { ...LINKED, leadMinutes: [60, 30, 5] }
 const CONNECT = { url: 'https://t.me/PlanifyBot?start=token', expiresAt: '2026-12-18T10:15:00.000Z' }
@@ -227,6 +229,59 @@ describe('useTelegramLink', () => {
     await start().toggleDetail('notes')
     const telegram = await loaded(LINKED)
     await telegram.toggleDetail('password')
+
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  const notificationsOf = (telegram: ReturnType<typeof start>) =>
+    telegram.notificationOptions.value.map((option) => `${option.label}${option.checked ? ' on' : ''}${option.disabled ? ' locked' : ''}`)
+
+  it('marks the notifications sent to Telegram', async () => {
+    const telegram = await loaded(LINKED)
+
+    expect(notificationsOf(telegram)).toEqual([
+      'New events on',
+      'Invitations on',
+      'Cancelled events on',
+      'Deleted events',
+      'Account connected',
+      'Account disconnected',
+      'Settings changed',
+    ])
+  })
+
+  it('offers every type the app can notify about', () => {
+    expect(start().notificationOptions.value.map((option) => option.value)).toEqual([...NOTIFICATION_PREFERENCE_KEYS])
+  })
+
+  it('locks the notifications until the status has loaded', () => {
+    expect(start().notificationOptions.value.every((option) => option.disabled && !option.checked)).toBe(true)
+  })
+
+  it('turns a notification on in the order it is offered', async () => {
+    const telegram = await loaded({ ...LINKED, notificationTypes: ['event_cancelled'] })
+    const both = ['event_invited', 'event_cancelled']
+    invoke.mockResolvedValue(answer({ ...LINKED, notificationTypes: both }))
+
+    await telegram.toggleNotification('event_invited')
+
+    expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_notifications', notificationTypes: both } })
+    expect(telegram.status.value?.notificationTypes).toEqual(both)
+  })
+
+  it('lets the last notification go', async () => {
+    const telegram = await loaded({ ...LINKED, notificationTypes: ['event_created'] })
+    invoke.mockResolvedValue(answer({ ...LINKED, notificationTypes: [] }))
+
+    await telegram.toggleNotification('event_created')
+
+    expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_notifications', notificationTypes: [] } })
+  })
+
+  it('changes no notification before the status has loaded or when it is not offered', async () => {
+    await start().toggleNotification('event_created')
+    const telegram = await loaded(LINKED)
+    await telegram.toggleNotification('event_reminder')
 
     expect(invoke).not.toHaveBeenCalled()
   })

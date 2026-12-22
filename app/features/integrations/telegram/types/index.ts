@@ -3,6 +3,7 @@ export type TelegramLinkStatus = {
   username: string | null
   leadMinutes: number[]
   messageDetails: string[]
+  notificationTypes: string[]
 }
 
 export type TelegramLeadOption = {
@@ -12,7 +13,7 @@ export type TelegramLeadOption = {
   disabled: boolean
 }
 
-export type TelegramDetailOption = {
+export type TelegramChoiceOption = {
   value: string
   label: string
   checked: boolean

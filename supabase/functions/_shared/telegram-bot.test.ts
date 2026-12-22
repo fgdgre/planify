@@ -7,7 +7,7 @@ const NOW = new Date('2026-12-18T09:00:00.000Z')
 const APP = 'https://planify.example'
 const CHAT = 777
 
-const LINK: ChatLink = { userId: 'user-1', leadMinutes: [60, 15], timeZone: 'Europe/Kyiv', messageDetails: ['location', 'notes'] }
+const LINK: ChatLink = { userId: 'user-1', leadMinutes: [60, 15], timeZone: 'Europe/Kyiv', messageDetails: ['location', 'notes'], notificationTypes: ['event_invited', 'event_cancelled'] }
 
 const NO_DETAILS = { location: null, meeting_url: null, organizer: null, notes: [] }
 
@@ -88,7 +88,7 @@ Deno.test('/start with a malformed token never reaches the database', async () =
 Deno.test('/start without a token greets a connected chat and guides an unconnected one', async () => {
   const connected = setup({ link: LINK })
   await connected.run(message('/start'))
-  assertEquals(connected.replies[0]!.text.startsWith('I send you a reminder'), true)
+  assertEquals(connected.replies[0]!.text.startsWith('I remind you'), true)
 
   const fresh = setup({ link: null })
   await fresh.run(message('/start'))
@@ -128,9 +128,10 @@ Deno.test('commands that need an account ask an unconnected chat to connect', as
 Deno.test('/settings shows the lead time and zone', async () => {
   const { run, replies } = setup({ link: LINK })
   await run(message('/settings'))
-  assertEquals(replies[0]!.text.split('\n').slice(0, 3), [
+  assertEquals(replies[0]!.text.split('\n').slice(0, 4), [
     'Reminders: 1 hour and 15 minutes before an event',
     'Messages show: location and notes',
+    'News about: invitations and cancelled events',
     'Time zone: Europe/Kyiv',
   ])
 })
@@ -147,7 +148,7 @@ Deno.test('/help works without an account', async () => {
   const { run, replies, log } = setup({ link: null })
   await run(message('/help'))
 
-  assertEquals(replies[0]!.text.startsWith('I send you a reminder'), true)
+  assertEquals(replies[0]!.text.startsWith('I remind you'), true)
   assertEquals(log.filter((entry) => entry.startsWith('find')), [])
 })
 

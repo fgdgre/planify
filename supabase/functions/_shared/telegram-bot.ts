@@ -1,6 +1,7 @@
 import { hashLinkToken, isLinkToken } from './telegram-link.ts'
 import {
   type AgendaEvent,
+  type ChatSettings,
   type OutgoingMessage,
   buildAgendaMessage,
   connectedMessage,
@@ -15,7 +16,7 @@ import {
 } from './telegram-messages.ts'
 import { localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
 
-export type ChatLink = { userId: string; leadMinutes: number[]; messageDetails: string[]; timeZone: string | null }
+export type ChatLink = ChatSettings & { userId: string }
 
 export interface BotStore {
   findLink(chatId: number): Promise<ChatLink | null>
@@ -89,7 +90,7 @@ const answer = async (incoming: IncomingText, context: BotContext): Promise<Outg
     case 'tomorrow':
       return agenda('Tomorrow', 1, link, context)
     case 'settings':
-      return settingsMessage(link.leadMinutes, link.messageDetails, link.timeZone, context.appOrigin)
+      return settingsMessage(link, context.appOrigin)
     case 'stop':
       await context.store.removeLink(link.userId)
       return stoppedMessage()

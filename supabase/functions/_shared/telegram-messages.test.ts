@@ -255,20 +255,30 @@ Deno.test('the expired link message points back to Settings', () => {
 
 Deno.test('the settings message shows the reminders, the details and the zone in use', () => {
   assertEquals(
-    settingsMessage([30], ['location', 'meeting', 'organizer', 'notes'], 'Europe/Kyiv', APP).text,
+    settingsMessage(
+      {
+        leadMinutes: [30],
+        messageDetails: ['location', 'meeting', 'organizer', 'notes'],
+        notificationTypes: ['event_created', 'event_cancelled'],
+        timeZone: 'Europe/Kyiv',
+      },
+      APP,
+    ).text,
     [
       'Reminders: 30 minutes before an event',
       'Messages show: location, meeting link, organizer and notes',
+      'News about: new events and cancelled events',
       'Time zone: Europe/Kyiv',
       '',
       'Change these in Planify → Settings.',
     ].join('\n'),
   )
-  assertEquals(settingsMessage([5], [], null, APP).text.split('\n').slice(1, 3), [
+  assertEquals(settingsMessage({ leadMinutes: [5], messageDetails: [], notificationTypes: [], timeZone: null }, APP).text.split('\n').slice(1, 4), [
     'Messages show: title and time only',
+    'News about: nothing',
     'Time zone: UTC. Open Planify once and I will use yours.',
   ])
-  assertEquals(settingsMessage([60, 10], ['notes'], null, APP).text.split('\n').slice(0, 2), [
+  assertEquals(settingsMessage({ leadMinutes: [60, 10], messageDetails: ['notes'], notificationTypes: [], timeZone: null }, APP).text.split('\n').slice(0, 2), [
     'Reminders: 1 hour and 10 minutes before an event',
     'Messages show: notes',
   ])
