@@ -223,6 +223,7 @@ export function createSeed(now: Date): DemoSeed {
       recurring_event_id: null,
       recurrence_rule: null,
       occurrence_count: null,
+      reminder_lead_minutes: null,
     }
   }
 
@@ -242,6 +243,7 @@ export function createSeed(now: Date): DemoSeed {
       recurring_event_id: null,
       recurrence_rule: null,
       occurrence_count: null,
+      reminder_lead_minutes: null,
       ...fields,
     }
   }

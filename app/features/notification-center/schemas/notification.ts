@@ -16,6 +16,7 @@ export const notificationSchema = z.object({
   recurring_event_id: z.string().nullable().default(null),
   recurrence_rule: z.string().nullable().default(null),
   occurrence_count: z.number().int().nullable().default(null),
+  reminder_lead_minutes: z.number().int().nullable().default(null),
 })
 
 export const notificationsResponseSchema = z.array(notificationSchema)
