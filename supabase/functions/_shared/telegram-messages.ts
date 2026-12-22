@@ -70,6 +70,10 @@ const withButtons = (text: string, buttons: MessageButton[]): OutgoingMessage =>
   return usable.length ? { text, buttons: usable } : { text }
 }
 
+const eventUrl = (appOrigin: string, eventId: string, date: string) => `${appOrigin}/app/calendar/?eventId=${eventId}&date=${date}`
+
+const anchor = (url: string, text: string) => (isHttpsUrl(url) ? `<a href="${escapeHtml(url).replaceAll('"', '&quot;')}">${text}</a>` : text)
+
 const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Settings', url: `${appOrigin}/app/settings/` })
 
 const leadLabel = (leadMinutes: number) => (leadMinutes === 60 ? '1 hour' : `${leadMinutes} minutes`)
@@ -104,7 +108,7 @@ export function buildReminderMessage(event: ReminderEvent, appOrigin: string, no
 
   return withButtons(lines.join('\n'), [
     { text: 'Join meeting', url: event.meeting_url ?? '' },
-    { text: 'Open in Planify', url: `${appOrigin}/app/calendar/?eventId=${event.event_id}&date=${date}` },
+    { text: 'Open in Planify', url: eventUrl(appOrigin, event.event_id, date) },
   ])
 }
 
@@ -121,12 +125,15 @@ export function eventsOnDay<T extends AgendaEvent>(events: T[], date: string, ti
     .sort((left, right) => Number(right.all_day) - Number(left.all_day) || Date.parse(left.start_at) - Date.parse(right.start_at))
 }
 
+const hasEnded = (event: AgendaEvent, now: Date) => !event.all_day && Date.parse(event.end_at) <= now.getTime()
+
 export function buildAgendaMessage(
   dayName: 'Today' | 'Tomorrow',
   date: string,
   events: AgendaEvent[],
   timeZone: string,
   appOrigin: string,
+  now: Date,
 ): OutgoingMessage {
   const heading = `<b>${dayName}, ${formatDay(date)}</b>`
   const dayEvents = eventsOnDay(events, date, timeZone)
@@ -135,7 +142,9 @@ export function buildAgendaMessage(
 
   const rows = dayEvents.slice(0, AGENDA_MAX_EVENTS).map((event) => {
     const hours = event.all_day ? 'All day' : `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
-    return `${hours} — ${titleOf(event.title, AGENDA_TITLE_LENGTH)}`
+    const row = `${anchor(eventUrl(appOrigin, event.id, date), hours)} — ${titleOf(event.title, AGENDA_TITLE_LENGTH)}`
+
+    return hasEnded(event, now) ? `<s>${row}</s>` : row
   })
 
   if (dayEvents.length > AGENDA_MAX_EVENTS) rows.push(`…and ${dayEvents.length - AGENDA_MAX_EVENTS} more`)
@@ -187,7 +196,7 @@ export function stoppedMessage(): OutgoingMessage {
 }
 
 export function settingsMessage(leadMinutes: number[], savedTimeZone: string | null, appOrigin: string): OutgoingMessage {
-  const zone = savedTimeZone ? resolveTimeZone(savedTimeZone) : 'UTC (none saved in Planify yet)'
+  const zone = savedTimeZone ? resolveTimeZone(savedTimeZone) : 'UTC. Open Planify once and I will use yours.'
 
   return withButtons(
     [`Reminders: ${leadsLabel(leadMinutes)} before an event`, `Time zone: ${zone}`, '', 'Change both in Planify → Settings.'].join('\n'),

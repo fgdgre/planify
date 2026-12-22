@@ -121,17 +121,21 @@ Deno.test('eventsOnDay keeps the events of the local day: all-day first, then by
   assertEquals(eventsOnDay(agendaEvents, '2026-12-19', 'Europe/Kyiv').map((event) => event.id), ['d'])
 })
 
-Deno.test('the agenda lists the day in the user zone', () => {
-  const message = buildAgendaMessage('Today', '2026-12-18', agendaEvents, 'Europe/Kyiv', APP)
+const MORNING = new Date('2026-12-18T07:00:00.000Z')
+const eventLink = (id: string, text: string, date = '2026-12-18') =>
+  `<a href="https://planify.example/app/calendar/?eventId=${id}&amp;date=${date}">${text}</a>`
+
+Deno.test('the agenda lists the day in the user zone and links every event', () => {
+  const message = buildAgendaMessage('Today', '2026-12-18', agendaEvents, 'Europe/Kyiv', APP, MORNING)
 
   assertEquals(
     message.text,
     [
       '<b>Today, Fri, 18 Dec</b>',
       '',
-      'All day — Conference',
-      '10:00–10:15 — Standup',
-      '23:30–00:30 — Late call',
+      `${eventLink('a', 'All day')} — Conference`,
+      `${eventLink('b', '10:00–10:15')} — Standup`,
+      `${eventLink('c', '23:30–00:30')} — Late call`,
       '',
       'Times are in Europe/Kyiv.',
     ].join('\n'),
@@ -139,8 +143,25 @@ Deno.test('the agenda lists the day in the user zone', () => {
   assertEquals(message.buttons, [{ text: 'Open calendar', url: 'https://planify.example/app/calendar/?date=2026-12-18' }])
 })
 
+Deno.test('the agenda crosses out timed events that have ended', () => {
+  const rowsAt = (now: string) =>
+    buildAgendaMessage('Today', '2026-12-18', agendaEvents, 'Europe/Kyiv', APP, new Date(now)).text.split('\n').slice(2, 5)
+
+  assertEquals(rowsAt('2026-12-18T08:14:59.000Z').some((row) => row.includes('<s>')), false)
+  assertEquals(rowsAt('2026-12-18T08:15:00.000Z'), [
+    `${eventLink('a', 'All day')} — Conference`,
+    `<s>${eventLink('b', '10:00–10:15')} — Standup</s>`,
+    `${eventLink('c', '23:30–00:30')} — Late call`,
+  ])
+})
+
+Deno.test('the agenda has plain times when the app address is not https', () => {
+  const message = buildAgendaMessage('Today', '2026-12-18', agendaEvents, 'Europe/Kyiv', 'http://localhost:3000', MORNING)
+  assertEquals(message.text.split('\n')[3], '10:00–10:15 — Standup')
+})
+
 Deno.test('the agenda says so when the day is empty', () => {
-  const message = buildAgendaMessage('Tomorrow', '2026-12-20', agendaEvents, 'Europe/Kyiv', APP)
+  const message = buildAgendaMessage('Tomorrow', '2026-12-20', agendaEvents, 'Europe/Kyiv', APP, MORNING)
   assertEquals(message.text, '<b>Tomorrow, Sun, 20 Dec</b>\n\nNothing planned.')
 })
 
@@ -161,7 +182,7 @@ Deno.test('the settings message shows the lead time and the zone in use', () => 
     settingsMessage([30], 'Europe/Kyiv', APP).text,
     'Reminders: 30 minutes before an event\nTime zone: Europe/Kyiv\n\nChange both in Planify → Settings.',
   )
-  assertEquals(settingsMessage([5], null, APP).text.split('\n')[1], 'Time zone: UTC (none saved in Planify yet)')
+  assertEquals(settingsMessage([5], null, APP).text.split('\n')[1], 'Time zone: UTC. Open Planify once and I will use yours.')
   assertEquals(settingsMessage([60, 10], null, APP).text.split('\n')[0], 'Reminders: 1 hour and 10 minutes before an event')
 })
 
@@ -181,9 +202,9 @@ Deno.test('the agenda cuts long titles and stops after 30 events', () => {
     end_at: '2026-12-18T20:00:00.000Z',
     all_day: false,
   }))
-  const lines = buildAgendaMessage('Today', '2026-12-18', busy, 'Europe/Kyiv', APP).text.split('\n')
+  const lines = buildAgendaMessage('Today', '2026-12-18', busy, 'Europe/Kyiv', APP, MORNING).text.split('\n')
 
-  assertEquals(lines[2], `10:00–22:00 — ${'X'.repeat(80)}…`)
+  assertEquals(lines[2], `${eventLink('e0', '10:00–22:00')} — ${'X'.repeat(80)}…`)
   assertEquals(lines.slice(2).indexOf('…and 4 more'), 30)
   assertEquals(lines.length, 2 + 30 + 1 + 2)
 })

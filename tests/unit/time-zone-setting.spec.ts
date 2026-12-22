@@ -86,13 +86,39 @@ describe('useSettings and the time zone', () => {
     await vi.waitFor(async () => expect((await storedPreferences())?.timeZone).toBe(DEVICE_ZONE))
   })
 
-  it('does not write anything when existing preferences have no zone', async () => {
+  it('stores the device zone once when existing preferences have none, without a toast', async () => {
     db = dbWith({ eventsColors: { internal: COLOR } })
 
     await useSettings().getUserPreferences(USER_ID)
 
-    expect(await storedPreferences()).toEqual({ eventsColors: { internal: COLOR } })
-    expect(useSettingsStore().preferences?.timeZone).toBeUndefined()
+    expect(await storedPreferences()).toEqual({ eventsColors: { internal: COLOR }, timeZone: DEVICE_ZONE })
+    expect(useSettingsStore().preferences?.timeZone).toBe(DEVICE_ZONE)
+    expect(toast.showSuccessToast).not.toHaveBeenCalled()
+  })
+
+  it('leaves a zone that is already saved alone', async () => {
+    db = dbWith({ eventsColors: {}, timeZone: 'Asia/Tokyo' })
+
+    await useSettings().getUserPreferences(USER_ID)
+
+    expect((await storedPreferences())?.timeZone).toBe('Asia/Tokyo')
+  })
+
+  it('stays unsaved and quiet when storing the device zone fails', async () => {
+    const real = dbWith({ eventsColors: { internal: COLOR } })
+    db = {
+      ...real,
+      from: (table: never) => {
+        const query = real.from(table) as unknown as Record<string, unknown>
+        query.upsert = () => Promise.resolve({ data: null, error: { message: 'offline' } })
+        return query
+      },
+    } as never
+
+    await useSettings().getUserPreferences(USER_ID)
+
+    expect(useSettingsStore().preferences).toEqual({ eventsColors: { internal: COLOR } })
+    expect(toast.showErrorToast).not.toHaveBeenCalled()
   })
 
   it('keeps the saved zone when only colours are saved', async () => {
@@ -106,26 +132,16 @@ describe('useSettings and the time zone', () => {
     expect(stored?.timeZone).toBe('Asia/Tokyo')
     expect(Object.keys(stored?.eventsColors as object)).toEqual(['internal', 'work'])
   })
-
-  it('adds the device zone to a save when none is stored yet', async () => {
-    db = dbWith({ eventsColors: { internal: COLOR } })
-    const { getUserPreferences, setUserPreferences } = useSettings()
-    await getUserPreferences(USER_ID)
-
-    await setUserPreferences(USER_ID, { eventsColors: { internal: COLOR } })
-
-    expect((await storedPreferences())?.timeZone).toBe(DEVICE_ZONE)
-  })
 })
 
 describe('useTimeZoneSetting', () => {
-  it('follows the device and reports nothing saved for older preferences', async () => {
+  it('shows the device zone as saved once older preferences have loaded', async () => {
     db = dbWith({ eventsColors: {} })
     await useSettings().getUserPreferences(USER_ID)
     const setting = useTimeZoneSetting()
 
     expect(setting.timeZone.value).toBe(DEVICE_ZONE)
-    expect(setting.isSaved.value).toBe(false)
+    expect(setting.isSaved.value).toBe(true)
     expect(setting.differsFromDevice.value).toBe(false)
   })
 

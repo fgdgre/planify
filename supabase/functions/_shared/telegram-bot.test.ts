@@ -96,12 +96,20 @@ Deno.test('/start without a token greets a connected chat and guides an unconnec
 Deno.test('/today and /tomorrow list the day in the saved zone', async () => {
   const today = setup({ link: LINK })
   await today.run(message('/today'))
-  assertEquals(today.replies[0]!.text.split('\n').slice(0, 3), ['<b>Today, Fri, 18 Dec</b>', '', '10:00–10:15 — Standup'])
+  assertEquals(today.replies[0]!.text.split('\n').slice(0, 3), [
+    '<b>Today, Fri, 18 Dec</b>',
+    '',
+    '<s><a href="https://planify.example/app/calendar/?eventId=a&amp;date=2026-12-18">10:00–10:15</a> — Standup</s>',
+  ])
   assertEquals(today.log.includes('events:user-1:2026-12-17T00:00:00.000Z:2026-12-20T00:00:00.000Z'), true)
 
   const tomorrow = setup({ link: LINK })
   await tomorrow.run(message('/tomorrow'))
-  assertEquals(tomorrow.replies[0]!.text.split('\n').slice(0, 3), ['<b>Tomorrow, Sat, 19 Dec</b>', '', '10:00–10:30 — Tomorrow sync'])
+  assertEquals(tomorrow.replies[0]!.text.split('\n').slice(0, 3), [
+    '<b>Tomorrow, Sat, 19 Dec</b>',
+    '',
+    '<a href="https://planify.example/app/calendar/?eventId=b&amp;date=2026-12-19">10:00–10:30</a> — Tomorrow sync',
+  ])
 })
 
 Deno.test('commands that need an account ask an unconnected chat to connect', async () => {
