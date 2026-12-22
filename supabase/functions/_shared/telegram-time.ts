@@ -1,4 +1,4 @@
-const FALLBACK_TIME_ZONE = 'UTC'
+export const FALLBACK_TIME_ZONE = 'UTC'
 const DAY_MS = 86_400_000
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

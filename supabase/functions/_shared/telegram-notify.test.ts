@@ -19,6 +19,8 @@ const news = (id: string, over: Partial<DueNotification> = {}): DueNotification 
   occurrence_count: null,
   time_zone: 'Europe/Warsaw',
   message_details: ['location', 'organizer'],
+  account_name: 'Work',
+  account_email: 'me@work.test',
   ...over,
 })
 
@@ -55,15 +57,15 @@ const setup = (due: DueNotification[], answers: Record<number, SendResult | Send
 
 Deno.test('one change is a message of its own with the event behind the button', () => {
   assertEquals(buildNotificationsMessage([news('a')], APP), {
-    text: ['✉️ <b>Event a</b>', 'Invitation · Wed, 23 Dec, 10:00 (Europe/Warsaw)', '📍 Room 4', '👤 Anna'].join('\n'),
+    text: ['✉️ <b>Event a</b> - Invitation', '', '⏰ Wed, 23 Dec, 10:00 (Europe/Warsaw)', '📍 Room 4', '👤 Anna'].join('\n'),
     buttons: [{ text: 'Open in Planify', url: `${APP}/app/calendar/?eventId=event-a&date=2026-12-23` }],
   })
 })
 
 Deno.test('each type has its own label', () => {
-  const second = (type: string) => buildNotificationsMessage([news('a', { type })], APP).text.split('\n')[1]!.split(' · ')[0]
+  const label = (type: string) => buildNotificationsMessage([news('a', { type })], APP).text.split('\n')[0]!.split(' - ')[1]
 
-  assertEquals(['event_created', 'event_invited', 'event_cancelled', 'event_deleted'].map(second), [
+  assertEquals(['event_created', 'event_invited', 'event_cancelled', 'event_deleted'].map(label), [
     'New event',
     'Invitation',
     'Cancelled',
@@ -81,14 +83,35 @@ Deno.test('place and organizer follow the choice in Settings', () => {
 Deno.test('an all-day event shows the day without a time', () => {
   const event = news('a', { all_day: true, start_at: '2026-12-23T00:00:00.000Z', time_zone: 'America/New_York' })
 
-  assertEquals(buildNotificationsMessage([event], APP).text.split('\n')[1], 'Invitation · Wed, 23 Dec')
+  assertEquals(buildNotificationsMessage([event], APP).text.split('\n')[2], '⏰ Wed, 23 Dec')
 })
 
 Deno.test('a series says how many events it has', () => {
   assertEquals(
-    buildNotificationsMessage([news('a', { occurrence_count: 12 })], APP).text.split('\n')[1],
-    'Invitation · 12 events from Wed, 23 Dec, 10:00 (Europe/Warsaw)',
+    buildNotificationsMessage([news('a', { occurrence_count: 12 })], APP).text.split('\n')[2],
+    '⏰ 12 events from Wed, 23 Dec, 10:00 (Europe/Warsaw)',
   )
+})
+
+Deno.test('a change starts with the account it came from, as chosen in Settings', () => {
+  const linesWith = (message_details: string[]) => buildNotificationsMessage([news('a', { message_details })], APP).text.split('\n').slice(0, 2)
+
+  assertEquals(linesWith(['account_name', 'account_email']), ['Work - me@work.test', '✉️ <b>Event a</b> - Invitation'])
+  assertEquals(linesWith(['account_email']), ['me@work.test', '✉️ <b>Event a</b> - Invitation'])
+  assertEquals(linesWith([]), ['✉️ <b>Event a</b> - Invitation', ''])
+})
+
+Deno.test('a list names the account under each change that has one', () => {
+  const chosen = { message_details: ['account_name', 'account_email'] }
+  const own = news('b', { ...chosen, type: 'event_created', account_name: null, account_email: null })
+  const { text } = buildNotificationsMessage([news('a', chosen), own], APP)
+
+  assertEquals(text.split('\n').slice(3, 7), [
+    '      Invitation · Wed, 23 Dec, 10:00',
+    '      Work - me@work.test',
+    `📅 <a href="${APP}/app/calendar/?eventId=event-b&amp;date=2026-12-23">Event b</a>`,
+    '      New event · Wed, 23 Dec, 10:00',
+  ])
 })
 
 Deno.test('account news shows the address and opens the Notifications page', () => {
@@ -102,7 +125,7 @@ Deno.test('account news shows the address and opens the Notifications page', () 
   })
 
   assertEquals(buildNotificationsMessage([account], APP), {
-    text: '🔗 <b>Google account connected</b>\nwork@test.local',
+    text: '🔗 <b>Google account connected</b>\n\nwork@test.local',
     buttons: [{ text: 'Open Notifications', url: `${APP}/app/notifications/` }],
   })
 })

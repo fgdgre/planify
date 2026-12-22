@@ -5,6 +5,8 @@ export const TELEGRAM_MAX_REMINDERS = 3
 export const telegramLeadLabel = (minutes: number) => (minutes === 60 ? '1 hour' : `${minutes} min`)
 
 export const TELEGRAM_MESSAGE_DETAILS = [
+  { value: 'account_name', label: 'Account name' },
+  { value: 'account_email', label: 'Account email' },
   { value: 'location', label: 'Location' },
   { value: 'meeting', label: 'Meeting link' },
   { value: 'organizer', label: 'Organizer' },

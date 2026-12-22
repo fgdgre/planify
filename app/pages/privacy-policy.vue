@@ -37,9 +37,10 @@ useMarketingSeo({
       reminder before an event starts, news about changes such as a new or
       cancelled event, and your agenda when you ask the bot for it. Depending
       on what you choose in Settings, a message can contain the event title,
-      time, location, meeting link and organizer, the title and first lines
-      of a note linked to the event, and the address of a Google account you
-      connect or disconnect. We store the identifier of the connected chat
+      time, location, meeting link and organizer, the name and address of the
+      Google account the event belongs to, the title and first lines of a note
+      linked to the event, and the address of a Google account you connect or
+      disconnect. We store the identifier of the connected chat
       and your Telegram username to deliver these messages, and which
       notifications were already sent. You can disconnect in Settings or with
       the /stop command in the bot at any time, which deletes that identifier

@@ -14,4 +14,5 @@ export type EventsColorsMap = Record<string, EventColorConfig>
 export type UserPreferences = {
   eventsColors: EventsColorsMap
   timeZone?: string
+  accountNames?: Record<string, string>
 }

@@ -696,6 +696,8 @@ export type Database = {
       due_event_reminders: {
         Args: { max_rows?: number }
         Returns: {
+          account_email: string
+          account_name: string
           chat_id: number
           end_at: string
           event_id: string
@@ -715,6 +717,8 @@ export type Database = {
       due_telegram_notifications: {
         Args: { max_rows?: number }
         Returns: {
+          account_email: string
+          account_name: string
           all_day: boolean
           author: string
           chat_id: number
