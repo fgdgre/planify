@@ -209,7 +209,16 @@ function createFakeFunctions() {
       const name = nameWithQuery.split('?')[0]
 
       if (name === API.FUNCTIONS.TELEGRAM_LINK && options?.method === 'GET') {
-        return { data: { linked: false, username: null, leadMinutes: [15], messageDetails: ['location', 'meeting', 'notes'] }, error: null }
+        return {
+          data: {
+            linked: false,
+            username: null,
+            leadMinutes: [15],
+            messageDetails: ['location', 'meeting', 'notes'],
+            notificationTypes: ['event_created', 'event_invited', 'event_cancelled'],
+          },
+          error: null,
+        }
       }
 
       if (name === API.FUNCTIONS.GOOGLE_LIST_CALENDARS || name === API.FUNCTIONS.GOOGLE_SYNC_EVENTS) {

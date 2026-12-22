@@ -7,10 +7,11 @@ import {
   TELEGRAM_LEAD_MINUTES,
   TELEGRAM_MAX_REMINDERS,
   TELEGRAM_MESSAGE_DETAILS,
+  TELEGRAM_NOTIFICATION_TYPES,
   TELEGRAM_STATUS_CHECK_MS,
   telegramLeadLabel,
 } from '../constants'
-import type { TelegramConnectLink, TelegramDetailOption, TelegramLeadOption, TelegramLinkStatus } from '../types'
+import type { TelegramChoiceOption, TelegramConnectLink, TelegramLeadOption, TelegramLinkStatus } from '../types'
 
 const toMessage = (failure: unknown) =>
   (failure instanceof EdgeFunctionError && TELEGRAM_ERROR_MESSAGES[failure.code]) || TELEGRAM_FALLBACK_ERROR
@@ -114,25 +115,34 @@ export const useTelegramLink = () => {
     })
   }
 
-  const detailOptions = computed<TelegramDetailOption[]>(() => {
-    const picked = status.value?.messageDetails ?? []
+  const choicesOf = (offered: readonly { value: string; label: string }[], picked: string[]): TelegramChoiceOption[] => {
     const disabled = !status.value || isBusy.value
 
-    return TELEGRAM_MESSAGE_DETAILS.map((detail) => ({ ...detail, checked: picked.includes(detail.value), disabled }))
-  })
+    return offered.map((choice) => ({ ...choice, checked: picked.includes(choice.value), disabled }))
+  }
 
-  const toggleDetail = async (value: string) => {
-    const option = detailOptions.value.find((candidate) => candidate.value === value)
+  const toggleChoice = async (options: TelegramChoiceOption[], value: string, save: (picked: string[]) => Record<string, unknown>) => {
+    const option = options.find((candidate) => candidate.value === value)
     if (!option || option.disabled) return
 
-    const messageDetails = detailOptions.value
+    const picked = options
       .filter((candidate) => (candidate.value === value ? !candidate.checked : candidate.checked))
       .map((candidate) => candidate.value)
 
     await run(isBusy, async () => {
-      status.value = await post<TelegramLinkStatus>({ action: 'set_details', messageDetails })
+      status.value = await post<TelegramLinkStatus>(save(picked))
     })
   }
+
+  const detailOptions = computed(() => choicesOf(TELEGRAM_MESSAGE_DETAILS, status.value?.messageDetails ?? []))
+
+  const notificationOptions = computed(() => choicesOf(TELEGRAM_NOTIFICATION_TYPES, status.value?.notificationTypes ?? []))
+
+  const toggleDetail = (value: string) =>
+    toggleChoice(detailOptions.value, value, (messageDetails) => ({ action: 'set_details', messageDetails }))
+
+  const toggleNotification = (value: string) =>
+    toggleChoice(notificationOptions.value, value, (notificationTypes) => ({ action: 'set_notifications', notificationTypes }))
 
   const disconnect = () =>
     run(isBusy, async () => {
@@ -142,5 +152,20 @@ export const useTelegramLink = () => {
 
   if (getCurrentScope()) onScopeDispose(stopChecking)
 
-  return { status, connectUrl, leadOptions, detailOptions, isLoading, isBusy, error, load, connect, toggleLead, toggleDetail, disconnect }
+  return {
+    status,
+    connectUrl,
+    leadOptions,
+    detailOptions,
+    notificationOptions,
+    isLoading,
+    isBusy,
+    error,
+    load,
+    connect,
+    toggleLead,
+    toggleDetail,
+    toggleNotification,
+    disconnect,
+  }
 }

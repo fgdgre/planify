@@ -74,14 +74,14 @@ export function minutesUntil(startAt: string, now: Date): number {
   return Math.max(0, Math.ceil((Date.parse(startAt) - now.getTime()) / 60_000))
 }
 
-const withButtons = (text: string, buttons: MessageButton[]): OutgoingMessage => {
+export const withButtons = (text: string, buttons: MessageButton[]): OutgoingMessage => {
   const usable = buttons.filter((button) => isHttpsUrl(button.url))
   return usable.length ? { text, buttons: usable } : { text }
 }
 
-const eventUrl = (appOrigin: string, eventId: string, date: string) => `${appOrigin}/app/calendar/?eventId=${eventId}&date=${date}`
+export const eventUrl = (appOrigin: string, eventId: string, date: string) => `${appOrigin}/app/calendar/?eventId=${eventId}&date=${date}`
 
-const anchor = (url: string, text: string) => (isHttpsUrl(url) ? `<a href="${escapeHtml(url).replaceAll('"', '&quot;')}">${text}</a>` : text)
+export const anchor = (url: string, text: string) => (isHttpsUrl(url) ? `<a href="${escapeHtml(url).replaceAll('"', '&quot;')}">${text}</a>` : text)
 
 const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Settings', url: `${appOrigin}/app/settings/` })
 
@@ -94,18 +94,30 @@ const DETAIL_LABELS: Record<string, string> = {
   notes: 'notes',
 }
 
+const NOTIFICATION_LABELS: Record<string, string> = {
+  event_created: 'new events',
+  event_invited: 'invitations',
+  event_cancelled: 'cancelled events',
+  event_deleted: 'deleted events',
+  account_connected: 'connected accounts',
+  account_disconnected: 'disconnected accounts',
+  preferences_updated: 'changed settings',
+}
+
 const listed = (labels: string[]) => (labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels.join(''))
 
 const leadsLabel = (leadMinutes: number[]) => listed(leadMinutes.map(leadLabel))
 
 const detailsLabel = (details: string[]) => listed(details.map((detail) => DETAIL_LABELS[detail] ?? detail)) || 'title and time only'
 
-const cut = (text: string, length: number) => {
+const notificationsLabel = (types: string[]) => listed(types.map((type) => NOTIFICATION_LABELS[type] ?? type)) || 'nothing'
+
+export const cut = (text: string, length: number) => {
   const flat = text.replace(/\s+/g, ' ').trim()
   return flat.length > length ? `${flat.slice(0, length)}…` : flat
 }
 
-const titleOf = (title: string | null, length: number) => escapeHtml(cut(title ?? '', length) || UNTITLED)
+export const titleOf = (title: string | null, length: number) => escapeHtml(cut(title ?? '', length) || UNTITLED)
 
 export function buildReminderMessage(event: ReminderEvent, appOrigin: string, now: Date): OutgoingMessage {
   const timeZone = resolveTimeZone(event.time_zone)
@@ -164,7 +176,7 @@ const agendaDetails = (event: AgendaEvent, details: string[]) => {
 
 const visibleLength = (html: string) => stripTags(html).length
 
-const fitting = (rows: string[]) => {
+export const fitting = (rows: string[]) => {
   let length = 0
   const firstOverflow = rows.findIndex((row) => (length += visibleLength(row) + 1) > AGENDA_MAX_LENGTH)
 
@@ -204,7 +216,7 @@ export function buildAgendaMessage(
 export function helpMessage(): OutgoingMessage {
   return {
     text: [
-      'I send you a reminder before each event in your Planify calendar.',
+      'I remind you before each event in your Planify calendar and tell you when something changes.',
       '',
       ...COMMANDS.map((item) => `/${item.command} — ${item.description}`),
     ].join('\n'),
@@ -239,21 +251,24 @@ export function notConnectedMessage(appOrigin: string): OutgoingMessage {
 }
 
 export function stoppedMessage(): OutgoingMessage {
-  return { text: 'Disconnected. I will not send reminders here any more. To connect again, use Settings in Planify.' }
+  return { text: 'Disconnected. I will not send messages here any more. To connect again, use Settings in Planify.' }
 }
 
-export function settingsMessage(
-  leadMinutes: number[],
-  details: string[],
-  savedTimeZone: string | null,
-  appOrigin: string,
-): OutgoingMessage {
-  const zone = savedTimeZone ? resolveTimeZone(savedTimeZone) : 'UTC. Open Planify once and I will use yours.'
+export type ChatSettings = {
+  leadMinutes: number[]
+  messageDetails: string[]
+  notificationTypes: string[]
+  timeZone: string | null
+}
+
+export function settingsMessage(settings: ChatSettings, appOrigin: string): OutgoingMessage {
+  const zone = settings.timeZone ? resolveTimeZone(settings.timeZone) : 'UTC. Open Planify once and I will use yours.'
 
   return withButtons(
     [
-      `Reminders: ${leadsLabel(leadMinutes)} before an event`,
-      `Messages show: ${detailsLabel(details)}`,
+      `Reminders: ${leadsLabel(settings.leadMinutes)} before an event`,
+      `Messages show: ${detailsLabel(settings.messageDetails)}`,
+      `News about: ${notificationsLabel(settings.notificationTypes)}`,
       `Time zone: ${zone}`,
       '',
       'Change these in Planify → Settings.',

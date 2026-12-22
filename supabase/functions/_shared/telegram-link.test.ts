@@ -10,6 +10,7 @@ import {
   linkTokenExpiry,
   normalizeLeadMinutes,
   normalizeMessageDetails,
+  normalizeNotificationTypes,
   safeEqual,
 } from './telegram-link.ts'
 
@@ -87,4 +88,15 @@ Deno.test('safeEqual compares whole strings', () => {
   assertEquals(safeEqual('secret-value', 'secret-valuf'), false)
   assertEquals(safeEqual('secret-value', 'secret'), false)
   assertEquals(safeEqual('', ''), false)
+})
+
+Deno.test('normalizeNotificationTypes keeps the offered types in one order, and none is a valid choice', () => {
+  assertEquals(normalizeNotificationTypes(['event_cancelled', 'event_created', 'event_cancelled']), ['event_created', 'event_cancelled'])
+  assertEquals(normalizeNotificationTypes([]), [])
+})
+
+Deno.test('normalizeNotificationTypes refuses anything else', () => {
+  for (const bad of [null, undefined, 'event_created', {}, ['event_reminder'], ['event_created', 1], [null]]) {
+    assertEquals(normalizeNotificationTypes(bad), null, JSON.stringify(bad))
+  }
 })

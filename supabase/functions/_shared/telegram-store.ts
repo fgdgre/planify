@@ -1,16 +1,31 @@
 import type { createAdminClient } from './google.ts'
 import { HttpError } from './http.ts'
 import type { BotStore, ChatLink } from './telegram-bot.ts'
-import { DEFAULT_LEAD_MINUTES, DEFAULT_MESSAGE_DETAILS, type LeadMinutes, type MessageDetail } from './telegram-link.ts'
+import {
+  DEFAULT_LEAD_MINUTES,
+  DEFAULT_MESSAGE_DETAILS,
+  DEFAULT_NOTIFICATION_TYPES,
+  type LeadMinutes,
+  type MessageDetail,
+  type NotificationType,
+} from './telegram-link.ts'
 import type { AgendaEvent } from './telegram-messages.ts'
+import type { DueNotification, NotificationStore } from './telegram-notify.ts'
 import type { DueReminder, ReminderStore } from './telegram-remind.ts'
 
 type Admin = ReturnType<typeof createAdminClient>
 
-export type LinkStatus = { linked: boolean; username: string | null; leadMinutes: number[]; messageDetails: string[] }
+export type LinkStatus = {
+  linked: boolean
+  username: string | null
+  leadMinutes: number[]
+  messageDetails: string[]
+  notificationTypes: string[]
+}
 
 const UNIQUE_VIOLATION = '23505'
 const MAX_REMINDERS_PER_RUN = 200
+const MAX_NOTIFICATIONS_PER_RUN = 500
 
 const ensure = (error: { message: string } | null) => {
   if (error) throw new HttpError(500, 'db_error', error.message)
@@ -24,7 +39,7 @@ export async function removeLink(admin: Admin, userId: string): Promise<void> {
 export async function readLinkStatus(admin: Admin, userId: string): Promise<LinkStatus> {
   const { data, error } = await admin
     .from('telegram_links')
-    .select('chat_id, telegram_username, lead_minutes, message_details')
+    .select('chat_id, telegram_username, lead_minutes, message_details, notification_types')
     .eq('user_id', userId)
     .maybeSingle()
   ensure(error)
@@ -34,6 +49,7 @@ export async function readLinkStatus(admin: Admin, userId: string): Promise<Link
     username: data?.chat_id != null ? data.telegram_username ?? null : null,
     leadMinutes: data?.lead_minutes ?? DEFAULT_LEAD_MINUTES,
     messageDetails: data?.message_details ?? DEFAULT_MESSAGE_DETAILS,
+    notificationTypes: data?.notification_types ?? DEFAULT_NOTIFICATION_TYPES,
   }
 }
 
@@ -55,6 +71,13 @@ export async function saveMessageDetails(admin: Admin, userId: string, details: 
   const { error } = await admin
     .from('telegram_links')
     .upsert({ user_id: userId, message_details: details }, { onConflict: 'user_id' })
+  ensure(error)
+}
+
+export async function saveNotificationTypes(admin: Admin, userId: string, types: NotificationType[]): Promise<void> {
+  const { error } = await admin
+    .from('telegram_links')
+    .upsert({ user_id: userId, notification_types: types }, { onConflict: 'user_id' })
   ensure(error)
 }
 
@@ -91,7 +114,7 @@ export function createBotStore(admin: Admin): BotStore {
     async findLink(chatId) {
       const { data, error } = await admin
         .from('telegram_links')
-        .select('user_id, lead_minutes, message_details')
+        .select('user_id, lead_minutes, message_details, notification_types')
         .eq('chat_id', chatId)
         .maybeSingle()
       ensure(error)
@@ -101,6 +124,7 @@ export function createBotStore(admin: Admin): BotStore {
         userId: data.user_id,
         leadMinutes: data.lead_minutes,
         messageDetails: data.message_details,
+        notificationTypes: data.notification_types,
         timeZone: await savedTimeZone(admin, data.user_id),
       }
     },
@@ -164,6 +188,26 @@ export function createReminderStore(admin: Admin): ReminderStore {
       })
 
       if (error && error.code !== UNIQUE_VIOLATION) ensure(error)
+    },
+
+    removeLink: (userId) => removeLink(admin, userId),
+  }
+}
+
+export function createNotificationStore(admin: Admin): NotificationStore {
+  return {
+    async due() {
+      const { data, error } = await admin.rpc('due_telegram_notifications', { max_rows: MAX_NOTIFICATIONS_PER_RUN })
+      ensure(error)
+
+      return (data ?? []) as DueNotification[]
+    },
+
+    async record(notificationIds) {
+      const { error } = await admin
+        .from('telegram_deliveries')
+        .upsert(notificationIds.map((id) => ({ notification_id: id })), { onConflict: 'notification_id', ignoreDuplicates: true })
+      ensure(error)
     },
 
     removeLink: (userId) => removeLink(admin, userId),

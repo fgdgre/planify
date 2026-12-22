@@ -29,17 +29,21 @@ useMarketingSeo({
       described below for Telegram.
     </p>
 
-    <h2 class="mt-10 text-xl font-semibold">Telegram reminders</h2>
+    <h2 class="mt-10 text-xl font-semibold">Telegram messages</h2>
 
     <p class="mt-4">
-      Telegram reminders are off until you connect a Telegram chat in Settings.
-      After that, Planify sends a message to that chat through Telegram before
-      an event starts. The message contains the event title, time, location and
-      meeting link, and the title and first lines of a note linked to the
-      event. We store the identifier of the connected chat and your Telegram
-      username to deliver these messages. You can disconnect in Settings or
-      with the /stop command in the bot at any time, which deletes that
-      identifier and stops the messages.
+      Telegram messages are off until you connect a Telegram chat in Settings.
+      After that, Planify sends messages to that chat through Telegram: a
+      reminder before an event starts, news about changes such as a new or
+      cancelled event, and your agenda when you ask the bot for it. Depending
+      on what you choose in Settings, a message can contain the event title,
+      time, location, meeting link and organizer, the title and first lines
+      of a note linked to the event, and the address of a Google account you
+      connect or disconnect. We store the identifier of the connected chat
+      and your Telegram username to deliver these messages, and which
+      notifications were already sent. You can disconnect in Settings or with
+      the /stop command in the bot at any time, which deletes that identifier
+      and stops the messages.
     </p>
 
     <h2 class="mt-10 text-xl font-semibold">Usage analytics and error reports</h2>
