@@ -3,6 +3,7 @@ import { trackClick } from '@shared/lib/analytics'
 import { EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { useSettingsPage } from '@widgets/settings'
 import { NotificationSettings } from '@features/notification-center'
+import { TelegramSettings } from '@features/integrations/telegram'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
 
 definePageMeta({
@@ -129,6 +130,18 @@ watch(() => route.hash, showFeedbackWhenAsked)
         </div>
 
         <TimeZoneSettings />
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <p class="text-xs text-muted-foreground uppercase tracking-wider">Reminders</p>
+          <h2 class="text-xl font-semibold mt-1">Telegram</h2>
+          <p class="text-sm text-muted-foreground mt-1">
+            Get a message in Telegram before an event starts, with its time, place and meeting link.
+          </p>
+        </div>
+
+        <TelegramSettings />
       </div>
 
       <div class="space-y-4">
