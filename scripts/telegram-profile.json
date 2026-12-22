@@ -1,0 +1,4 @@
+{
+  "description": "This is the official bot of Planify, a calendar that shows all your Google Calendars on one grid and keeps notes next to your meetings.\n\nWhat it does:\n• Sends you a message before each event, with the time, place and meeting link.\n• /today and /tomorrow show your agenda.\n\nHow to connect: open Planify, go to Settings → Telegram and press Connect Telegram. That button is the only way to connect, so if it brought you here, this is the right bot.\n\nhttps://planiifyy.netlify.app",
+  "shortDescription": "Official Planify bot: reminders before your events and your agenda for the day. planiifyy.netlify.app"
+}

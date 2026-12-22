@@ -63,6 +63,18 @@ describe('fake functions.invoke', () => {
     expect(await response.json()).toEqual({ error: 'demo_unavailable' })
   })
 
+  it('telegram-link reports a workspace that is not connected', async () => {
+    const result = await db.functions.invoke('telegram-link', { method: 'GET' })
+    expect(result).toEqual({ data: { linked: false, username: null, leadMinutes: [15] }, error: null })
+  })
+
+  it('telegram-link refuses to connect in the demo', async () => {
+    const { data, error } = await db.functions.invoke('telegram-link', { method: 'POST', body: { action: 'connect' } })
+
+    expect(data).toBeNull()
+    expect(await ((error as FunctionsHttpError).context as Response).json()).toEqual({ error: 'demo_unavailable' })
+  })
+
   it('ignores a query string on the function name', async () => {
     const { error } = await db.functions.invoke('google-oauth-start?app_origin=https%3A%2F%2Fx.test', { method: 'GET' })
     expect(error).toBeInstanceOf(FunctionsHttpError)

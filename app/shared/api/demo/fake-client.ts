@@ -98,6 +98,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           recurring_event_id: null,
           recurrence_rule: null,
           occurrence_count: null,
+          reminder_lead_minutes: null,
         }) satisfies Omit<Tables['notifications']['Row'], 'type' | 'source' | 'title'>,
     },
     notification_preferences: {
@@ -204,8 +205,12 @@ const demoUnavailableError = () =>
 function createFakeFunctions() {
   return {
     /** Accepts `name?query` since the real invoke has no query option; the query is irrelevant here. */
-    invoke: async (nameWithQuery: string) => {
+    invoke: async (nameWithQuery: string, options?: { method?: string }) => {
       const name = nameWithQuery.split('?')[0]
+
+      if (name === API.FUNCTIONS.TELEGRAM_LINK && options?.method === 'GET') {
+        return { data: { linked: false, username: null, leadMinutes: [15] }, error: null }
+      }
 
       if (name === API.FUNCTIONS.GOOGLE_LIST_CALENDARS || name === API.FUNCTIONS.GOOGLE_SYNC_EVENTS) {
         return { data: { ok: true }, error: null }

@@ -490,6 +490,7 @@ export type Database = {
           read_at: string | null
           recurrence_rule: string | null
           recurring_event_id: string | null
+          reminder_lead_minutes: number | null
           source: string
           title: string
           type: string
@@ -508,6 +509,7 @@ export type Database = {
           read_at?: string | null
           recurrence_rule?: string | null
           recurring_event_id?: string | null
+          reminder_lead_minutes?: number | null
           source: string
           title: string
           type: string
@@ -525,6 +527,7 @@ export type Database = {
           read_at?: string | null
           recurrence_rule?: string | null
           recurring_event_id?: string | null
+          reminder_lead_minutes?: number | null
           source?: string
           title?: string
           type?: string
@@ -602,14 +605,80 @@ export type Database = {
           },
         ]
       }
+      telegram_links: {
+        Row: {
+          chat_id: number | null
+          created_at: string
+          lead_minutes: number[]
+          link_token_expires_at: string | null
+          link_token_hash: string | null
+          linked_at: string | null
+          telegram_username: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id?: number | null
+          created_at?: string
+          lead_minutes?: number[]
+          link_token_expires_at?: string | null
+          link_token_hash?: string | null
+          linked_at?: string | null
+          telegram_username?: string | null
+          user_id: string
+        }
+        Update: {
+          chat_id?: number | null
+          created_at?: string
+          lead_minutes?: number[]
+          link_token_expires_at?: string | null
+          link_token_hash?: string | null
+          linked_at?: string | null
+          telegram_username?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      claim_telegram_link: {
+        Args: { telegram_chat_id: number; token_hash: string; username: string }
+        Returns: {
+          lead_minutes: number[]
+          user_id: string
+        }[]
+      }
       dismiss_cancelled_event: {
         Args: { target_event_id: string }
         Returns: boolean
+      }
+      due_event_reminders: {
+        Args: { max_rows?: number }
+        Returns: {
+          chat_id: number
+          end_at: string
+          event_id: string
+          lead_minutes: number
+          location: string
+          meeting_url: string
+          note_text: string
+          note_title: string
+          start_at: string
+          time_zone: string
+          title: string
+          user_id: string
+        }[]
       }
       feedback_check_in_due: {
         Args: Record<PropertyKey, never>

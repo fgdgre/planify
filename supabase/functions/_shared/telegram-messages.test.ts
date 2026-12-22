@@ -1,0 +1,189 @@
+import { assertEquals } from 'jsr:@std/assert@1'
+import {
+  buildAgendaMessage,
+  buildReminderMessage,
+  connectedMessage,
+  escapeHtml,
+  eventsOnDay,
+  expiredLinkMessage,
+  isHttpsUrl,
+  minutesUntil,
+  parseCommand,
+  settingsMessage,
+} from './telegram-messages.ts'
+
+const APP = 'https://planify.example'
+const NOW = new Date('2026-12-18T11:48:10.000Z')
+
+const reminder = (overrides: Record<string, unknown> = {}) => ({
+  event_id: '11111111-1111-4111-8111-111111111111',
+  title: 'Design review',
+  start_at: '2026-12-18T12:00:00.000Z',
+  end_at: '2026-12-18T12:30:00.000Z',
+  meeting_url: 'https://meet.google.com/abc-defg-hij',
+  location: null,
+  time_zone: 'Europe/Kyiv',
+  note_title: null,
+  note_text: null,
+  ...overrides,
+})
+
+Deno.test('escapeHtml neutralises the characters Telegram reads as markup', () => {
+  assertEquals(escapeHtml('<b>Q&A</b>'), '&lt;b&gt;Q&amp;A&lt;/b&gt;')
+})
+
+Deno.test('isHttpsUrl accepts only https links', () => {
+  assertEquals(isHttpsUrl('https://meet.google.com/abc'), true)
+  assertEquals(isHttpsUrl('http://meet.google.com/abc'), false)
+  assertEquals(isHttpsUrl('javascript:alert(1)'), false)
+  assertEquals(isHttpsUrl('meet.google.com/abc'), false)
+  assertEquals(isHttpsUrl(null), false)
+})
+
+Deno.test('parseCommand reads the command and its argument', () => {
+  assertEquals(parseCommand('/start abc_DEF-123'), { name: 'start', argument: 'abc_DEF-123' })
+  assertEquals(parseCommand('/today'), { name: 'today', argument: '' })
+  assertEquals(parseCommand('  /Tomorrow@PlanifyBot  '), { name: 'tomorrow', argument: '' })
+  assertEquals(parseCommand('/start@PlanifyBot  token '), { name: 'start', argument: 'token' })
+})
+
+Deno.test('parseCommand returns null for plain text', () => {
+  assertEquals(parseCommand('meeting with Ivan tomorrow at 15'), null)
+  assertEquals(parseCommand(''), null)
+  assertEquals(parseCommand('/'), null)
+})
+
+Deno.test('minutesUntil rounds up and never goes below zero', () => {
+  assertEquals(minutesUntil('2026-12-18T12:00:00.000Z', NOW), 12)
+  assertEquals(minutesUntil('2026-12-18T11:48:10.000Z', NOW), 0)
+  assertEquals(minutesUntil('2026-12-18T11:00:00.000Z', NOW), 0)
+})
+
+Deno.test('a reminder shows the title, time left and the hours in the user zone', () => {
+  const message = buildReminderMessage(reminder(), APP, NOW)
+
+  assertEquals(message.text, '⏰ <b>Design review</b>\nStarts in 12 min · 14:00–14:30 (Europe/Kyiv)')
+  assertEquals(message.buttons, [
+    { text: 'Join meeting', url: 'https://meet.google.com/abc-defg-hij' },
+    {
+      text: 'Open in Planify',
+      url: 'https://planify.example/app/calendar/?eventId=11111111-1111-4111-8111-111111111111&date=2026-12-18',
+    },
+  ])
+})
+
+Deno.test('a reminder escapes the title and falls back to UTC and a default title', () => {
+  const message = buildReminderMessage(reminder({ title: '<i>1:1</i> & sync', time_zone: 'Mars/Olympus' }), APP, NOW)
+  assertEquals(message.text, '⏰ <b>&lt;i&gt;1:1&lt;/i&gt; &amp; sync</b>\nStarts in 12 min · 12:00–12:30 (UTC)')
+
+  const untitled = buildReminderMessage(reminder({ title: null }), APP, NOW)
+  assertEquals(untitled.text.startsWith('⏰ <b>Untitled event</b>'), true)
+})
+
+Deno.test('a reminder says "Starts now" at zero minutes', () => {
+  const message = buildReminderMessage(reminder(), APP, new Date('2026-12-18T12:00:00.000Z'))
+  assertEquals(message.text.split('\n')[1], 'Starts now · 14:00–14:30 (Europe/Kyiv)')
+})
+
+Deno.test('a reminder adds the place and the first linked note, cut to a short preview', () => {
+  const message = buildReminderMessage(
+    reminder({ location: 'Room <4>', note_title: 'Agenda', note_text: `${'a'.repeat(300)} tail` }),
+    APP,
+    NOW,
+  )
+  const lines = message.text.split('\n')
+
+  assertEquals(lines[2], '📍 Room &lt;4&gt;')
+  assertEquals(lines[3], '📝 <b>Agenda</b>')
+  assertEquals(lines[4], `${'a'.repeat(200)}…`)
+})
+
+Deno.test('a reminder leaves out the Join button when the link is not https', () => {
+  const message = buildReminderMessage(reminder({ meeting_url: 'javascript:alert(1)' }), APP, NOW)
+  assertEquals(message.buttons?.map((button) => button.text), ['Open in Planify'])
+})
+
+Deno.test('a reminder has no buttons at all when the app address is not https', () => {
+  const message = buildReminderMessage(reminder({ meeting_url: null }), 'http://localhost:3000', NOW)
+  assertEquals(message.buttons, undefined)
+})
+
+const agendaEvents = [
+  { id: 'c', title: 'Late call', start_at: '2026-12-18T21:30:00.000Z', end_at: '2026-12-18T22:30:00.000Z', all_day: false },
+  { id: 'a', title: 'Conference', start_at: '2026-12-18T00:00:00.000Z', end_at: '2026-12-19T00:00:00.000Z', all_day: true },
+  { id: 'b', title: 'Standup', start_at: '2026-12-18T08:00:00.000Z', end_at: '2026-12-18T08:15:00.000Z', all_day: false },
+  { id: 'd', title: 'Next day early', start_at: '2026-12-18T22:30:00.000Z', end_at: '2026-12-18T23:00:00.000Z', all_day: false },
+  { id: 'e', title: 'Yesterday all day', start_at: '2026-12-17T00:00:00.000Z', end_at: '2026-12-18T00:00:00.000Z', all_day: true },
+]
+
+Deno.test('eventsOnDay keeps the events of the local day: all-day first, then by start', () => {
+  assertEquals(eventsOnDay(agendaEvents, '2026-12-18', 'Europe/Kyiv').map((event) => event.id), ['a', 'b', 'c'])
+  assertEquals(eventsOnDay(agendaEvents, '2026-12-19', 'Europe/Kyiv').map((event) => event.id), ['d'])
+})
+
+Deno.test('the agenda lists the day in the user zone', () => {
+  const message = buildAgendaMessage('Today', '2026-12-18', agendaEvents, 'Europe/Kyiv', APP)
+
+  assertEquals(
+    message.text,
+    [
+      '<b>Today, Fri, 18 Dec</b>',
+      '',
+      'All day — Conference',
+      '10:00–10:15 — Standup',
+      '23:30–00:30 — Late call',
+      '',
+      'Times are in Europe/Kyiv.',
+    ].join('\n'),
+  )
+  assertEquals(message.buttons, [{ text: 'Open calendar', url: 'https://planify.example/app/calendar/?date=2026-12-18' }])
+})
+
+Deno.test('the agenda says so when the day is empty', () => {
+  const message = buildAgendaMessage('Tomorrow', '2026-12-20', agendaEvents, 'Europe/Kyiv', APP)
+  assertEquals(message.text, '<b>Tomorrow, Sun, 20 Dec</b>\n\nNothing planned.')
+})
+
+Deno.test('the connected message names every lead time', () => {
+  assertEquals(connectedMessage([15]).text.includes('I will remind you 15 minutes before each event.'), true)
+  assertEquals(connectedMessage([60]).text.includes('I will remind you 1 hour before each event.'), true)
+  assertEquals(connectedMessage([60, 10]).text.includes('I will remind you 1 hour and 10 minutes before each event.'), true)
+  assertEquals(connectedMessage([60, 30, 5]).text.includes('I will remind you 1 hour, 30 minutes and 5 minutes before each event.'), true)
+})
+
+Deno.test('the expired link message points back to Settings', () => {
+  const message = expiredLinkMessage(APP)
+  assertEquals(message.buttons, [{ text: 'Open Settings', url: 'https://planify.example/app/settings/' }])
+})
+
+Deno.test('the settings message shows the lead time and the zone in use', () => {
+  assertEquals(
+    settingsMessage([30], 'Europe/Kyiv', APP).text,
+    'Reminders: 30 minutes before an event\nTime zone: Europe/Kyiv\n\nChange both in Planify → Settings.',
+  )
+  assertEquals(settingsMessage([5], null, APP).text.split('\n')[1], 'Time zone: UTC (none saved in Planify yet)')
+  assertEquals(settingsMessage([60, 10], null, APP).text.split('\n')[0], 'Reminders: 1 hour and 10 minutes before an event')
+})
+
+Deno.test('a reminder cuts a very long title and place so the message stays within the limit', () => {
+  const message = buildReminderMessage(reminder({ title: 'T'.repeat(500), location: 'L'.repeat(500) }), APP, NOW)
+  const [title, , place] = message.text.split('\n')
+
+  assertEquals(title, `⏰ <b>${'T'.repeat(200)}…</b>`)
+  assertEquals(place, `📍 ${'L'.repeat(200)}…`)
+})
+
+Deno.test('the agenda cuts long titles and stops after 30 events', () => {
+  const busy = Array.from({ length: 34 }, (_, index) => ({
+    id: `e${index}`,
+    title: index === 0 ? 'X'.repeat(120) : `Event ${index}`,
+    start_at: `2026-12-18T${String(8 + Math.floor(index / 4)).padStart(2, '0')}:${String((index % 4) * 15).padStart(2, '0')}:00.000Z`,
+    end_at: '2026-12-18T20:00:00.000Z',
+    all_day: false,
+  }))
+  const lines = buildAgendaMessage('Today', '2026-12-18', busy, 'Europe/Kyiv', APP).text.split('\n')
+
+  assertEquals(lines[2], `10:00–22:00 — ${'X'.repeat(80)}…`)
+  assertEquals(lines.slice(2).indexOf('…and 4 more'), 30)
+  assertEquals(lines.length, 2 + 30 + 1 + 2)
+})

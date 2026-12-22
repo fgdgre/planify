@@ -1,0 +1,204 @@
+import { dayBounds, formatDay, formatTime, localDate, resolveTimeZone } from './telegram-time.ts'
+
+export type MessageButton = { text: string; url: string }
+export type OutgoingMessage = { text: string; buttons?: MessageButton[] }
+
+export type ReminderEvent = {
+  event_id: string
+  title: string | null
+  start_at: string
+  end_at: string
+  meeting_url: string | null
+  location: string | null
+  time_zone: string | null
+  note_title: string | null
+  note_text: string | null
+}
+
+export type AgendaEvent = {
+  id: string
+  title: string | null
+  start_at: string
+  end_at: string
+  all_day: boolean
+}
+
+export type BotCommand = { name: string; argument: string }
+
+const UNTITLED = 'Untitled event'
+const NOTE_PREVIEW_LENGTH = 200
+const REMINDER_LINE_LENGTH = 200
+const AGENDA_TITLE_LENGTH = 80
+const AGENDA_MAX_EVENTS = 30
+const COMMAND_RE = /^\/([a-z_]+)(?:@\w+)?(?:\s+(.*))?$/i
+
+export const COMMANDS: { command: string; description: string }[] = [
+  { command: 'today', description: "Today's events" },
+  { command: 'tomorrow', description: "Tomorrow's events" },
+  { command: 'settings', description: 'Reminder time and time zone' },
+  { command: 'help', description: 'What this bot can do' },
+  { command: 'stop', description: 'Disconnect this chat from Planify' },
+]
+
+export function escapeHtml(text: string): string {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}
+
+export function isHttpsUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+
+  try {
+    return new URL(value).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export function parseCommand(text: string): BotCommand | null {
+  const match = COMMAND_RE.exec(text.trim())
+  if (!match) return null
+
+  return { name: match[1]!.toLowerCase(), argument: (match[2] ?? '').trim() }
+}
+
+export function minutesUntil(startAt: string, now: Date): number {
+  return Math.max(0, Math.ceil((Date.parse(startAt) - now.getTime()) / 60_000))
+}
+
+const withButtons = (text: string, buttons: MessageButton[]): OutgoingMessage => {
+  const usable = buttons.filter((button) => isHttpsUrl(button.url))
+  return usable.length ? { text, buttons: usable } : { text }
+}
+
+const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Settings', url: `${appOrigin}/app/settings/` })
+
+const leadLabel = (leadMinutes: number) => (leadMinutes === 60 ? '1 hour' : `${leadMinutes} minutes`)
+
+const leadsLabel = (leadMinutes: number[]) => {
+  const labels = leadMinutes.map(leadLabel)
+  return labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels.join('')
+}
+
+const cut = (text: string, length: number) => {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  return flat.length > length ? `${flat.slice(0, length)}…` : flat
+}
+
+const titleOf = (title: string | null, length: number) => escapeHtml(cut(title ?? '', length) || UNTITLED)
+
+export function buildReminderMessage(event: ReminderEvent, appOrigin: string, now: Date): OutgoingMessage {
+  const timeZone = resolveTimeZone(event.time_zone)
+  const minutes = minutesUntil(event.start_at, now)
+  const hours = `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
+
+  const lines = [
+    `⏰ <b>${titleOf(event.title, REMINDER_LINE_LENGTH)}</b>`,
+    `${minutes ? `Starts in ${minutes} min` : 'Starts now'} · ${hours} (${timeZone})`,
+  ]
+
+  if (event.location?.trim()) lines.push(`📍 ${escapeHtml(cut(event.location, REMINDER_LINE_LENGTH))}`)
+  if (event.note_title?.trim()) lines.push(`📝 <b>${escapeHtml(cut(event.note_title, REMINDER_LINE_LENGTH))}</b>`)
+  if (event.note_text?.trim()) lines.push(escapeHtml(cut(event.note_text, NOTE_PREVIEW_LENGTH)))
+
+  const date = localDate(new Date(event.start_at), timeZone)
+
+  return withButtons(lines.join('\n'), [
+    { text: 'Join meeting', url: event.meeting_url ?? '' },
+    { text: 'Open in Planify', url: `${appOrigin}/app/calendar/?eventId=${event.event_id}&date=${date}` },
+  ])
+}
+
+export function eventsOnDay<T extends AgendaEvent>(events: T[], date: string, timeZone: string): T[] {
+  const { from, to } = dayBounds(date, timeZone)
+
+  return events
+    .filter((event) => {
+      if (event.all_day) return event.start_at.slice(0, 10) === date
+
+      const start = Date.parse(event.start_at)
+      return start >= from.getTime() && start < to.getTime()
+    })
+    .sort((left, right) => Number(right.all_day) - Number(left.all_day) || Date.parse(left.start_at) - Date.parse(right.start_at))
+}
+
+export function buildAgendaMessage(
+  dayName: 'Today' | 'Tomorrow',
+  date: string,
+  events: AgendaEvent[],
+  timeZone: string,
+  appOrigin: string,
+): OutgoingMessage {
+  const heading = `<b>${dayName}, ${formatDay(date)}</b>`
+  const dayEvents = eventsOnDay(events, date, timeZone)
+
+  if (!dayEvents.length) return { text: `${heading}\n\nNothing planned.` }
+
+  const rows = dayEvents.slice(0, AGENDA_MAX_EVENTS).map((event) => {
+    const hours = event.all_day ? 'All day' : `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
+    return `${hours} — ${titleOf(event.title, AGENDA_TITLE_LENGTH)}`
+  })
+
+  if (dayEvents.length > AGENDA_MAX_EVENTS) rows.push(`…and ${dayEvents.length - AGENDA_MAX_EVENTS} more`)
+
+  return withButtons([heading, '', ...rows, '', `Times are in ${timeZone}.`].join('\n'), [
+    { text: 'Open calendar', url: `${appOrigin}/app/calendar/?date=${date}` },
+  ])
+}
+
+export function helpMessage(): OutgoingMessage {
+  return {
+    text: [
+      'I send you a reminder before each event in your Planify calendar.',
+      '',
+      ...COMMANDS.map((item) => `/${item.command} — ${item.description}`),
+    ].join('\n'),
+  }
+}
+
+export function connectedMessage(leadMinutes: number[]): OutgoingMessage {
+  return {
+    text: [
+      '✅ This chat is now connected to your Planify account.',
+      '',
+      `I will remind you ${leadsLabel(leadMinutes)} before each event. You can change that in Planify → Settings.`,
+      '',
+      '/today — today\'s events',
+      '/help — everything I can do',
+    ].join('\n'),
+  }
+}
+
+export function expiredLinkMessage(appOrigin: string): OutgoingMessage {
+  return withButtons(
+    'This link has expired or was already used. Open Settings in Planify and press Connect Telegram again.',
+    [settingsButton(appOrigin)],
+  )
+}
+
+export function notConnectedMessage(appOrigin: string): OutgoingMessage {
+  return withButtons(
+    'This chat is not connected to a Planify account yet. Open Settings in Planify and press Connect Telegram.',
+    [settingsButton(appOrigin)],
+  )
+}
+
+export function stoppedMessage(): OutgoingMessage {
+  return { text: 'Disconnected. I will not send reminders here any more. To connect again, use Settings in Planify.' }
+}
+
+export function settingsMessage(leadMinutes: number[], savedTimeZone: string | null, appOrigin: string): OutgoingMessage {
+  const zone = savedTimeZone ? resolveTimeZone(savedTimeZone) : 'UTC (none saved in Planify yet)'
+
+  return withButtons(
+    [`Reminders: ${leadsLabel(leadMinutes)} before an event`, `Time zone: ${zone}`, '', 'Change both in Planify → Settings.'].join('\n'),
+    [settingsButton(appOrigin)],
+  )
+}
+
+export function unknownTextMessage(): OutgoingMessage {
+  return { text: `I only understand commands for now.\n\n${helpMessage().text}` }
+}
+
+export function failureMessage(): OutgoingMessage {
+  return { text: 'Something went wrong on our side. Please try again in a minute.' }
+}

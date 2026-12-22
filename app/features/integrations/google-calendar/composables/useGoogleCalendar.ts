@@ -1,40 +1,9 @@
-import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useDb } from '@shared/api/supabase'
 import { useToast } from "@shared/lib/toast";
 import { useGoogleAccounts, useGoogleCalendarStore } from "@entities/google-account";
 import { pickStaleAccountIds } from "@features/integrations/google-calendar/helpers/sync";
-import { API, type ApiFunction } from '@shared/constants/api'
-
-/** Error thrown when an Edge Function answers with a non-2xx status. */
-export class EdgeFunctionError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly code: string,
-  ) {
-    super(`Edge function failed: ${code} (${status})`)
-    this.name = 'EdgeFunctionError'
-  }
-}
-
-/** Reads the status and the `{ error: code }` body the Edge Functions answer failures with. */
-async function toEdgeFunctionError({ context }: FunctionsHttpError): Promise<EdgeFunctionError> {
-  const response = context as Response
-  let payload: { error?: unknown } | null = null
-
-  try {
-    payload = await response.json()
-  } catch {
-    payload = null
-  }
-
-  return new EdgeFunctionError(response.status, typeof payload?.error === 'string' ? payload.error : 'request_failed')
-}
-
-type EdgeFunctionRequest = {
-  method?: 'GET' | 'POST'
-  query?: Record<string, string>
-  body?: Record<string, unknown>
-}
+import { API } from '@shared/constants/api'
+import { callEdgeFunction } from '@shared/api/edge-functions'
 
 /** Shared across composable instances so overlapping callers join one sync run instead of starting another. */
 let inflightSync: Promise<boolean> | null = null
@@ -45,26 +14,6 @@ export const useGoogleCalendar = () => {
   const { showErrorToast } = useToast()
   const googleCalendarStore = useGoogleCalendarStore()
   const { fetchConnectedAccounts } = useGoogleAccounts()
-
-  /**
-   * Calls an Edge Function through the client, which adds the session's JWT and
-   * the API key itself (and, in demo mode, answers from memory). The client's
-   * `invoke` has no query option, so the query rides on the function name.
-   * HTTP failures surface as `EdgeFunctionError` carrying the server's `error` code.
-   */
-  const callEdgeFunction = async <T = Record<string, unknown>>(
-    name: ApiFunction,
-    { method = 'POST', query, body }: EdgeFunctionRequest = {},
-  ): Promise<T> => {
-    const path = query ? `${name}?${new URLSearchParams(query)}` : name
-    const { data, error } = await supabase.functions.invoke<T>(path, { method, body })
-
-    if (error) {
-      throw error instanceof FunctionsHttpError ? await toEdgeFunctionError(error) : error
-    }
-
-    return data as T
-  }
 
   const connectGoogle = async () => {
     const { url } = await callEdgeFunction<{ url?: string }>(API.FUNCTIONS.GOOGLE_OAUTH_START, {
