@@ -18,7 +18,7 @@ const due = (id: string, userId: string, chatId: number): DueReminder => ({
   location: null,
   time_zone: 'Europe/Kyiv',
   note_title: null,
-  note_text: null,
+  note_content: null,
   organizer: null,
   message_details: ['location', 'meeting', 'notes'],
 })
@@ -103,14 +103,15 @@ Deno.test('a reminder that was sent but could not be recorded is counted and the
   assertEquals(log, ['send:1', 'record:a', 'send:2', 'record:b'])
 })
 
-Deno.test('a reminder Telegram refuses with its buttons is sent again as plain text', async () => {
+Deno.test('a reminder Telegram refuses is sent again as plain text, without buttons and formatting', async () => {
   const withLink = { ...due('a', 'u1', 1), meeting_url: 'https://meet.example/a' }
   const { run, log, sent } = setup([withLink], { 1: [{ ok: false, reason: 'failed' }, { ok: true }] })
 
   assertEquals(await run(), { due: 1, sent: 1, blocked: 0, failed: 0, unrecorded: 0 })
   assertEquals(log, ['send:1', 'send:1', 'record:a'])
   assertEquals(sent[0]!.message.buttons?.length, 2)
-  assertEquals(sent[1]!.message, { text: sent[0]!.message.text })
+  assertEquals(sent[0]!.message.text.includes('<b>'), true)
+  assertEquals(sent[1]!.message, { text: sent[0]!.message.text.replaceAll(/<\/?b>/g, '') })
 })
 
 Deno.test('a reminder without buttons is not sent twice after a failure', async () => {

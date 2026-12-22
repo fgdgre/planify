@@ -25,7 +25,7 @@ const reminder = (overrides: Record<string, unknown> = {}) => ({
   location: null,
   time_zone: 'Europe/Kyiv',
   note_title: null,
-  note_text: null,
+  note_content: null,
   organizer: 'Anna <Karpenko>',
   message_details: ['location', 'meeting', 'notes'],
   ...overrides,
@@ -90,7 +90,7 @@ Deno.test('a reminder says "Starts now" at zero minutes', () => {
 
 Deno.test('a reminder adds the place and the first linked note, cut to a short preview', () => {
   const message = buildReminderMessage(
-    reminder({ location: 'Room <4>', note_title: 'Agenda', note_text: `${'a'.repeat(300)} tail` }),
+    reminder({ location: 'Room <4>', note_title: 'Agenda', note_content: `<p><strong>${'a'.repeat(700)}</strong> tail</p>` }),
     APP,
     NOW,
   )
@@ -98,7 +98,7 @@ Deno.test('a reminder adds the place and the first linked note, cut to a short p
 
   assertEquals(lines[2], '📍 Room &lt;4&gt;')
   assertEquals(lines[3], '📝 <b>Agenda</b>')
-  assertEquals(lines[4], `${'a'.repeat(200)}…`)
+  assertEquals(lines[4], `<b>${'a'.repeat(600)}…</b>`)
 })
 
 Deno.test('a reminder leaves out the Join button when the link is not https', () => {
@@ -112,7 +112,7 @@ Deno.test('a reminder has no buttons at all when the app address is not https', 
 })
 
 Deno.test('a reminder shows only the details that were chosen', () => {
-  const full = { location: 'Room 4', note_title: 'Agenda', note_text: 'Budget first' }
+  const full = { location: 'Room 4', note_title: 'Agenda', note_content: '<p>Budget <strong>first</strong></p><ul><li><p>Rent</p></li></ul>' }
   const linesWith = (message_details: string[]) => buildReminderMessage(reminder({ ...full, message_details }), APP, NOW).text.split('\n').slice(2)
   const buttonsWith = (message_details: string[]) =>
     buildReminderMessage(reminder({ ...full, message_details }), APP, NOW).buttons?.map((button) => button.text)
@@ -121,7 +121,8 @@ Deno.test('a reminder shows only the details that were chosen', () => {
     '📍 Room 4',
     '👤 Anna &lt;Karpenko&gt;',
     '📝 <b>Agenda</b>',
-    'Budget first',
+    'Budget <b>first</b>',
+    '• Rent',
   ])
   assertEquals(linesWith(['organizer']), ['👤 Anna &lt;Karpenko&gt;'])
   assertEquals(linesWith([]), [])

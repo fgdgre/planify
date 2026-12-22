@@ -1,3 +1,4 @@
+import { noteToTelegramHtml, stripTags } from './telegram-note.ts'
 import { dayBounds, formatDay, formatTime, localDate, resolveTimeZone } from './telegram-time.ts'
 
 export type MessageButton = { text: string; url: string }
@@ -12,7 +13,7 @@ export type ReminderEvent = {
   location: string | null
   time_zone: string | null
   note_title: string | null
-  note_text: string | null
+  note_content: string | null
   organizer: string | null
   message_details: string[]
 }
@@ -32,7 +33,7 @@ export type AgendaEvent = {
 export type BotCommand = { name: string; argument: string }
 
 const UNTITLED = 'Untitled event'
-const NOTE_PREVIEW_LENGTH = 200
+const NOTE_PREVIEW_LENGTH = 600
 const REMINDER_LINE_LENGTH = 200
 const AGENDA_LINE_LENGTH = 80
 const AGENDA_MAX_EVENTS = 30
@@ -121,7 +122,9 @@ export function buildReminderMessage(event: ReminderEvent, appOrigin: string, no
   if (shows('location') && event.location?.trim()) lines.push(`📍 ${escapeHtml(cut(event.location, REMINDER_LINE_LENGTH))}`)
   if (shows('organizer') && event.organizer?.trim()) lines.push(`👤 ${escapeHtml(cut(event.organizer, REMINDER_LINE_LENGTH))}`)
   if (shows('notes') && event.note_title?.trim()) lines.push(`📝 <b>${escapeHtml(cut(event.note_title, REMINDER_LINE_LENGTH))}</b>`)
-  if (shows('notes') && event.note_text?.trim()) lines.push(escapeHtml(cut(event.note_text, NOTE_PREVIEW_LENGTH)))
+
+  const note = shows('notes') && noteToTelegramHtml(event.note_content, NOTE_PREVIEW_LENGTH)
+  if (note) lines.push(note)
 
   const date = localDate(new Date(event.start_at), timeZone)
 
@@ -159,7 +162,7 @@ const agendaDetails = (event: AgendaEvent, details: string[]) => {
   return Object.entries(lines).flatMap(([detail, line]) => (line && details.includes(detail) ? [`${AGENDA_DETAIL_INDENT}${line}`] : []))
 }
 
-const visibleLength = (html: string) => html.replace(/<[^>]+>/g, '').length
+const visibleLength = (html: string) => stripTags(html).length
 
 const fitting = (rows: string[]) => {
   let length = 0
