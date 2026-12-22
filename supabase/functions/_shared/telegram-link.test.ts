@@ -9,6 +9,7 @@ import {
   isLinkToken,
   linkTokenExpiry,
   normalizeLeadMinutes,
+  normalizeMessageDetails,
   safeEqual,
 } from './telegram-link.ts'
 
@@ -66,6 +67,18 @@ Deno.test('normalizeLeadMinutes drops repeats before counting', () => {
 Deno.test('normalizeLeadMinutes refuses anything else', () => {
   for (const bad of [[], [5, 10, 15, 30], [7], ['15'], [15, null], [15, 129600], 15, '15', null, undefined, { 0: 15 }]) {
     assertEquals(normalizeLeadMinutes(bad), null, JSON.stringify(bad))
+  }
+})
+
+Deno.test('normalizeMessageDetails keeps the offered details in one order, and none is a valid choice', () => {
+  assertEquals(normalizeMessageDetails(['notes', 'location', 'notes']), ['location', 'notes'])
+  assertEquals(normalizeMessageDetails(['notes', 'organizer', 'meeting', 'location']), ['location', 'meeting', 'organizer', 'notes'])
+  assertEquals(normalizeMessageDetails([]), [])
+})
+
+Deno.test('normalizeMessageDetails refuses anything else', () => {
+  for (const bad of [['password'], ['notes', 1], [null], 'notes', null, undefined, { 0: 'notes' }]) {
+    assertEquals(normalizeMessageDetails(bad), null, JSON.stringify(bad))
   }
 })
 

@@ -2,8 +2,15 @@ import { buildCorsHeaders } from '../_shared/cors.ts'
 import { createAdminClient, getEnv, requireUser } from '../_shared/google.ts'
 import { HttpError, errorResponse, jsonResponse, readJsonBody } from '../_shared/http.ts'
 import { getBotUsername } from '../_shared/telegram-api.ts'
-import { buildDeepLink, createLinkToken, hashLinkToken, linkTokenExpiry, normalizeLeadMinutes } from '../_shared/telegram-link.ts'
-import { readLinkStatus, removeLink, saveLeadMinutes, saveLinkToken } from '../_shared/telegram-store.ts'
+import {
+  buildDeepLink,
+  createLinkToken,
+  hashLinkToken,
+  linkTokenExpiry,
+  normalizeLeadMinutes,
+  normalizeMessageDetails,
+} from '../_shared/telegram-link.ts'
+import { readLinkStatus, removeLink, saveLeadMinutes, saveLinkToken, saveMessageDetails } from '../_shared/telegram-store.ts'
 
 let cachedBotUsername: string | null = null
 
@@ -33,7 +40,7 @@ Deno.serve(async (req) => {
       return jsonResponse(await readLinkStatus(admin, user.id), { headers: cors })
     }
 
-    const body = await readJsonBody<{ action?: unknown; leadMinutes?: unknown }>(req)
+    const body = await readJsonBody<{ action?: unknown; leadMinutes?: unknown; messageDetails?: unknown }>(req)
 
     if (body.action === 'connect') {
       const username = await botUsername()
@@ -50,6 +57,15 @@ Deno.serve(async (req) => {
       if (!leadMinutes) throw new HttpError(400, 'invalid_lead_minutes')
 
       await saveLeadMinutes(admin, user.id, leadMinutes)
+
+      return jsonResponse(await readLinkStatus(admin, user.id), { headers: cors })
+    }
+
+    if (body.action === 'set_details') {
+      const details = normalizeMessageDetails(body.messageDetails)
+      if (!details) throw new HttpError(400, 'invalid_message_details')
+
+      await saveMessageDetails(admin, user.id, details)
 
       return jsonResponse(await readLinkStatus(admin, user.id), { headers: cors })
     }

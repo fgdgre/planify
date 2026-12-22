@@ -1,15 +1,13 @@
 import type { createAdminClient } from './google.ts'
 import { HttpError } from './http.ts'
 import type { BotStore, ChatLink } from './telegram-bot.ts'
-import { DEFAULT_LEAD_MINUTES, type LeadMinutes } from './telegram-link.ts'
+import { DEFAULT_LEAD_MINUTES, DEFAULT_MESSAGE_DETAILS, type LeadMinutes, type MessageDetail } from './telegram-link.ts'
 import type { AgendaEvent } from './telegram-messages.ts'
 import type { DueReminder, ReminderStore } from './telegram-remind.ts'
 
 type Admin = ReturnType<typeof createAdminClient>
 
-export type LinkStatus = { linked: boolean; username: string | null; leadMinutes: number[] }
-
-type LinkRow = { user_id: string; lead_minutes: number[] }
+export type LinkStatus = { linked: boolean; username: string | null; leadMinutes: number[]; messageDetails: string[] }
 
 const UNIQUE_VIOLATION = '23505'
 const MAX_REMINDERS_PER_RUN = 200
@@ -26,7 +24,7 @@ export async function removeLink(admin: Admin, userId: string): Promise<void> {
 export async function readLinkStatus(admin: Admin, userId: string): Promise<LinkStatus> {
   const { data, error } = await admin
     .from('telegram_links')
-    .select('chat_id, telegram_username, lead_minutes')
+    .select('chat_id, telegram_username, lead_minutes, message_details')
     .eq('user_id', userId)
     .maybeSingle()
   ensure(error)
@@ -35,6 +33,7 @@ export async function readLinkStatus(admin: Admin, userId: string): Promise<Link
     linked: data?.chat_id != null,
     username: data?.chat_id != null ? data.telegram_username ?? null : null,
     leadMinutes: data?.lead_minutes ?? DEFAULT_LEAD_MINUTES,
+    messageDetails: data?.message_details ?? DEFAULT_MESSAGE_DETAILS,
   }
 }
 
@@ -52,6 +51,13 @@ export async function saveLeadMinutes(admin: Admin, userId: string, leadMinutes:
   ensure(error)
 }
 
+export async function saveMessageDetails(admin: Admin, userId: string, details: MessageDetail[]): Promise<void> {
+  const { error } = await admin
+    .from('telegram_links')
+    .upsert({ user_id: userId, message_details: details }, { onConflict: 'user_id' })
+  ensure(error)
+}
+
 const savedTimeZone = async (admin: Admin, userId: string): Promise<string | null> => {
   const { data, error } = await admin.from('settings').select('preferences').eq('user_id', userId).maybeSingle()
   ensure(error)
@@ -60,20 +66,43 @@ const savedTimeZone = async (admin: Admin, userId: string): Promise<string | nul
   return typeof timeZone === 'string' ? timeZone : null
 }
 
-const toChatLink = async (admin: Admin, row: LinkRow | null): Promise<ChatLink | null> =>
-  row ? { userId: row.user_id, leadMinutes: row.lead_minutes, timeZone: await savedTimeZone(admin, row.user_id) } : null
+const noteTitlesByEvent = async (admin: Admin, userId: string, eventIds: string[]): Promise<Map<string, string[]>> => {
+  const titles = new Map<string, string[]>()
+  if (!eventIds.length) return titles
+
+  const { data, error } = await admin
+    .from('note_events')
+    .select('calendar_event_id, notes(title)')
+    .eq('user_id', userId)
+    .in('calendar_event_id', eventIds)
+    .order('created_at')
+  ensure(error)
+
+  for (const link of (data ?? []) as unknown as { calendar_event_id: string; notes: { title: string | null } | null }[]) {
+    const title = link.notes?.title?.trim()
+    if (title) titles.set(link.calendar_event_id, [...(titles.get(link.calendar_event_id) ?? []), title])
+  }
+
+  return titles
+}
 
 export function createBotStore(admin: Admin): BotStore {
   return {
     async findLink(chatId) {
       const { data, error } = await admin
         .from('telegram_links')
-        .select('user_id, lead_minutes')
+        .select('user_id, lead_minutes, message_details')
         .eq('chat_id', chatId)
         .maybeSingle()
       ensure(error)
+      if (!data) return null
 
-      return toChatLink(admin, data)
+      return {
+        userId: data.user_id,
+        leadMinutes: data.lead_minutes,
+        messageDetails: data.message_details,
+        timeZone: await savedTimeZone(admin, data.user_id),
+      }
     },
 
     async claimLink(tokenHash, chatId, username) {
@@ -84,7 +113,8 @@ export function createBotStore(admin: Admin): BotStore {
       })
       ensure(error)
 
-      return toChatLink(admin, (data as LinkRow[] | null)?.[0] ?? null)
+      const row = (data as { lead_minutes: number[] }[] | null)?.[0]
+      return row ? { leadMinutes: row.lead_minutes } : null
     },
 
     removeLink: (userId) => removeLink(admin, userId),
@@ -92,7 +122,7 @@ export function createBotStore(admin: Admin): BotStore {
     async listEvents(userId, from, to) {
       const { data, error } = await admin
         .from('calendar_events')
-        .select('id, title, start_at, end_at, all_day')
+        .select('id, title, start_at, end_at, all_day, location, meeting_url, organizer_name, organizer_email, creator_email')
         .eq('user_id', userId)
         .neq('status', 'cancelled')
         .gte('start_at', from.toISOString())
@@ -100,7 +130,14 @@ export function createBotStore(admin: Admin): BotStore {
         .order('start_at')
       ensure(error)
 
-      return (data ?? []) as AgendaEvent[]
+      const rows = data ?? []
+      const notes = await noteTitlesByEvent(admin, userId, rows.map((row) => row.id))
+
+      return rows.map(({ organizer_name: name, organizer_email: email, creator_email: creator, ...event }): AgendaEvent => ({
+        ...event,
+        organizer: name?.trim() || email || creator,
+        notes: notes.get(event.id) ?? [],
+      }))
     },
   }
 }

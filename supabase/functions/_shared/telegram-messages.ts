@@ -13,6 +13,8 @@ export type ReminderEvent = {
   time_zone: string | null
   note_title: string | null
   note_text: string | null
+  organizer: string | null
+  message_details: string[]
 }
 
 export type AgendaEvent = {
@@ -21,6 +23,10 @@ export type AgendaEvent = {
   start_at: string
   end_at: string
   all_day: boolean
+  location: string | null
+  meeting_url: string | null
+  organizer: string | null
+  notes: string[]
 }
 
 export type BotCommand = { name: string; argument: string }
@@ -28,14 +34,16 @@ export type BotCommand = { name: string; argument: string }
 const UNTITLED = 'Untitled event'
 const NOTE_PREVIEW_LENGTH = 200
 const REMINDER_LINE_LENGTH = 200
-const AGENDA_TITLE_LENGTH = 80
+const AGENDA_LINE_LENGTH = 80
 const AGENDA_MAX_EVENTS = 30
+const AGENDA_MAX_LENGTH = 3800
+const AGENDA_DETAIL_INDENT = '      '
 const COMMAND_RE = /^\/([a-z_]+)(?:@\w+)?(?:\s+(.*))?$/i
 
 export const COMMANDS: { command: string; description: string }[] = [
   { command: 'today', description: "Today's events" },
   { command: 'tomorrow', description: "Tomorrow's events" },
-  { command: 'settings', description: 'Reminder time and time zone' },
+  { command: 'settings', description: 'Reminders, message details and time zone' },
   { command: 'help', description: 'What this bot can do' },
   { command: 'stop', description: 'Disconnect this chat from Planify' },
 ]
@@ -78,10 +86,18 @@ const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Sett
 
 const leadLabel = (leadMinutes: number) => (leadMinutes === 60 ? '1 hour' : `${leadMinutes} minutes`)
 
-const leadsLabel = (leadMinutes: number[]) => {
-  const labels = leadMinutes.map(leadLabel)
-  return labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels.join('')
+const DETAIL_LABELS: Record<string, string> = {
+  location: 'location',
+  meeting: 'meeting link',
+  organizer: 'organizer',
+  notes: 'notes',
 }
+
+const listed = (labels: string[]) => (labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels.join(''))
+
+const leadsLabel = (leadMinutes: number[]) => listed(leadMinutes.map(leadLabel))
+
+const detailsLabel = (details: string[]) => listed(details.map((detail) => DETAIL_LABELS[detail] ?? detail)) || 'title and time only'
 
 const cut = (text: string, length: number) => {
   const flat = text.replace(/\s+/g, ' ').trim()
@@ -95,19 +111,22 @@ export function buildReminderMessage(event: ReminderEvent, appOrigin: string, no
   const minutes = minutesUntil(event.start_at, now)
   const hours = `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
 
+  const shows = (detail: string) => event.message_details.includes(detail)
+
   const lines = [
     `⏰ <b>${titleOf(event.title, REMINDER_LINE_LENGTH)}</b>`,
     `${minutes ? `Starts in ${minutes} min` : 'Starts now'} · ${hours} (${timeZone})`,
   ]
 
-  if (event.location?.trim()) lines.push(`📍 ${escapeHtml(cut(event.location, REMINDER_LINE_LENGTH))}`)
-  if (event.note_title?.trim()) lines.push(`📝 <b>${escapeHtml(cut(event.note_title, REMINDER_LINE_LENGTH))}</b>`)
-  if (event.note_text?.trim()) lines.push(escapeHtml(cut(event.note_text, NOTE_PREVIEW_LENGTH)))
+  if (shows('location') && event.location?.trim()) lines.push(`📍 ${escapeHtml(cut(event.location, REMINDER_LINE_LENGTH))}`)
+  if (shows('organizer') && event.organizer?.trim()) lines.push(`👤 ${escapeHtml(cut(event.organizer, REMINDER_LINE_LENGTH))}`)
+  if (shows('notes') && event.note_title?.trim()) lines.push(`📝 <b>${escapeHtml(cut(event.note_title, REMINDER_LINE_LENGTH))}</b>`)
+  if (shows('notes') && event.note_text?.trim()) lines.push(escapeHtml(cut(event.note_text, NOTE_PREVIEW_LENGTH)))
 
   const date = localDate(new Date(event.start_at), timeZone)
 
   return withButtons(lines.join('\n'), [
-    { text: 'Join meeting', url: event.meeting_url ?? '' },
+    { text: 'Join meeting', url: (shows('meeting') && event.meeting_url) || '' },
     { text: 'Open in Planify', url: eventUrl(appOrigin, event.event_id, date) },
   ])
 }
@@ -127,6 +146,28 @@ export function eventsOnDay<T extends AgendaEvent>(events: T[], date: string, ti
 
 const hasEnded = (event: AgendaEvent, now: Date) => !event.all_day && Date.parse(event.end_at) <= now.getTime()
 
+const agendaDetails = (event: AgendaEvent, details: string[]) => {
+  const { location, organizer, meeting_url: meetingUrl } = event
+  const notes = event.notes.filter((title) => title.trim()).join(', ')
+  const lines: Record<string, string | false> = {
+    location: Boolean(location?.trim()) && `📍 ${escapeHtml(cut(location!, AGENDA_LINE_LENGTH))}`,
+    organizer: Boolean(organizer?.trim()) && `👤 ${escapeHtml(cut(organizer!, AGENDA_LINE_LENGTH))}`,
+    meeting: isHttpsUrl(meetingUrl) && `🎥 ${anchor(meetingUrl, 'Join meeting')}`,
+    notes: Boolean(notes) && `📝 ${escapeHtml(cut(notes, AGENDA_LINE_LENGTH))}`,
+  }
+
+  return Object.entries(lines).flatMap(([detail, line]) => (line && details.includes(detail) ? [`${AGENDA_DETAIL_INDENT}${line}`] : []))
+}
+
+const visibleLength = (html: string) => html.replace(/<[^>]+>/g, '').length
+
+const fitting = (rows: string[]) => {
+  let length = 0
+  const firstOverflow = rows.findIndex((row) => (length += visibleLength(row) + 1) > AGENDA_MAX_LENGTH)
+
+  return rows.slice(0, Math.min(firstOverflow === -1 ? rows.length : firstOverflow, AGENDA_MAX_EVENTS))
+}
+
 export function buildAgendaMessage(
   dayName: 'Today' | 'Tomorrow',
   date: string,
@@ -134,20 +175,23 @@ export function buildAgendaMessage(
   timeZone: string,
   appOrigin: string,
   now: Date,
+  details: string[],
 ): OutgoingMessage {
   const heading = `<b>${dayName}, ${formatDay(date)}</b>`
   const dayEvents = eventsOnDay(events, date, timeZone)
 
   if (!dayEvents.length) return { text: `${heading}\n\nNothing planned.` }
 
-  const rows = dayEvents.slice(0, AGENDA_MAX_EVENTS).map((event) => {
+  const allRows = dayEvents.map((event) => {
     const hours = event.all_day ? 'All day' : `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
-    const row = `${anchor(eventUrl(appOrigin, event.id, date), hours)} — ${titleOf(event.title, AGENDA_TITLE_LENGTH)}`
+    const row = `${anchor(eventUrl(appOrigin, event.id, date), hours)} — ${titleOf(event.title, AGENDA_LINE_LENGTH)}`
 
-    return hasEnded(event, now) ? `<s>${row}</s>` : row
+    return hasEnded(event, now) ? `<s>${row}</s>` : [row, ...agendaDetails(event, details)].join('\n')
   })
+  const rows = fitting(allRows)
+  const leftOut = allRows.length - rows.length
 
-  if (dayEvents.length > AGENDA_MAX_EVENTS) rows.push(`…and ${dayEvents.length - AGENDA_MAX_EVENTS} more`)
+  if (leftOut) rows.push(`…and ${leftOut} more`)
 
   return withButtons([heading, '', ...rows, '', `Times are in ${timeZone}.`].join('\n'), [
     { text: 'Open calendar', url: `${appOrigin}/app/calendar/?date=${date}` },
@@ -195,11 +239,22 @@ export function stoppedMessage(): OutgoingMessage {
   return { text: 'Disconnected. I will not send reminders here any more. To connect again, use Settings in Planify.' }
 }
 
-export function settingsMessage(leadMinutes: number[], savedTimeZone: string | null, appOrigin: string): OutgoingMessage {
+export function settingsMessage(
+  leadMinutes: number[],
+  details: string[],
+  savedTimeZone: string | null,
+  appOrigin: string,
+): OutgoingMessage {
   const zone = savedTimeZone ? resolveTimeZone(savedTimeZone) : 'UTC. Open Planify once and I will use yours.'
 
   return withButtons(
-    [`Reminders: ${leadsLabel(leadMinutes)} before an event`, `Time zone: ${zone}`, '', 'Change both in Planify → Settings.'].join('\n'),
+    [
+      `Reminders: ${leadsLabel(leadMinutes)} before an event`,
+      `Messages show: ${detailsLabel(details)}`,
+      `Time zone: ${zone}`,
+      '',
+      'Change these in Planify → Settings.',
+    ].join('\n'),
     [settingsButton(appOrigin)],
   )
 }

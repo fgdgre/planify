@@ -19,6 +19,8 @@ const due = (id: string, userId: string, chatId: number): DueReminder => ({
   time_zone: 'Europe/Kyiv',
   note_title: null,
   note_text: null,
+  organizer: null,
+  message_details: ['location', 'meeting', 'notes'],
 })
 
 const setup = (
