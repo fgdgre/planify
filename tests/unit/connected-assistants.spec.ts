@@ -22,6 +22,12 @@ describe('connected assistants', () => {
     expect(useConnectedAssistants().address).toBe('https://ref.supabase.test/functions/v1/mcp')
   })
 
+  it('gives the command that adds it to Claude Code', () => {
+    expect(useConnectedAssistants().claudeCodeCommand).toBe(
+      'claude mcp add --transport http --scope user planify https://ref.supabase.test/functions/v1/mcp',
+    )
+  })
+
   it('lists them, the newest first', async () => {
     const connected = useConnectedAssistants()
     await connected.load()

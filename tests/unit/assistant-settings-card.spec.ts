@@ -9,11 +9,12 @@ vi.mock('@features/integrations/assistants/composables/connected-assistants', ()
 import AssistantSettings from '@features/integrations/assistants/components/AssistantSettings.vue'
 
 const ADDRESS = 'https://ref.supabase.test/functions/v1/mcp'
+const COMMAND = `claude mcp add --transport http --scope user planify ${ADDRESS}`
 const CLAUDE = { id: '1', name: 'Claude', connectedAt: '2026-12-20T10:00:00Z' }
 
 const useList = (overrides: Record<string, unknown> = {}) => {
   const actions = { load: vi.fn(), disconnect: vi.fn() }
-  connected.current = { address: ADDRESS, assistants: ref([CLAUDE]), isLoading: ref(false), isBusy: ref(false), error: ref(null), ...actions, ...overrides }
+  connected.current = { address: ADDRESS, claudeCodeCommand: COMMAND, assistants: ref([CLAUDE]), isLoading: ref(false), isBusy: ref(false), error: ref(null), ...actions, ...overrides }
   return actions
 }
 
@@ -35,6 +36,21 @@ describe('assistant settings card', () => {
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith(ADDRESS)
     expect(card.get('[data-testid="assistant-copy"]').text()).toBe('Copied')
+  })
+
+  it('offers a command for Claude Code and marks only what was copied', async () => {
+    useList()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const card = mountCard()
+
+    expect(card.get('[data-testid="assistant-command"]').text()).toBe(COMMAND)
+    await card.get('[data-testid="assistant-copy-command"]').trigger('click')
+    await flushPromises()
+
+    expect(writeText).toHaveBeenCalledWith(COMMAND)
+    expect(card.get('[data-testid="assistant-copy-command"]').text()).toBe('Copied')
+    expect(card.get('[data-testid="assistant-copy"]').text()).toBe('Copy')
   })
 
   it('does not say Copied when the browser refused', async () => {
