@@ -613,6 +613,7 @@ export type Database = {
           link_token_expires_at: string | null
           link_token_hash: string | null
           linked_at: string | null
+          message_details: string[]
           telegram_username: string | null
           user_id: string
         }
@@ -624,6 +625,7 @@ export type Database = {
           link_token_expires_at?: string | null
           link_token_hash?: string | null
           linked_at?: string | null
+          message_details?: string[]
           telegram_username?: string | null
           user_id: string
         }
@@ -634,6 +636,7 @@ export type Database = {
           link_token_expires_at?: string | null
           link_token_hash?: string | null
           linked_at?: string | null
+          message_details?: string[]
           telegram_username?: string | null
           user_id?: string
         }
@@ -672,8 +675,10 @@ export type Database = {
           lead_minutes: number
           location: string
           meeting_url: string
-          note_text: string
+          message_details: string[]
+          note_content: string
           note_title: string
+          organizer: string
           start_at: string
           time_zone: string
           title: string

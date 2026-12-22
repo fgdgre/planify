@@ -1,4 +1,5 @@
 import type { SendResult } from './telegram-api.ts'
+import { stripTags } from './telegram-note.ts'
 import { type OutgoingMessage, type ReminderEvent, buildReminderMessage } from './telegram-messages.ts'
 
 export type DueReminder = ReminderEvent & { user_id: string; chat_id: number; lead_minutes: number }
@@ -30,7 +31,7 @@ export async function sendDueReminders({ store, send, appOrigin, now }: Reminder
     let result = await send(reminder.chat_id, message)
 
     if (!result.ok && result.reason === 'failed' && message.buttons) {
-      result = await send(reminder.chat_id, { text: message.text })
+      result = await send(reminder.chat_id, { text: stripTags(message.text) })
     }
 
     if (result.ok) {

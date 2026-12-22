@@ -22,7 +22,7 @@ returns table (
   location text,
   time_zone text,
   note_title text,
-  note_text text,
+  note_content text,
   organizer text,
   message_details text[]
 )
@@ -44,7 +44,7 @@ as $$
       calendar_events.location,
       settings.preferences ->> 'timeZone' as time_zone,
       first_note.title as note_title,
-      first_note.content_text as note_text,
+      first_note.content as note_content,
       coalesce(nullif(btrim(calendar_events.organizer_name), ''), calendar_events.organizer_email, calendar_events.creator_email) as organizer,
       telegram_links.message_details
     from public.calendar_events
@@ -52,7 +52,7 @@ as $$
     cross join lateral unnest(telegram_links.lead_minutes) as reminder(lead_minutes)
     left join public.settings on settings.user_id = calendar_events.user_id
     left join lateral (
-      select notes.title, notes.content_text
+      select notes.title, notes.content
       from public.note_events
       inner join public.notes on notes.id = note_events.note_id
       where note_events.calendar_event_id = calendar_events.id
