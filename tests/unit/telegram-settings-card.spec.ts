@@ -15,6 +15,12 @@ const OPTIONS = [
   { minutes: 60, label: '1 hour', checked: true, disabled: false },
 ]
 
+const DETAILS = [
+  { value: 'location', label: 'Location', checked: true, disabled: false },
+  { value: 'organizer', label: 'Organizer', checked: false, disabled: false },
+  { value: 'notes', label: 'Notes', checked: true, disabled: true },
+]
+
 const SupaCheckbox = defineComponent({
   props: { modelValue: Boolean, label: String, disabled: Boolean, testId: String },
   emits: ['update:modelValue'],
@@ -32,11 +38,12 @@ const SupaCheckbox = defineComponent({
 })
 
 const useLink = (overrides: Record<string, unknown> = {}) => {
-  const actions = { load: vi.fn(), connect: vi.fn(), toggleLead: vi.fn(), disconnect: vi.fn() }
+  const actions = { load: vi.fn(), connect: vi.fn(), toggleLead: vi.fn(), toggleDetail: vi.fn(), disconnect: vi.fn() }
   link.current = {
     status: ref({ linked: false, username: null, leadMinutes: [15] }),
     connectUrl: ref(null),
     leadOptions: ref(OPTIONS),
+    detailOptions: ref(DETAILS),
     isLoading: ref(false),
     isBusy: ref(false),
     error: ref(null),
@@ -124,6 +131,23 @@ describe('TelegramSettings', () => {
     await mountCard().find('[data-testid="telegram-lead-5"]').setValue(true)
 
     expect(toggleLead).toHaveBeenCalledWith(5)
+  })
+
+  it('offers every message detail and marks the ones in use', () => {
+    useLink()
+    const boxes = mountCard().findAll('[data-testid^="telegram-detail-"]')
+
+    expect(boxes.map((box) => box.attributes('data-testid'))).toEqual(['telegram-detail-location', 'telegram-detail-organizer', 'telegram-detail-notes'])
+    expect(boxes.map((box) => (box.element as HTMLInputElement).checked)).toEqual([true, false, true])
+    expect(boxes.map((box) => (box.element as HTMLInputElement).disabled)).toEqual([false, false, true])
+  })
+
+  it('switches a message detail when its box is clicked', async () => {
+    const { toggleDetail } = useLink()
+
+    await mountCard().find('[data-testid="telegram-detail-organizer"]').setValue(true)
+
+    expect(toggleDetail).toHaveBeenCalledWith('organizer')
   })
 
   it('shows Loading until the status has loaded and keeps Connect off', () => {
