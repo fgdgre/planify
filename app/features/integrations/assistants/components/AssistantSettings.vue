@@ -2,16 +2,16 @@
 import { onMounted, ref } from 'vue'
 import { useConnectedAssistants } from '../composables/connected-assistants'
 
-const { address, assistants, isLoading, isBusy, error, load, disconnect } = useConnectedAssistants()
+const { address, claudeCodeCommand, assistants, isLoading, isBusy, error, load, disconnect } = useConnectedAssistants()
 
-const isCopied = ref(false)
+const copiedText = ref('')
 
-const copyAddress = async () => {
+const copy = async (text: string) => {
   try {
-    await navigator.clipboard.writeText(address)
-    isCopied.value = true
+    await navigator.clipboard.writeText(text)
+    copiedText.value = text
   } catch {
-    isCopied.value = false
+    copiedText.value = ''
   }
 }
 
@@ -32,13 +32,27 @@ onMounted(load)
         <div class="min-w-0">
           <p class="text-sm font-medium">Server address</p>
           <p class="text-xs text-muted-foreground">
-            Add it as a custom connector in your assistant, then sign in and allow access.
+            Add it as a custom connector in your assistant, then sign in and allow access. On a Claude Team or Enterprise plan only an owner can add it.
           </p>
           <p class="mt-2 break-all font-mono text-xs" data-testid="assistant-address">{{ address }}</p>
         </div>
 
-        <SupaButton color="primary" size="sm" test-id="assistant-copy" @click="copyAddress">
-          {{ isCopied ? 'Copied' : 'Copy' }}
+        <SupaButton color="primary" size="sm" test-id="assistant-copy" @click="copy(address)">
+          {{ copiedText === address ? 'Copied' : 'Copy' }}
+        </SupaButton>
+      </div>
+
+      <div class="flex flex-col gap-3 p-4 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-4">
+        <div class="min-w-0">
+          <p class="text-sm font-medium">Claude Code</p>
+          <p class="text-xs text-muted-foreground">
+            Run this in a terminal, then type /mcp in Claude Code, pick planify and sign in.
+          </p>
+          <p class="mt-2 break-all font-mono text-xs" data-testid="assistant-command">{{ claudeCodeCommand }}</p>
+        </div>
+
+        <SupaButton color="primary" size="sm" test-id="assistant-copy-command" @click="copy(claudeCodeCommand)">
+          {{ copiedText === claudeCodeCommand ? 'Copied' : 'Copy' }}
         </SupaButton>
       </div>
 

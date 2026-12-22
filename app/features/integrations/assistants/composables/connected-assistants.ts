@@ -8,6 +8,7 @@ export type ConnectedAssistant = { id: string; name: string; connectedAt: string
 export const useConnectedAssistants = () => {
   const { oauth } = useDb().auth
   const address = `${String(useRuntimeConfig().public.supabaseUrl ?? '').replace(/\/+$/, '')}/functions/v1/mcp`
+  const claudeCodeCommand = `claude mcp add --transport http --scope user planify ${address}`
 
   const assistants = ref<ConnectedAssistant[] | null>(null)
   const isLoading = ref(false)
@@ -50,5 +51,5 @@ export const useConnectedAssistants = () => {
     }
   }
 
-  return { address, assistants, isLoading, isBusy, error, load, disconnect }
+  return { address, claudeCodeCommand, assistants, isLoading, isBusy, error, load, disconnect }
 }
