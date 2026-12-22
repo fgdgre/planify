@@ -98,6 +98,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           recurring_event_id: null,
           recurrence_rule: null,
           occurrence_count: null,
+          reminder_lead_minutes: null,
         }) satisfies Omit<Tables['notifications']['Row'], 'type' | 'source' | 'title'>,
     },
     notification_preferences: {

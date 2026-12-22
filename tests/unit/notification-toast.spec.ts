@@ -19,6 +19,7 @@ const notification = (fields: Partial<AppNotification>): AppNotification => ({
   recurring_event_id: null,
   recurrence_rule: null,
   occurrence_count: null,
+  reminder_lead_minutes: null,
   ...fields,
 })
 
@@ -114,5 +115,15 @@ describe('notificationSchema', () => {
   it('keeps the repeating-event fields of a row that has them', () => {
     const parsed = notificationSchema.parse({ ...row, recurring_event_id: 'series1', recurrence_rule: 'RRULE:FREQ=DAILY', occurrence_count: 3 })
     expect(parsed).toMatchObject({ recurring_event_id: 'series1', recurrence_rule: 'RRULE:FREQ=DAILY', occurrence_count: 3 })
+  })
+
+  it('reads a row without a reminder lead time as not a reminder', () => {
+    expect(notificationSchema.parse(row)).toMatchObject({ reminder_lead_minutes: null })
+  })
+
+  it('keeps the lead time of a reminder row', () => {
+    expect(notificationSchema.parse({ ...row, type: 'event_reminder', source: 'telegram', reminder_lead_minutes: 15 })).toMatchObject({
+      reminder_lead_minutes: 15,
+    })
   })
 })
