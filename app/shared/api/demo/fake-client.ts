@@ -190,6 +190,13 @@ function createFakeAuth() {
     signUp: unavailable,
     signInWithOAuth: unavailable,
     resetPasswordForEmail: async () => ({ data: null, error: NOT_AVAILABLE }),
+    oauth: {
+      listGrants: async () => ({ data: [], error: null }),
+      revokeGrant: unavailable,
+      getAuthorizationDetails: unavailable,
+      approveAuthorization: unavailable,
+      denyAuthorization: unavailable,
+    },
   }
 }
 

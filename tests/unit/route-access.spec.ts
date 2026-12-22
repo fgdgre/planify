@@ -12,7 +12,7 @@ describe('getRouteAccess', () => {
     (path) => expect(getRouteAccess(path)).toBe('auth'),
   )
 
-  it.each(['/app', '/app/calendar', '/app/settings', '/demos', '/unknown', '/guidesx', '/formal'])(
+  it.each(['/app', '/app/calendar', '/app/settings', '/oauth/consent', '/demos', '/unknown', '/guidesx', '/formal'])(
     'treats %s as app',
     (path) => expect(getRouteAccess(path)).toBe('app'),
   )

@@ -23,6 +23,7 @@ export default defineNuxtConfig({
     '/confirm': { ssr: false },
     '/forgot-password': { ssr: false },
     '/reset-password': { ssr: false },
+    '/oauth/**': { ssr: false },
     '/ui': { ssr: false },
   },
   css: ['~/assets/css/main.css'],

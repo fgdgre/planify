@@ -15,10 +15,12 @@ vi.mock('@shared/lib/toast', () => ({ useToast: () => ({ showSuccessToast: vi.fn
 vi.stubGlobal('ref', ref)
 vi.stubGlobal('computed', computed)
 vi.stubGlobal('navigateTo', vi.fn())
-vi.stubGlobal('useRoute', () => ({ query: {} }))
+const route = { query: {} as Record<string, unknown> }
+vi.stubGlobal('useRoute', () => route)
 
 const { __resetAnalyticsForTests, startAnalytics } = await import('@shared/lib/analytics/client')
 const { __resetVisitForTests, startVisit } = await import('@shared/lib/analytics/attribution')
+const { takeReturnPath } = await import('@shared/lib/return-path')
 const { useSignup } = await import('@features/auth/composables/signup')
 const { useLogin } = await import('@features/auth/composables/login')
 const { useLogout } = await import('@features/auth/composables/logout')
@@ -121,6 +123,18 @@ describe('Google sign-in and logout', () => {
     await useGoogleAuth().signInWithGoogle()
 
     expect(events()).toEqual([['form_submit', { name: 'google_sign_in', auth_method: 'google' }]])
+  })
+
+  it('keeps the page that asked for a sign-in, because Google always returns to the dashboard', async () => {
+    auth.signInWithOAuth.mockResolvedValue({ error: null })
+    route.query = { redirectTo: '/oauth/consent?authorization_id=abc' }
+
+    await useGoogleAuth().signInWithGoogle()
+    expect(takeReturnPath()).toBe('/oauth/consent?authorization_id=abc')
+
+    route.query = {}
+    await useGoogleAuth().signInWithGoogle()
+    expect(takeReturnPath()).toBeNull()
   })
 
   it('reports a logout', async () => {

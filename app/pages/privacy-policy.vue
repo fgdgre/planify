@@ -26,7 +26,7 @@ useMarketingSeo({
     <p class="mt-4">
       We do not sell user data. We do not share Google Calendar data with third
       parties, except when you ask us to send it somewhere yourself, as
-      described below for Telegram.
+      described below for Telegram and AI assistants.
     </p>
 
     <h2 class="mt-10 text-xl font-semibold">Telegram messages</h2>
@@ -45,6 +45,19 @@ useMarketingSeo({
       notifications were already sent. You can disconnect in Settings or with
       the /stop command in the bot at any time, which deletes that identifier
       and stops the messages.
+    </p>
+
+    <h2 class="mt-10 text-xl font-semibold">AI assistants</h2>
+
+    <p class="mt-4">
+      No AI assistant can see your Planify data until you connect it and allow
+      access yourself. After that, the assistant can read your events, your
+      notes and the events they are linked to, the names and addresses of your
+      connected Google accounts, and your Planify preferences. It cannot
+      change or delete anything. What it reads goes to the company that runs
+      the assistant and is handled under that company's own terms. We store
+      which assistants you connected and when. You can disconnect an
+      assistant in Settings at any time, which ends its access at once.
     </p>
 
     <h2 class="mt-10 text-xl font-semibold">Usage analytics and error reports</h2>
