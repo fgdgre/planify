@@ -8,8 +8,9 @@ vi.mock('@shared/api/supabase', () => ({ useDb: () => ({ functions: { invoke } }
 const { useTelegramLink } = await import('@features/integrations/telegram/composables/telegram-link')
 
 const NOW = new Date('2026-12-18T10:00:00.000Z')
-const NOT_LINKED = { linked: false, username: null, leadMinutes: [15] }
-const LINKED = { linked: true, username: 'ivan', leadMinutes: [15] }
+const DETAILS = ['location', 'meeting', 'notes']
+const NOT_LINKED = { linked: false, username: null, leadMinutes: [15], messageDetails: DETAILS }
+const LINKED = { linked: true, username: 'ivan', leadMinutes: [15], messageDetails: DETAILS }
 const TWO_REMINDERS = { ...LINKED, leadMinutes: [60, 10] }
 const THREE_REMINDERS = { ...LINKED, leadMinutes: [60, 30, 5] }
 const CONNECT = { url: 'https://t.me/PlanifyBot?start=token', expiresAt: '2026-12-18T10:15:00.000Z' }
@@ -185,6 +186,47 @@ describe('useTelegramLink', () => {
 
   it('changes nothing before the status has loaded', async () => {
     await start().toggleLead(30)
+
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  const detailsOf = (telegram: ReturnType<typeof start>) =>
+    telegram.detailOptions.value.map((option) => `${option.label}${option.checked ? ' on' : ''}${option.disabled ? ' locked' : ''}`)
+
+  it('marks the details shown in messages', async () => {
+    const telegram = await loaded(LINKED)
+
+    expect(detailsOf(telegram)).toEqual(['Location on', 'Meeting link on', 'Organizer', 'Notes on'])
+  })
+
+  it('locks the details until the status has loaded', () => {
+    expect(detailsOf(start())).toEqual(['Location locked', 'Meeting link locked', 'Organizer locked', 'Notes locked'])
+  })
+
+  it('adds a detail in the order it is offered', async () => {
+    const telegram = await loaded(LINKED)
+    const all = ['location', 'meeting', 'organizer', 'notes']
+    invoke.mockResolvedValue(answer({ ...LINKED, messageDetails: all }))
+
+    await telegram.toggleDetail('organizer')
+
+    expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_details', messageDetails: all } })
+    expect(telegram.status.value?.messageDetails).toEqual(all)
+  })
+
+  it('lets the last detail go', async () => {
+    const telegram = await loaded({ ...LINKED, messageDetails: ['notes'] })
+    invoke.mockResolvedValue(answer({ ...LINKED, messageDetails: [] }))
+
+    await telegram.toggleDetail('notes')
+
+    expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_details', messageDetails: [] } })
+  })
+
+  it('changes no detail before the status has loaded or when it is not offered', async () => {
+    await start().toggleDetail('notes')
+    const telegram = await loaded(LINKED)
+    await telegram.toggleDetail('password')
 
     expect(invoke).not.toHaveBeenCalled()
   })

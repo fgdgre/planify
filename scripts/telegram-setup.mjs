@@ -51,7 +51,7 @@ await call('setMyCommands', {
   commands: [
     { command: 'today', description: "Today's events" },
     { command: 'tomorrow', description: "Tomorrow's events" },
-    { command: 'settings', description: 'Reminder time and time zone' },
+    { command: 'settings', description: 'Reminders, message details and time zone' },
     { command: 'help', description: 'What this bot can do' },
     { command: 'stop', description: 'Disconnect this chat from Planify' },
   ],

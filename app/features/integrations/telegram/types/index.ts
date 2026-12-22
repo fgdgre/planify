@@ -2,10 +2,18 @@ export type TelegramLinkStatus = {
   linked: boolean
   username: string | null
   leadMinutes: number[]
+  messageDetails: string[]
 }
 
 export type TelegramLeadOption = {
   minutes: number
+  label: string
+  checked: boolean
+  disabled: boolean
+}
+
+export type TelegramDetailOption = {
+  value: string
   label: string
   checked: boolean
   disabled: boolean

@@ -3,7 +3,11 @@ export const LEAD_MINUTES_OPTIONS = [5, 10, 15, 30, 60] as const
 export const DEFAULT_LEAD_MINUTES: LeadMinutes[] = [15]
 export const MAX_REMINDERS = 3
 
+export const MESSAGE_DETAILS = ['location', 'meeting', 'organizer', 'notes'] as const
+export const DEFAULT_MESSAGE_DETAILS: MessageDetail[] = ['location', 'meeting', 'notes']
+
 export type LeadMinutes = (typeof LEAD_MINUTES_OPTIONS)[number]
+export type MessageDetail = (typeof MESSAGE_DETAILS)[number]
 
 const LINK_TOKEN_BYTES = 32
 const LINK_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/
@@ -40,6 +44,12 @@ export function normalizeLeadMinutes(value: unknown): LeadMinutes[] | null {
   const unique = [...new Set(value)].sort((left, right) => right - left)
 
   return unique.length >= 1 && unique.length <= MAX_REMINDERS ? unique : null
+}
+
+export function normalizeMessageDetails(value: unknown): MessageDetail[] | null {
+  if (!Array.isArray(value) || !value.every((item) => MESSAGE_DETAILS.some((detail) => detail === item))) return null
+
+  return MESSAGE_DETAILS.filter((detail) => value.includes(detail))
 }
 
 export function safeEqual(left: string, right: string): boolean {

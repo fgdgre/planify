@@ -7,11 +7,13 @@ const NOW = new Date('2026-12-18T09:00:00.000Z')
 const APP = 'https://planify.example'
 const CHAT = 777
 
-const LINK: ChatLink = { userId: 'user-1', leadMinutes: [60, 15], timeZone: 'Europe/Kyiv' }
+const LINK: ChatLink = { userId: 'user-1', leadMinutes: [60, 15], timeZone: 'Europe/Kyiv', messageDetails: ['location', 'notes'] }
+
+const NO_DETAILS = { location: null, meeting_url: null, organizer: null, notes: [] }
 
 const EVENTS: AgendaEvent[] = [
-  { id: 'a', title: 'Standup', start_at: '2026-12-18T08:00:00.000Z', end_at: '2026-12-18T08:15:00.000Z', all_day: false },
-  { id: 'b', title: 'Tomorrow sync', start_at: '2026-12-19T08:00:00.000Z', end_at: '2026-12-19T08:30:00.000Z', all_day: false },
+  { id: 'a', title: 'Standup', start_at: '2026-12-18T08:00:00.000Z', end_at: '2026-12-18T08:15:00.000Z', all_day: false, ...NO_DETAILS },
+  { id: 'b', title: 'Tomorrow sync', start_at: '2026-12-19T08:00:00.000Z', end_at: '2026-12-19T08:30:00.000Z', all_day: false, ...NO_DETAILS, location: 'Room 4', organizer: 'Anna' },
 ]
 
 const message = (text: string, chat: Record<string, unknown> = { id: CHAT, type: 'private' }) => ({
@@ -19,7 +21,7 @@ const message = (text: string, chat: Record<string, unknown> = { id: CHAT, type:
   message: { message_id: 1, chat, from: { id: CHAT, username: 'ivan' }, text },
 })
 
-const setup = (options: { link?: ChatLink | null; claim?: ChatLink | null; failing?: boolean } = {}) => {
+const setup = (options: { link?: ChatLink | null; claim?: Pick<ChatLink, 'leadMinutes'> | null; failing?: boolean } = {}) => {
   const replies: OutgoingMessage[] = []
   const log: string[] = []
 
@@ -105,10 +107,11 @@ Deno.test('/today and /tomorrow list the day in the saved zone', async () => {
 
   const tomorrow = setup({ link: LINK })
   await tomorrow.run(message('/tomorrow'))
-  assertEquals(tomorrow.replies[0]!.text.split('\n').slice(0, 3), [
+  assertEquals(tomorrow.replies[0]!.text.split('\n').slice(0, 4), [
     '<b>Tomorrow, Sat, 19 Dec</b>',
     '',
     '<a href="https://planify.example/app/calendar/?eventId=b&amp;date=2026-12-19">10:00–10:30</a> — Tomorrow sync',
+    '      📍 Room 4',
   ])
 })
 
@@ -125,7 +128,11 @@ Deno.test('commands that need an account ask an unconnected chat to connect', as
 Deno.test('/settings shows the lead time and zone', async () => {
   const { run, replies } = setup({ link: LINK })
   await run(message('/settings'))
-  assertEquals(replies[0]!.text.split('\n').slice(0, 2), ['Reminders: 1 hour and 15 minutes before an event', 'Time zone: Europe/Kyiv'])
+  assertEquals(replies[0]!.text.split('\n').slice(0, 3), [
+    'Reminders: 1 hour and 15 minutes before an event',
+    'Messages show: location and notes',
+    'Time zone: Europe/Kyiv',
+  ])
 })
 
 Deno.test('/stop disconnects the chat', async () => {

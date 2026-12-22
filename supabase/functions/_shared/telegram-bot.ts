@@ -15,11 +15,11 @@ import {
 } from './telegram-messages.ts'
 import { localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
 
-export type ChatLink = { userId: string; leadMinutes: number[]; timeZone: string | null }
+export type ChatLink = { userId: string; leadMinutes: number[]; messageDetails: string[]; timeZone: string | null }
 
 export interface BotStore {
   findLink(chatId: number): Promise<ChatLink | null>
-  claimLink(tokenHash: string, chatId: number, username: string | null): Promise<ChatLink | null>
+  claimLink(tokenHash: string, chatId: number, username: string | null): Promise<Pick<ChatLink, 'leadMinutes'> | null>
   removeLink(userId: string): Promise<void>
   listEvents(userId: string, from: Date, to: Date): Promise<AgendaEvent[]>
 }
@@ -67,7 +67,9 @@ const agenda = async (dayName: 'Today' | 'Tomorrow', daysAhead: number, link: Ch
   const from = new Date(`${shiftDate(date, -1)}T00:00:00.000Z`)
   const to = new Date(`${shiftDate(date, 2)}T00:00:00.000Z`)
 
-  return buildAgendaMessage(dayName, date, await store.listEvents(link.userId, from, to), timeZone, appOrigin, now)
+  const events = await store.listEvents(link.userId, from, to)
+
+  return buildAgendaMessage(dayName, date, events, timeZone, appOrigin, now, link.messageDetails)
 }
 
 const answer = async (incoming: IncomingText, context: BotContext): Promise<OutgoingMessage> => {
@@ -87,7 +89,7 @@ const answer = async (incoming: IncomingText, context: BotContext): Promise<Outg
     case 'tomorrow':
       return agenda('Tomorrow', 1, link, context)
     case 'settings':
-      return settingsMessage(link.leadMinutes, link.timeZone, context.appOrigin)
+      return settingsMessage(link.leadMinutes, link.messageDetails, link.timeZone, context.appOrigin)
     case 'stop':
       await context.store.removeLink(link.userId)
       return stoppedMessage()

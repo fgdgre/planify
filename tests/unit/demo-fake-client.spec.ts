@@ -65,7 +65,7 @@ describe('fake functions.invoke', () => {
 
   it('telegram-link reports a workspace that is not connected', async () => {
     const result = await db.functions.invoke('telegram-link', { method: 'GET' })
-    expect(result).toEqual({ data: { linked: false, username: null, leadMinutes: [15] }, error: null })
+    expect(result).toEqual({ data: { linked: false, username: null, leadMinutes: [15], messageDetails: ['location', 'meeting', 'notes'] }, error: null })
   })
 
   it('telegram-link refuses to connect in the demo', async () => {

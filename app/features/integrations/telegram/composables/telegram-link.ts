@@ -6,10 +6,11 @@ import {
   TELEGRAM_FALLBACK_ERROR,
   TELEGRAM_LEAD_MINUTES,
   TELEGRAM_MAX_REMINDERS,
+  TELEGRAM_MESSAGE_DETAILS,
   TELEGRAM_STATUS_CHECK_MS,
   telegramLeadLabel,
 } from '../constants'
-import type { TelegramConnectLink, TelegramLeadOption, TelegramLinkStatus } from '../types'
+import type { TelegramConnectLink, TelegramDetailOption, TelegramLeadOption, TelegramLinkStatus } from '../types'
 
 const toMessage = (failure: unknown) =>
   (failure instanceof EdgeFunctionError && TELEGRAM_ERROR_MESSAGES[failure.code]) || TELEGRAM_FALLBACK_ERROR
@@ -113,6 +114,26 @@ export const useTelegramLink = () => {
     })
   }
 
+  const detailOptions = computed<TelegramDetailOption[]>(() => {
+    const picked = status.value?.messageDetails ?? []
+    const disabled = !status.value || isBusy.value
+
+    return TELEGRAM_MESSAGE_DETAILS.map((detail) => ({ ...detail, checked: picked.includes(detail.value), disabled }))
+  })
+
+  const toggleDetail = async (value: string) => {
+    const option = detailOptions.value.find((candidate) => candidate.value === value)
+    if (!option || option.disabled) return
+
+    const messageDetails = detailOptions.value
+      .filter((candidate) => (candidate.value === value ? !candidate.checked : candidate.checked))
+      .map((candidate) => candidate.value)
+
+    await run(isBusy, async () => {
+      status.value = await post<TelegramLinkStatus>({ action: 'set_details', messageDetails })
+    })
+  }
+
   const disconnect = () =>
     run(isBusy, async () => {
       forgetLink()
@@ -121,5 +142,5 @@ export const useTelegramLink = () => {
 
   if (getCurrentScope()) onScopeDispose(stopChecking)
 
-  return { status, connectUrl, leadOptions, isLoading, isBusy, error, load, connect, toggleLead, disconnect }
+  return { status, connectUrl, leadOptions, detailOptions, isLoading, isBusy, error, load, connect, toggleLead, toggleDetail, disconnect }
 }
