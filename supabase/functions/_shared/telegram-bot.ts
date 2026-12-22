@@ -67,7 +67,7 @@ const agenda = async (dayName: 'Today' | 'Tomorrow', daysAhead: number, link: Ch
   const from = new Date(`${shiftDate(date, -1)}T00:00:00.000Z`)
   const to = new Date(`${shiftDate(date, 2)}T00:00:00.000Z`)
 
-  return buildAgendaMessage(dayName, date, await store.listEvents(link.userId, from, to), timeZone, appOrigin)
+  return buildAgendaMessage(dayName, date, await store.listEvents(link.userId, from, to), timeZone, appOrigin, now)
 }
 
 const answer = async (incoming: IncomingText, context: BotContext): Promise<OutgoingMessage> => {

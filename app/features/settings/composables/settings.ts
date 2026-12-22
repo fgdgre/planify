@@ -43,6 +43,17 @@ export const useSettings = () => {
     }
 
     settingsStore.setUserPreferences(parsed.data)
+
+    if (!parsed.data.timeZone) await storeDeviceTimeZone(userId, parsed.data)
+  }
+
+  const storeDeviceTimeZone = async (userId: string, preferences: UserPreferences) => {
+    const withZone = { ...preferences, timeZone: resolveTimeZone(preferences) }
+    const { error } = await supabase
+      .from(API.TABLES.SETTINGS)
+      .upsert({ user_id: userId, preferences: withZone, updated_at: new Date().toISOString() })
+
+    if (!error) settingsStore.setUserPreferences({ ...withZone, ...settingsStore.preferences })
   }
 
   const setUserPreferences = async (userId: string, preferences: UserPreferences) => {
