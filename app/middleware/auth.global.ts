@@ -1,5 +1,6 @@
 import { getRouteAccess } from "@shared/constants/public-routes";
 import { ROUTES } from "@shared/constants/routes";
+import { takeReturnPath } from "@shared/lib/return-path";
 import { useInitApp } from "@features/auth";
 import { useUserStore } from "@entities/user";
 
@@ -35,5 +36,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   if (userStore.user && (to.path === ROUTES.LOGIN || to.path === ROUTES.SIGNUP || to.path === ROUTES.FORGOT_PASSWORD || to.path === ROUTES.CONFIRM)) {
     return navigateTo(ROUTES.HOME)
+  }
+
+  if (userStore.user && to.path === ROUTES.HOME) {
+    const returnPath = takeReturnPath()
+    if (returnPath) return navigateTo(returnPath, { replace: true })
   }
 })

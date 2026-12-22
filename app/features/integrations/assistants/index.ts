@@ -1,0 +1,5 @@
+export { useAssistantConsent } from './composables/assistant-consent'
+export type { ConsentRequest } from './composables/assistant-consent'
+export { useConnectedAssistants } from './composables/connected-assistants'
+export type { ConnectedAssistant } from './composables/connected-assistants'
+export { ASSISTANT_ACCESS } from './constants'

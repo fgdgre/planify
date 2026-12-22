@@ -60,5 +60,8 @@
 /reset-password
   X-Robots-Tag: noindex
 
+/oauth/*
+  X-Robots-Tag: noindex
+
 /ui
   X-Robots-Tag: noindex

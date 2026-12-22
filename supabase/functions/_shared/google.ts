@@ -1,6 +1,7 @@
 /// <reference lib="deno.ns" />
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.97.0'
+import { readTokenClaims } from './assistant-token.ts'
 import { HttpError } from './http.ts'
 
 export function getEnv(name: string): string {
@@ -45,6 +46,10 @@ export async function requireUser(authHeader: string | null) {
 
   if (error || !data.user) {
     throw new HttpError(401, 'unauthorized')
+  }
+
+  if (readTokenClaims(authHeader.replace(/^Bearer\s+/i, ''))?.clientId !== null) {
+    throw new HttpError(403, 'assistant_not_allowed')
   }
 
   return { user: data.user, supabase }

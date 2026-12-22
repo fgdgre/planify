@@ -31,6 +31,7 @@ Planify допомагає зменшити хаос у плануванні з�
 - Supabase Postgres для користувачів, налаштувань, Google-акаунтів, календарів, подій і нотаток.
 - Supabase Edge Functions для Google OAuth, оновлення токенів, отримання календарів і синхронізації подій.
 - Інтеграція з Google Calendar API через OAuth scopes.
+- MCP-сервер (`supabase/functions/mcp`): AI-асистент, якому користувач дав доступ, може читати події та нотатки, але не змінювати їх.
 - Pinia stores для стану застосунку, календаря, нотаток, користувача, налаштувань та інтеграцій.
 - ScheduleX calendar із підтримкою drag-and-drop, resize, current-time indicator і кількох режимів перегляду.
 - Feature-Sliced Design: `app/widgets`, `app/features`, `app/entities` і `app/shared`; напрямок імпортів перевіряє `tests/unit/architecture.spec.ts`.
@@ -229,7 +230,7 @@ supabase secrets unset APP_ALLOWED_ORIGINS
 | `pnpm prepare` | Генерує Nuxt project artifacts. |
 | `pnpm db:types` | Генерує Supabase database types. |
 | `pnpm feedback:read` | Записує нові відгуки в `docs/feedback-<дата>.md` (файл не потрапляє в git) і позначає їх прочитаними. Потрібні `SUPABASE_ACCESS_TOKEN` і `NUXT_PUBLIC_SUPABASE_URL` у shell або в `.env`. З `--peek` лише показує, не позначаючи. |
-| `deno test --no-lock supabase/functions/_shared/` | Юніт-тести спільних модулів Edge Functions (підпис OAuth state, allow-list origin-ів, CORS). |
+| `deno test --no-lock --node-modules-dir=none supabase/functions/_shared/` | Юніт-тести спільних модулів Edge Functions (підпис OAuth state, allow-list origin-ів, CORS). |
 
 ## Безпека
 

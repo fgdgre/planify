@@ -1,0 +1,195 @@
+import { noteToPlainText } from './telegram-note.ts'
+import { dayBounds, formatLocalIso, localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
+
+const DAY_MS = 86_400_000
+const MAX_RANGE_DAYS = 62
+const UPCOMING_DAYS = 60
+const MAX_DESCRIPTION_LENGTH = 1000
+const MAX_NOTE_LENGTH = 20_000
+const EXCERPT_LENGTH = 300
+const EXCERPT_LEAD = 100
+
+export const MAX_LISTED_EVENTS = 100
+export const MAX_UPCOMING_EVENTS = 20
+export const DEFAULT_UPCOMING_EVENTS = 5
+export const MAX_FOUND_NOTES = 20
+export const DEFAULT_FOUND_NOTES = 10
+
+export class AssistantInputError extends Error {}
+
+export type StoredEvent = {
+  id: string
+  title: string | null
+  start_at: string
+  end_at: string
+  all_day: boolean
+  status: string
+  location: string | null
+  meeting_url: string | null
+  description: string | null
+  organizer: string | null
+  account: { id: string; email: string; display_name: string | null } | null
+  notes: { id: string; title: string }[]
+}
+
+export type StoredNote = {
+  id: string
+  title: string
+  content: string
+  updated_at: string
+  events: { id: string; title: string | null; start_at: string; all_day: boolean }[]
+}
+
+export type AssistantStore = {
+  preferences: () => Promise<Record<string, unknown>>
+  eventsBetween: (from: Date, to: Date) => Promise<StoredEvent[]>
+  searchNotes: (term: string, limit: number) => Promise<StoredNote[]>
+  findNote: (id: string) => Promise<StoredNote | null>
+}
+
+const eventTitle = (title: string | null) => title?.trim() || 'Untitled event'
+
+const filled = <T extends Record<string, unknown>>(fields: T) =>
+  Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value != null && value !== '' && !(Array.isArray(value) && !value.length)),
+  ) as { [Key in keyof T]?: NonNullable<T[Key]> }
+
+const readDate = (value: string): string => {
+  const day = new Date(`${value}T00:00:00.000Z`)
+  const isDate = /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
+  if (!isDate) throw new AssistantInputError(`"${value}" is not a date. Use YYYY-MM-DD.`)
+
+  return value
+}
+
+const describe = (description: string | null): string => {
+  const source = description?.trim() ?? ''
+  if (/<[a-z][^>]*>/i.test(source)) return noteToPlainText(source, MAX_DESCRIPTION_LENGTH)
+
+  return source.length > MAX_DESCRIPTION_LENGTH ? `${source.slice(0, MAX_DESCRIPTION_LENGTH)}…` : source
+}
+
+const readPreferences = async (store: AssistantStore) => {
+  const { timeZone, accountNames } = await store.preferences()
+  const names = accountNames && typeof accountNames === 'object' ? (accountNames as Record<string, unknown>) : {}
+
+  return {
+    timeZone: resolveTimeZone(timeZone),
+    nameOf: (account: NonNullable<StoredEvent['account']>) => {
+      const saved = names[account.id]
+      return (typeof saved === 'string' && saved.trim()) || account.display_name?.trim() || null
+    },
+  }
+}
+
+type Preferences = Awaited<ReturnType<typeof readPreferences>>
+
+const lastDay = (event: Pick<StoredEvent, 'start_at' | 'end_at'>): string => {
+  const start = event.start_at.slice(0, 10)
+  const last = shiftDate(event.end_at.slice(0, 10), -1)
+
+  return last > start ? last : start
+}
+
+const showEvent = (event: StoredEvent, { timeZone, nameOf }: Preferences) => ({
+  id: event.id,
+  title: eventTitle(event.title),
+  start: event.all_day ? event.start_at.slice(0, 10) : formatLocalIso(event.start_at, timeZone),
+  end: event.all_day ? lastDay(event) : formatLocalIso(event.end_at, timeZone),
+  all_day: event.all_day,
+  ...filled({
+    location: event.location?.trim(),
+    meeting_url: event.meeting_url,
+    organizer: event.organizer?.trim(),
+    account: event.account && { ...filled({ name: nameOf(event.account) }), email: event.account.email },
+    description: describe(event.description),
+    notes: event.notes,
+  }),
+})
+
+const showEvents = (events: StoredEvent[], limit: number, preferences: Preferences, now: Date) => ({
+  time_zone: preferences.timeZone,
+  now: formatLocalIso(now.toISOString(), preferences.timeZone),
+  events: events.slice(0, limit).map((event) => showEvent(event, preferences)),
+  more: events.length > limit,
+})
+
+export async function listEvents(store: AssistantStore, input: { from: string; to?: string }, now: Date) {
+  const from = readDate(input.from)
+  const to = readDate(input.to ?? input.from)
+
+  if (to < from) throw new AssistantInputError('"to" must not be before "from".')
+  if (Date.parse(to) - Date.parse(from) >= MAX_RANGE_DAYS * DAY_MS) {
+    throw new AssistantInputError(`Ask for at most ${MAX_RANGE_DAYS} days at a time.`)
+  }
+
+  const preferences = await readPreferences(store)
+  const events = await store.eventsBetween(dayBounds(from, preferences.timeZone).from, dayBounds(to, preferences.timeZone).to)
+  const inRange = events.filter((event) => !event.all_day || (event.start_at.slice(0, 10) <= to && lastDay(event) >= from))
+
+  return showEvents(inRange, MAX_LISTED_EVENTS, preferences, now)
+}
+
+export async function upcomingEvents(store: AssistantStore, input: { limit?: number }, now: Date) {
+  const preferences = await readPreferences(store)
+  const today = localDate(now, preferences.timeZone)
+  const events = await store.eventsBetween(dayBounds(today, preferences.timeZone).from, new Date(now.getTime() + UPCOMING_DAYS * DAY_MS))
+  const ahead = events.filter((event) => (event.all_day ? lastDay(event) >= today : Date.parse(event.end_at) > now.getTime()))
+
+  return showEvents(ahead, input.limit ?? DEFAULT_UPCOMING_EVENTS, preferences, now)
+}
+
+const excerptOf = (text: string, term: string): string => {
+  const line = text.replace(/\s+/g, ' ').trim()
+  const found = line.toLowerCase().indexOf(term.toLowerCase())
+  const start = found > EXCERPT_LEAD ? found - EXCERPT_LEAD : 0
+  const end = start + EXCERPT_LENGTH
+
+  return `${start ? '…' : ''}${line.slice(start, end)}${end < line.length ? '…' : ''}`
+}
+
+const showLinkedEvents = (events: StoredNote['events'], timeZone: string) =>
+  events.map((event) => ({
+    id: event.id,
+    title: eventTitle(event.title),
+    start: event.all_day ? event.start_at.slice(0, 10) : formatLocalIso(event.start_at, timeZone),
+  }))
+
+const toSearchTerm = (query: string) => query.replace(/[%,()"\\*]/g, ' ').replace(/\s+/g, ' ').trim()
+
+export async function searchNotes(store: AssistantStore, input: { query: string; limit?: number }) {
+  const term = toSearchTerm(input.query)
+  if (!term) throw new AssistantInputError('Give a word or a phrase to look for.')
+
+  const limit = input.limit ?? DEFAULT_FOUND_NOTES
+  const { timeZone } = await readPreferences(store)
+  const found = await store.searchNotes(term, limit + 1)
+
+  return {
+    notes: found.slice(0, limit).map((note) => ({
+      id: note.id,
+      title: note.title,
+      updated: formatLocalIso(note.updated_at, timeZone),
+      excerpt: excerptOf(noteToPlainText(note.content, MAX_NOTE_LENGTH), term),
+      ...filled({ events: showLinkedEvents(note.events, timeZone) }),
+    })),
+    more: found.length > limit,
+  }
+}
+
+export async function getNote(store: AssistantStore, input: { id: string }) {
+  const note = await store.findNote(input.id)
+  if (!note) throw new AssistantInputError('No note with this id.')
+
+  const { timeZone } = await readPreferences(store)
+  const text = noteToPlainText(note.content, MAX_NOTE_LENGTH)
+
+  return {
+    id: note.id,
+    title: note.title,
+    updated: formatLocalIso(note.updated_at, timeZone),
+    text,
+    cut: text.length > MAX_NOTE_LENGTH,
+    ...filled({ events: showLinkedEvents(note.events, timeZone) }),
+  }
+}
