@@ -73,7 +73,14 @@ Deno.test('normalizeLeadMinutes refuses anything else', () => {
 
 Deno.test('normalizeMessageDetails keeps the offered details in one order, and none is a valid choice', () => {
   assertEquals(normalizeMessageDetails(['notes', 'location', 'notes']), ['location', 'notes'])
-  assertEquals(normalizeMessageDetails(['notes', 'organizer', 'meeting', 'location']), ['location', 'meeting', 'organizer', 'notes'])
+  assertEquals(normalizeMessageDetails(['notes', 'organizer', 'account_email', 'meeting', 'location', 'account_name']), [
+    'account_name',
+    'account_email',
+    'location',
+    'meeting',
+    'organizer',
+    'notes',
+  ])
   assertEquals(normalizeMessageDetails([]), [])
 })
 

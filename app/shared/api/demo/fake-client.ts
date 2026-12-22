@@ -214,7 +214,7 @@ function createFakeFunctions() {
             linked: false,
             username: null,
             leadMinutes: [15],
-            messageDetails: ['location', 'meeting', 'notes'],
+            messageDetails: ['account_name', 'account_email', 'location', 'meeting', 'notes'],
             notificationTypes: ['event_created', 'event_invited', 'event_cancelled'],
           },
           error: null,

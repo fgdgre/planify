@@ -101,7 +101,7 @@ Deno.test('/today and /tomorrow list the day in the saved zone', async () => {
   assertEquals(today.replies[0]!.text.split('\n').slice(0, 3), [
     '<b>Today, Fri, 18 Dec</b>',
     '',
-    '<s><a href="https://planify.example/app/calendar/?eventId=a&amp;date=2026-12-18">10:00–10:15</a> — Standup</s>',
+    '<s>10:00–10:15 — <a href="https://planify.example/app/calendar/?eventId=a&amp;date=2026-12-18">Standup</a></s>',
   ])
   assertEquals(today.log.includes('events:user-1:2026-12-17T00:00:00.000Z:2026-12-20T00:00:00.000Z'), true)
 
@@ -110,7 +110,7 @@ Deno.test('/today and /tomorrow list the day in the saved zone', async () => {
   assertEquals(tomorrow.replies[0]!.text.split('\n').slice(0, 4), [
     '<b>Tomorrow, Sat, 19 Dec</b>',
     '',
-    '<a href="https://planify.example/app/calendar/?eventId=b&amp;date=2026-12-19">10:00–10:30</a> — Tomorrow sync',
+    '10:00–10:30 — <a href="https://planify.example/app/calendar/?eventId=b&amp;date=2026-12-19">Tomorrow sync</a>',
     '      📍 Room 4',
   ])
 })

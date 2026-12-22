@@ -27,6 +27,8 @@ const reminder = (overrides: Record<string, unknown> = {}) => ({
   note_title: null,
   note_content: null,
   organizer: 'Anna <Karpenko>',
+  account_name: 'Work <main>',
+  account_email: 'me@work.test',
   message_details: ['location', 'meeting', 'notes'],
   ...overrides,
 })
@@ -65,7 +67,7 @@ Deno.test('minutesUntil rounds up and never goes below zero', () => {
 Deno.test('a reminder shows the title, time left and the hours in the user zone', () => {
   const message = buildReminderMessage(reminder(), APP, NOW)
 
-  assertEquals(message.text, '⏰ <b>Design review</b>\nStarts in 12 min · 14:00–14:30 (Europe/Kyiv)')
+  assertEquals(message.text, '<b>Design review</b> - Starts in 12 min\n\n⏰ 14:00–14:30 (Europe/Kyiv)')
   assertEquals(message.buttons, [
     { text: 'Join meeting', url: 'https://meet.google.com/abc-defg-hij' },
     {
@@ -77,15 +79,15 @@ Deno.test('a reminder shows the title, time left and the hours in the user zone'
 
 Deno.test('a reminder escapes the title and falls back to UTC and a default title', () => {
   const message = buildReminderMessage(reminder({ title: '<i>1:1</i> & sync', time_zone: 'Mars/Olympus' }), APP, NOW)
-  assertEquals(message.text, '⏰ <b>&lt;i&gt;1:1&lt;/i&gt; &amp; sync</b>\nStarts in 12 min · 12:00–12:30 (UTC)')
+  assertEquals(message.text, '<b>&lt;i&gt;1:1&lt;/i&gt; &amp; sync</b> - Starts in 12 min\n\n⏰ 12:00–12:30 (UTC)')
 
   const untitled = buildReminderMessage(reminder({ title: null }), APP, NOW)
-  assertEquals(untitled.text.startsWith('⏰ <b>Untitled event</b>'), true)
+  assertEquals(untitled.text.startsWith('<b>Untitled event</b> - '), true)
 })
 
 Deno.test('a reminder says "Starts now" at zero minutes', () => {
   const message = buildReminderMessage(reminder(), APP, new Date('2026-12-18T12:00:00.000Z'))
-  assertEquals(message.text.split('\n')[1], 'Starts now · 14:00–14:30 (Europe/Kyiv)')
+  assertEquals(message.text.split('\n')[0], '<b>Design review</b> - Starts now')
 })
 
 Deno.test('a reminder adds the place and the first linked note, cut to a short preview', () => {
@@ -96,9 +98,7 @@ Deno.test('a reminder adds the place and the first linked note, cut to a short p
   )
   const lines = message.text.split('\n')
 
-  assertEquals(lines[2], '📍 Room &lt;4&gt;')
-  assertEquals(lines[3], '📝 <b>Agenda</b>')
-  assertEquals(lines[4], `<b>${'a'.repeat(600)}…</b>`)
+  assertEquals(lines.slice(3), ['📍 Room &lt;4&gt;', '', '📝 <b>Agenda</b>', `<b>${'a'.repeat(600)}…</b>`])
 })
 
 Deno.test('a reminder leaves out the Join button when the link is not https', () => {
@@ -113,13 +113,14 @@ Deno.test('a reminder has no buttons at all when the app address is not https', 
 
 Deno.test('a reminder shows only the details that were chosen', () => {
   const full = { location: 'Room 4', note_title: 'Agenda', note_content: '<p>Budget <strong>first</strong></p><ul><li><p>Rent</p></li></ul>' }
-  const linesWith = (message_details: string[]) => buildReminderMessage(reminder({ ...full, message_details }), APP, NOW).text.split('\n').slice(2)
+  const linesWith = (message_details: string[]) => buildReminderMessage(reminder({ ...full, message_details }), APP, NOW).text.split('\n').slice(3)
   const buttonsWith = (message_details: string[]) =>
     buildReminderMessage(reminder({ ...full, message_details }), APP, NOW).buttons?.map((button) => button.text)
 
   assertEquals(linesWith(['location', 'meeting', 'organizer', 'notes']), [
     '📍 Room 4',
     '👤 Anna &lt;Karpenko&gt;',
+    '',
     '📝 <b>Agenda</b>',
     'Budget <b>first</b>',
     '• Rent',
@@ -128,6 +129,49 @@ Deno.test('a reminder shows only the details that were chosen', () => {
   assertEquals(linesWith([]), [])
   assertEquals(buttonsWith(['meeting']), ['Join meeting', 'Open in Planify'])
   assertEquals(buttonsWith([]), ['Open in Planify'])
+})
+
+Deno.test('a reminder follows the agreed layout', () => {
+  const message = buildReminderMessage(
+    reminder({
+      title: 'Front Retro',
+      location: 'Room 17',
+      organizer: 'lead@work.test',
+      note_title: 'notes for Front Retro',
+      note_content: '<p>explain the state</p><ul><li><p>first</p></li></ul>',
+      message_details: ['account_name', 'account_email', 'location', 'meeting', 'organizer', 'notes'],
+    }),
+    APP,
+    NOW,
+  )
+
+  assertEquals(
+    message.text,
+    [
+      'Work &lt;main&gt; - me@work.test',
+      '<b>Front Retro</b> - Starts in 12 min',
+      '',
+      '⏰ 14:00–14:30 (Europe/Kyiv)',
+      '📍 Room 17',
+      '👤 lead@work.test',
+      '',
+      '📝 <b>notes for Front Retro</b>',
+      'explain the state',
+      '• first',
+    ].join('\n'),
+  )
+})
+
+Deno.test('the account line shows the name, the address, both or nothing', () => {
+  const firstLine = (over: Record<string, unknown>) => buildReminderMessage(reminder(over), APP, NOW).text.split('\n')[0]
+  const title = '<b>Design review</b> - Starts in 12 min'
+
+  assertEquals(firstLine({ message_details: ['account_name'] }), 'Work &lt;main&gt;')
+  assertEquals(firstLine({ message_details: ['account_email'] }), 'me@work.test')
+  assertEquals(firstLine({ message_details: [] }), title)
+  assertEquals(firstLine({ message_details: ['account_name', 'account_email'], account_name: null }), 'me@work.test')
+  assertEquals(firstLine({ message_details: ['account_name', 'account_email'], account_name: null, account_email: null }), title)
+  assertEquals(firstLine({ message_details: ['account_name'], account_name: 'N'.repeat(300) }), `${'N'.repeat(80)}…`)
 })
 
 const noDetails = { location: null, meeting_url: null, organizer: null, notes: [] as string[] }
@@ -157,11 +201,9 @@ Deno.test('the agenda lists the day in the user zone and links every event', () 
     [
       '<b>Today, Fri, 18 Dec</b>',
       '',
-      `${eventLink('a', 'All day')} — Conference`,
-      `${eventLink('b', '10:00–10:15')} — Standup`,
-      `${eventLink('c', '23:30–00:30')} — Late call`,
-      '',
-      'Times are in Europe/Kyiv.',
+      `All day — ${eventLink('a', 'Conference')}`,
+      `10:00–10:15 — ${eventLink('b', 'Standup')}`,
+      `23:30–00:30 — ${eventLink('c', 'Late call')}`,
     ].join('\n'),
   )
   assertEquals(message.buttons, [{ text: 'Open calendar', url: 'https://planify.example/app/calendar/?date=2026-12-18' }])
@@ -173,13 +215,20 @@ Deno.test('the agenda crosses out timed events that have ended', () => {
 
   assertEquals(rowsAt('2026-12-18T08:14:59.000Z').some((row) => row.includes('<s>')), false)
   assertEquals(rowsAt('2026-12-18T08:15:00.000Z'), [
-    `${eventLink('a', 'All day')} — Conference`,
-    `<s>${eventLink('b', '10:00–10:15')} — Standup</s>`,
-    `${eventLink('c', '23:30–00:30')} — Late call`,
+    `All day — ${eventLink('a', 'Conference')}`,
+    `<s>10:00–10:15 — ${eventLink('b', 'Standup')}</s>`,
+    `23:30–00:30 — ${eventLink('c', 'Late call')}`,
   ])
 })
 
-Deno.test('the agenda has plain times when the app address is not https', () => {
+Deno.test('the agenda names the zone only when it had to fall back to UTC', () => {
+  const lastLine = (zone: string) => buildAgendaMessage('Today', '2026-12-18', agendaEvents, zone, APP, MORNING, []).text.split('\n').at(-1)
+
+  assertEquals(lastLine('UTC'), 'Times are in UTC.')
+  assertEquals(lastLine('Europe/Kyiv')?.includes('Times are in'), false)
+})
+
+Deno.test('the agenda has plain titles when the app address is not https', () => {
   const message = buildAgendaMessage('Today', '2026-12-18', agendaEvents, 'Europe/Kyiv', 'http://localhost:3000', MORNING, [])
   assertEquals(message.text.split('\n')[3], '10:00–10:15 — Standup')
 })
@@ -196,7 +245,7 @@ const detailed = {
   notes: ['Agenda', 'Budget & plan'],
 }
 const detailRows = (details: string[], now = MORNING, event: AgendaEvent = detailed) =>
-  buildAgendaMessage('Today', '2026-12-18', [event], 'Europe/Kyiv', APP, now, details).text.split('\n').slice(3, -2)
+  buildAgendaMessage('Today', '2026-12-18', [event], 'Europe/Kyiv', APP, now, details).text.split('\n').slice(3)
 
 Deno.test('the agenda shows only the details that were chosen, under the event', () => {
   assertEquals(detailRows(['location', 'meeting', 'organizer', 'notes']), [
@@ -258,7 +307,7 @@ Deno.test('the settings message shows the reminders, the details and the zone in
     settingsMessage(
       {
         leadMinutes: [30],
-        messageDetails: ['location', 'meeting', 'organizer', 'notes'],
+        messageDetails: ['account_name', 'account_email', 'location', 'meeting', 'organizer', 'notes'],
         notificationTypes: ['event_created', 'event_cancelled'],
         timeZone: 'Europe/Kyiv',
       },
@@ -266,7 +315,7 @@ Deno.test('the settings message shows the reminders, the details and the zone in
     ).text,
     [
       'Reminders: 30 minutes before an event',
-      'Messages show: location, meeting link, organizer and notes',
+      'Messages show: account name, account email, location, meeting link, organizer and notes',
       'News about: new events and cancelled events',
       'Time zone: Europe/Kyiv',
       '',
@@ -286,9 +335,9 @@ Deno.test('the settings message shows the reminders, the details and the zone in
 
 Deno.test('a reminder cuts a very long title and place so the message stays within the limit', () => {
   const message = buildReminderMessage(reminder({ title: 'T'.repeat(500), location: 'L'.repeat(500) }), APP, NOW)
-  const [title, , place] = message.text.split('\n')
+  const [title, , , place] = message.text.split('\n')
 
-  assertEquals(title, `⏰ <b>${'T'.repeat(200)}…</b>`)
+  assertEquals(title, `<b>${'T'.repeat(200)}…</b> - Starts in 12 min`)
   assertEquals(place, `📍 ${'L'.repeat(200)}…`)
 })
 
@@ -303,7 +352,7 @@ Deno.test('the agenda cuts long titles and stops after 30 events', () => {
   }))
   const lines = buildAgendaMessage('Today', '2026-12-18', busy, 'Europe/Kyiv', APP, MORNING, []).text.split('\n')
 
-  assertEquals(lines[2], `${eventLink('e0', '10:00–22:00')} — ${'X'.repeat(80)}…`)
+  assertEquals(lines[2], `10:00–22:00 — ${eventLink('e0', `${'X'.repeat(80)}…`)}`)
   assertEquals(lines.slice(2).indexOf('…and 4 more'), 30)
-  assertEquals(lines.length, 2 + 30 + 1 + 2)
+  assertEquals(lines.length, 2 + 30 + 1)
 })

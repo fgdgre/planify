@@ -1,19 +1,22 @@
 import type { SendResult } from './telegram-api.ts'
 import {
+  type AccountLine,
   type MessageButton,
   type OutgoingMessage,
+  accountLine,
   anchor,
   cut,
   escapeHtml,
   eventUrl,
   fitting,
+  joinBlocks,
   titleOf,
   withButtons,
 } from './telegram-messages.ts'
 import { sendOrSimplify } from './telegram-remind.ts'
 import { formatDay, formatTime, localDate, resolveTimeZone } from './telegram-time.ts'
 
-export type DueNotification = {
+export type DueNotification = AccountLine & {
   notification_id: string
   user_id: string
   chat_id: number
@@ -26,7 +29,6 @@ export type DueNotification = {
   all_day: boolean
   occurrence_count: number | null
   time_zone: string | null
-  message_details: string[]
 }
 
 export interface NotificationStore {
@@ -84,11 +86,9 @@ const single = (item: DueNotification, timeZone: string, appOrigin: string): Out
   const { icon, label } = lookOf(item)
   const when = whenOf(item, timeZone)
   const zone = when && !item.all_day ? ` (${timeZone})` : ''
-  const about = [label, when && `${when}${zone}`].filter(Boolean).join(' · ')
   const shows = (detail: string) => item.message_details.includes(detail)
-  const lines = [`${icon} <b>${titleOf(item.title, LINE_LENGTH)}</b>`]
-
-  if (about) lines.push(about)
+  const heading = [accountLine(item), `${icon} <b>${titleOf(item.title, LINE_LENGTH)}</b>${label ? ` - ${label}` : ''}`]
+  const lines = when ? [`⏰ ${when}${zone}`] : []
 
   if (label) {
     if (shows('location') && item.description?.trim()) lines.push(`📍 ${escapeHtml(cut(item.description, LINE_LENGTH))}`)
@@ -99,7 +99,7 @@ const single = (item: DueNotification, timeZone: string, appOrigin: string): Out
 
   const url = linkOf(item, timeZone, appOrigin)
 
-  return withButtons(lines.join('\n'), [url ? { text: 'Open in Planify', url } : notificationsButton(appOrigin)])
+  return withButtons(joinBlocks([heading, lines]), [url ? { text: 'Open in Planify', url } : notificationsButton(appOrigin)])
 }
 
 const row = (item: DueNotification, timeZone: string, appOrigin: string) => {
@@ -110,7 +110,9 @@ const row = (item: DueNotification, timeZone: string, appOrigin: string) => {
     ? [label, whenOf(item, timeZone)].filter(Boolean).join(' · ')
     : escapeHtml(cut(item.description ?? '', LIST_LINE_LENGTH))
 
-  return [`${icon} ${url ? anchor(url, title) : title}`, ...(about ? [`${LIST_INDENT}${about}`] : [])].join('\n')
+  const details = [about, accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))
+
+  return [`${icon} ${url ? anchor(url, title) : title}`, ...details].join('\n')
 }
 
 export function buildNotificationsMessage(items: DueNotification[], appOrigin: string): OutgoingMessage {

@@ -20,6 +20,8 @@ const due = (id: string, userId: string, chatId: number): DueReminder => ({
   note_title: null,
   note_content: null,
   organizer: null,
+  account_name: null,
+  account_email: null,
   message_details: ['location', 'meeting', 'notes'],
 })
 
@@ -65,7 +67,7 @@ Deno.test('each due reminder is sent and then recorded, in that order', async ()
 
   assertEquals(await run(), { due: 2, sent: 2, blocked: 0, failed: 0, unrecorded: 0 })
   assertEquals(log, ['send:1', 'record:a', 'send:2', 'record:b'])
-  assertEquals(sent[0]!.message.text.startsWith('⏰ <b>Event a</b>'), true)
+  assertEquals(sent[0]!.message.text.startsWith('<b>Event a</b>'), true)
 })
 
 Deno.test('nothing due means nothing is sent', async () => {

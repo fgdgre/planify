@@ -9,7 +9,7 @@ vi.mock('@shared/api/supabase', () => ({ useDb: () => ({ functions: { invoke } }
 const { useTelegramLink } = await import('@features/integrations/telegram/composables/telegram-link')
 
 const NOW = new Date('2026-12-18T10:00:00.000Z')
-const DETAILS = ['location', 'meeting', 'notes']
+const DETAILS = ['account_name', 'account_email', 'location', 'meeting', 'notes']
 const TYPES = ['event_created', 'event_invited', 'event_cancelled']
 const NOT_LINKED = { linked: false, username: null, leadMinutes: [15], messageDetails: DETAILS, notificationTypes: TYPES }
 const LINKED = { linked: true, username: 'ivan', leadMinutes: [15], messageDetails: DETAILS, notificationTypes: TYPES }
@@ -198,16 +198,23 @@ describe('useTelegramLink', () => {
   it('marks the details shown in messages', async () => {
     const telegram = await loaded(LINKED)
 
-    expect(detailsOf(telegram)).toEqual(['Location on', 'Meeting link on', 'Organizer', 'Notes on'])
+    expect(detailsOf(telegram)).toEqual(['Account name on', 'Account email on', 'Location on', 'Meeting link on', 'Organizer', 'Notes on'])
   })
 
   it('locks the details until the status has loaded', () => {
-    expect(detailsOf(start())).toEqual(['Location locked', 'Meeting link locked', 'Organizer locked', 'Notes locked'])
+    expect(detailsOf(start())).toEqual([
+      'Account name locked',
+      'Account email locked',
+      'Location locked',
+      'Meeting link locked',
+      'Organizer locked',
+      'Notes locked',
+    ])
   })
 
   it('adds a detail in the order it is offered', async () => {
     const telegram = await loaded(LINKED)
-    const all = ['location', 'meeting', 'organizer', 'notes']
+    const all = ['account_name', 'account_email', 'location', 'meeting', 'organizer', 'notes']
     invoke.mockResolvedValue(answer({ ...LINKED, messageDetails: all }))
 
     await telegram.toggleDetail('organizer')

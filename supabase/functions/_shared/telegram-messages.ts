@@ -1,10 +1,16 @@
 import { noteToTelegramHtml, stripTags } from './telegram-note.ts'
-import { dayBounds, formatDay, formatTime, localDate, resolveTimeZone } from './telegram-time.ts'
+import { FALLBACK_TIME_ZONE, dayBounds, formatDay, formatTime, localDate, resolveTimeZone } from './telegram-time.ts'
 
 export type MessageButton = { text: string; url: string }
 export type OutgoingMessage = { text: string; buttons?: MessageButton[] }
 
-export type ReminderEvent = {
+export type AccountLine = {
+  account_name: string | null
+  account_email: string | null
+  message_details: string[]
+}
+
+export type ReminderEvent = AccountLine & {
   event_id: string
   title: string | null
   start_at: string
@@ -15,7 +21,6 @@ export type ReminderEvent = {
   note_title: string | null
   note_content: string | null
   organizer: string | null
-  message_details: string[]
 }
 
 export type AgendaEvent = {
@@ -33,6 +38,7 @@ export type AgendaEvent = {
 export type BotCommand = { name: string; argument: string }
 
 const UNTITLED = 'Untitled event'
+const ACCOUNT_LINE_LENGTH = 80
 const NOTE_PREVIEW_LENGTH = 600
 const REMINDER_LINE_LENGTH = 200
 const AGENDA_LINE_LENGTH = 80
@@ -88,6 +94,8 @@ const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Sett
 const leadLabel = (leadMinutes: number) => (leadMinutes === 60 ? '1 hour' : `${leadMinutes} minutes`)
 
 const DETAIL_LABELS: Record<string, string> = {
+  account_name: 'account name',
+  account_email: 'account email',
   location: 'location',
   meeting: 'meeting link',
   organizer: 'organizer',
@@ -119,6 +127,17 @@ export const cut = (text: string, length: number) => {
 
 export const titleOf = (title: string | null, length: number) => escapeHtml(cut(title ?? '', length) || UNTITLED)
 
+export const accountLine = ({ account_name: name, account_email: email, message_details: details }: AccountLine) =>
+  [details.includes('account_name') && name, details.includes('account_email') && email]
+    .flatMap((part) => (part && part.trim() ? [escapeHtml(cut(part, ACCOUNT_LINE_LENGTH))] : []))
+    .join(' - ')
+
+export const joinBlocks = (blocks: string[][]) =>
+  blocks
+    .map((lines) => lines.filter(Boolean).join('\n'))
+    .filter(Boolean)
+    .join('\n\n')
+
 export function buildReminderMessage(event: ReminderEvent, appOrigin: string, now: Date): OutgoingMessage {
   const timeZone = resolveTimeZone(event.time_zone)
   const minutes = minutesUntil(event.start_at, now)
@@ -126,21 +145,23 @@ export function buildReminderMessage(event: ReminderEvent, appOrigin: string, no
 
   const shows = (detail: string) => event.message_details.includes(detail)
 
-  const lines = [
-    `⏰ <b>${titleOf(event.title, REMINDER_LINE_LENGTH)}</b>`,
-    `${minutes ? `Starts in ${minutes} min` : 'Starts now'} · ${hours} (${timeZone})`,
+  const heading = [
+    accountLine(event),
+    `<b>${titleOf(event.title, REMINDER_LINE_LENGTH)}</b> - ${minutes ? `Starts in ${minutes} min` : 'Starts now'}`,
   ]
+  const about = [`⏰ ${hours} (${timeZone})`]
+  const notes: string[] = []
 
-  if (shows('location') && event.location?.trim()) lines.push(`📍 ${escapeHtml(cut(event.location, REMINDER_LINE_LENGTH))}`)
-  if (shows('organizer') && event.organizer?.trim()) lines.push(`👤 ${escapeHtml(cut(event.organizer, REMINDER_LINE_LENGTH))}`)
-  if (shows('notes') && event.note_title?.trim()) lines.push(`📝 <b>${escapeHtml(cut(event.note_title, REMINDER_LINE_LENGTH))}</b>`)
+  if (shows('location') && event.location?.trim()) about.push(`📍 ${escapeHtml(cut(event.location, REMINDER_LINE_LENGTH))}`)
+  if (shows('organizer') && event.organizer?.trim()) about.push(`👤 ${escapeHtml(cut(event.organizer, REMINDER_LINE_LENGTH))}`)
+  if (shows('notes') && event.note_title?.trim()) notes.push(`📝 <b>${escapeHtml(cut(event.note_title, REMINDER_LINE_LENGTH))}</b>`)
 
   const note = shows('notes') && noteToTelegramHtml(event.note_content, NOTE_PREVIEW_LENGTH)
-  if (note) lines.push(note)
+  if (note) notes.push(note)
 
   const date = localDate(new Date(event.start_at), timeZone)
 
-  return withButtons(lines.join('\n'), [
+  return withButtons(joinBlocks([heading, about, notes]), [
     { text: 'Join meeting', url: (shows('meeting') && event.meeting_url) || '' },
     { text: 'Open in Planify', url: eventUrl(appOrigin, event.event_id, date) },
   ])
@@ -199,7 +220,7 @@ export function buildAgendaMessage(
 
   const allRows = dayEvents.map((event) => {
     const hours = event.all_day ? 'All day' : `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
-    const row = `${anchor(eventUrl(appOrigin, event.id, date), hours)} — ${titleOf(event.title, AGENDA_LINE_LENGTH)}`
+    const row = `${hours} — ${anchor(eventUrl(appOrigin, event.id, date), titleOf(event.title, AGENDA_LINE_LENGTH))}`
 
     return hasEnded(event, now) ? `<s>${row}</s>` : [row, ...agendaDetails(event, details)].join('\n')
   })
@@ -207,8 +228,9 @@ export function buildAgendaMessage(
   const leftOut = allRows.length - rows.length
 
   if (leftOut) rows.push(`…and ${leftOut} more`)
+  if (timeZone === FALLBACK_TIME_ZONE) rows.push('', `Times are in ${timeZone}.`)
 
-  return withButtons([heading, '', ...rows, '', `Times are in ${timeZone}.`].join('\n'), [
+  return withButtons([heading, '', ...rows].join('\n'), [
     { text: 'Open calendar', url: `${appOrigin}/app/calendar/?date=${date}` },
   ])
 }

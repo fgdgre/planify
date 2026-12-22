@@ -3,8 +3,8 @@ export const LEAD_MINUTES_OPTIONS = [5, 10, 15, 30, 60] as const
 export const DEFAULT_LEAD_MINUTES: LeadMinutes[] = [15]
 export const MAX_REMINDERS = 3
 
-export const MESSAGE_DETAILS = ['location', 'meeting', 'organizer', 'notes'] as const
-export const DEFAULT_MESSAGE_DETAILS: MessageDetail[] = ['location', 'meeting', 'notes']
+export const MESSAGE_DETAILS = ['account_name', 'account_email', 'location', 'meeting', 'organizer', 'notes'] as const
+export const DEFAULT_MESSAGE_DETAILS: MessageDetail[] = ['account_name', 'account_email', 'location', 'meeting', 'notes']
 
 export const NOTIFICATION_TYPES = [
   'event_created',
