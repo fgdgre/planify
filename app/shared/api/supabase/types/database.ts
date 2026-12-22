@@ -605,6 +605,30 @@ export type Database = {
           },
         ]
       }
+      telegram_deliveries: {
+        Row: {
+          notification_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          notification_id: string
+          sent_at?: string
+        }
+        Update: {
+          notification_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_deliveries_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: true
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_links: {
         Row: {
           chat_id: number | null
@@ -614,6 +638,7 @@ export type Database = {
           link_token_hash: string | null
           linked_at: string | null
           message_details: string[]
+          notification_types: string[]
           telegram_username: string | null
           user_id: string
         }
@@ -626,6 +651,7 @@ export type Database = {
           link_token_hash?: string | null
           linked_at?: string | null
           message_details?: string[]
+          notification_types?: string[]
           telegram_username?: string | null
           user_id: string
         }
@@ -637,6 +663,7 @@ export type Database = {
           link_token_hash?: string | null
           linked_at?: string | null
           message_details?: string[]
+          notification_types?: string[]
           telegram_username?: string | null
           user_id?: string
         }
@@ -682,6 +709,24 @@ export type Database = {
           start_at: string
           time_zone: string
           title: string
+          user_id: string
+        }[]
+      }
+      due_telegram_notifications: {
+        Args: { max_rows?: number }
+        Returns: {
+          all_day: boolean
+          author: string
+          chat_id: number
+          description: string
+          event_id: string
+          message_details: string[]
+          notification_id: string
+          occurrence_count: number
+          start_at: string
+          time_zone: string
+          title: string
+          type: string
           user_id: string
         }[]
       }
