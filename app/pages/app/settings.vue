@@ -159,7 +159,7 @@ watch(() => route.hash, showFeedbackWhenAsked)
             <p class="text-xs text-muted-foreground uppercase tracking-wider">Reminders</p>
             <h2 class="text-xl font-semibold mt-1">Telegram</h2>
             <p class="text-sm text-muted-foreground mt-1">
-              Get a message in Telegram before an event starts, with its time, place and meeting link.
+              Get a message in Telegram before an event starts and when something changes in your calendars.
             </p>
           </div>
 

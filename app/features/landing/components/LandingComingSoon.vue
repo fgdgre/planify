@@ -4,7 +4,7 @@ import { trackClick, trackSection } from '@shared/lib/analytics'
 
 const plans = [
   { title: 'AI assistant', text: 'Ask for a summary of your week, or turn rough meeting notes into a clear list of what to do next.' },
-  { title: 'More notifications', text: 'More kinds of changes in the feed, and a way to get them outside Planify.' },
+  { title: 'More notifications', text: 'More kinds of changes to hear about, beyond new, cancelled and deleted events.' },
 ]
 </script>
 

@@ -8,6 +8,7 @@ const {
   connectUrl,
   leadOptions,
   detailOptions,
+  notificationOptions,
   isLoading,
   isBusy,
   error,
@@ -15,12 +16,13 @@ const {
   connect,
   toggleLead,
   toggleDetail,
+  toggleNotification,
   disconnect,
 } = useTelegramLink()
 
 const statusText = computed(() => {
   if (!status.value) return isLoading.value ? 'Loading...' : 'Could not load the status.'
-  if (!status.value.linked) return 'Not connected. Connect a chat to get a message before each event.'
+  if (!status.value.linked) return 'Not connected. Connect a chat to get reminders and news about your events.'
   if (!status.value.username) return 'Connected.'
 
   return `Connected as @${status.value.username}.`
@@ -124,6 +126,28 @@ onMounted(load)
             size="sm"
             :test-id="`telegram-detail-${option.value}`"
             @update:model-value="toggleDetail(option.value)"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3 p-4">
+        <div class="min-w-0">
+          <p class="text-sm font-medium">Tell me about changes</p>
+          <p class="text-xs text-muted-foreground">
+            The same news as on the Notifications page. A type that is off in the Notifications section below is not sent.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-x-4 gap-y-2" data-testid="telegram-notifications">
+          <SupaCheckbox
+            v-for="option in notificationOptions"
+            :key="option.value"
+            :model-value="option.checked"
+            :label="option.label"
+            :disabled="option.disabled"
+            size="sm"
+            :test-id="`telegram-notification-${option.value}`"
+            @update:model-value="toggleNotification(option.value)"
           />
         </div>
       </div>

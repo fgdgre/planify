@@ -21,6 +21,12 @@ const DETAILS = [
   { value: 'notes', label: 'Notes', checked: true, disabled: true },
 ]
 
+const NOTIFICATIONS = [
+  { value: 'event_created', label: 'New events', checked: true, disabled: false },
+  { value: 'event_cancelled', label: 'Cancelled events', checked: false, disabled: false },
+  { value: 'event_deleted', label: 'Deleted events', checked: false, disabled: true },
+]
+
 const SupaCheckbox = defineComponent({
   props: { modelValue: Boolean, label: String, disabled: Boolean, testId: String },
   emits: ['update:modelValue'],
@@ -38,12 +44,13 @@ const SupaCheckbox = defineComponent({
 })
 
 const useLink = (overrides: Record<string, unknown> = {}) => {
-  const actions = { load: vi.fn(), connect: vi.fn(), toggleLead: vi.fn(), toggleDetail: vi.fn(), disconnect: vi.fn() }
+  const actions = { load: vi.fn(), connect: vi.fn(), toggleLead: vi.fn(), toggleDetail: vi.fn(), toggleNotification: vi.fn(), disconnect: vi.fn() }
   link.current = {
     status: ref({ linked: false, username: null, leadMinutes: [15] }),
     connectUrl: ref(null),
     leadOptions: ref(OPTIONS),
     detailOptions: ref(DETAILS),
+    notificationOptions: ref(NOTIFICATIONS),
     isLoading: ref(false),
     isBusy: ref(false),
     error: ref(null),
@@ -148,6 +155,27 @@ describe('TelegramSettings', () => {
     await mountCard().find('[data-testid="telegram-detail-organizer"]').setValue(true)
 
     expect(toggleDetail).toHaveBeenCalledWith('organizer')
+  })
+
+  it('offers every notification type and marks the ones in use', () => {
+    useLink()
+    const boxes = mountCard().findAll('[data-testid^="telegram-notification-"]')
+
+    expect(boxes.map((box) => box.attributes('data-testid'))).toEqual([
+      'telegram-notification-event_created',
+      'telegram-notification-event_cancelled',
+      'telegram-notification-event_deleted',
+    ])
+    expect(boxes.map((box) => (box.element as HTMLInputElement).checked)).toEqual([true, false, false])
+    expect(boxes.map((box) => (box.element as HTMLInputElement).disabled)).toEqual([false, false, true])
+  })
+
+  it('switches a notification type when its box is clicked', async () => {
+    const { toggleNotification } = useLink()
+
+    await mountCard().find('[data-testid="telegram-notification-event_cancelled"]').setValue(true)
+
+    expect(toggleNotification).toHaveBeenCalledWith('event_cancelled')
   })
 
   it('shows Loading until the status has loaded and keeps Connect off', () => {

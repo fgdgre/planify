@@ -2,7 +2,7 @@
 
 > Planify is a free web calendar that shows events from several Google accounts (client, work and personal) on one grid, keeps private notes inside calendar events, and lists new events, invitations and cancellations from every connected account in one Notifications page.
 
-Planify connects each Google account through its own Google sign-in, so no calendar has to be shared between accounts. It supports personal Gmail accounts and Google Workspace accounts whose organization allows third-party apps. Outlook and iCloud are not supported. Notes are stored in Planify and are never written into the Google event. People who connect Telegram in Settings get a reminder there before an event starts. There is no paid plan.
+Planify connects each Google account through its own Google sign-in, so no calendar has to be shared between accounts. It supports personal Gmail accounts and Google Workspace accounts whose organization allows third-party apps. Outlook and iCloud are not supported. Notes are stored in Planify and are never written into the Google event. People who connect Telegram in Settings get a reminder there before an event starts, and news about new events, invitations and cancellations if they want. There is no paid plan.
 
 ## Pages
 

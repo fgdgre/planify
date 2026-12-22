@@ -8,7 +8,7 @@ const strengths = [
   { title: 'No sharing setup', text: 'Each Google account connects through its own Google sign-in. Nobody has to share a calendar or change a setting for you.' },
   { title: 'Personalized to you', text: 'Pick a color for each account, choose which calendars to show, and turn each kind of notification on or off.' },
   { title: 'Notes stay with the meeting', text: 'Write notes inside any event. They are saved in Planify, not in the Google event, so guests never see them.' },
-  { title: 'One feed of changes', text: 'New events, invitations and cancellations from every account are listed on one Notifications page.' },
+  { title: 'One feed of changes', text: 'New events, invitations and cancellations from every account are listed on one Notifications page. Get them in Telegram too, if you want.' },
   { title: 'On time for every meeting', text: 'Connect Telegram to get a message before an event starts. Events with a Google Meet, Zoom or Teams link get a Join button.' },
   { title: 'Free, in the browser', text: 'Planify is free and there is no paid plan. It runs in the browser on a laptop or a phone, with nothing to install.' },
 ]
