@@ -43,6 +43,10 @@ const faqs = [
     answer: 'Every table in the database has access rules that limit a signed-in account to its own events, notes and settings. The access keys Google gives Planify stay on the server and are never sent to your browser. Planify shows no ads, sets no tracking cookies and does not sell your data. If you remove a Google account in Settings, its events and stored access keys are deleted.',
   },
   {
+    question: 'Can Planify remind me before a meeting?',
+    answer: 'Yes, in Telegram. Connect your Telegram chat in Settings and choose up to three times, from 5 minutes to 1 hour before an event. The message shows the title and time and, if you want, the place, the meeting link and your notes.',
+  },
+  {
     question: 'Which calendars does Planify support?',
     answer: 'Google Calendar: personal Gmail accounts and Google Workspace accounts whose organization allows third-party apps. Planify also has its own calendar for events you create in it. Outlook and iCloud are not supported yet.',
   },
@@ -87,6 +91,7 @@ useMarketingSeo({
         'A color for each account',
         'Notes written inside calendar events',
         'Notifications for new events, invitations and cancellations',
+        'Reminders in Telegram before events start',
         'Join buttons for Google Meet, Zoom and Teams links',
       ],
       publisher: { '@id': ORGANIZATION_ID },
