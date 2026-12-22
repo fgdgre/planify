@@ -48,9 +48,9 @@ watch(() => route.hash, showFeedbackWhenAsked)
 
 <template>
   <div ref="scrollContainer" class="flex-1 overflow-auto" data-testid="settings-scroll">
-    <div class="desk:grid desk:grid-cols-[minmax(150px,1fr)_minmax(0,720px)_minmax(0,1fr)]">
+    <div class="desk:grid desk:grid-cols-[minmax(160px,1fr)_minmax(0,720px)_minmax(160px,1fr)]">
       <div
-        class="sticky top-0 z-10 border-b border-border bg-background px-2 py-2 desk:top-4 desk:mt-4 desk:w-full desk:max-w-[220px] desk:self-start desk:border-0 desk:px-2 desk:py-0"
+        class="sticky top-0 z-10 border-b border-border bg-background px-2 py-2 desk:top-4 desk:mt-4 desk:w-[156px] desk:self-start desk:justify-self-end desk:rounded-md desk:border desk:p-1"
         data-testid="settings-tabs"
       >
         <SupaSectionTabs

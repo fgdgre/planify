@@ -12,7 +12,7 @@ const scrollBy = async (page: Page, distance: number) => {
   await page.mouse.wheel(0, distance)
 }
 
-for (const viewport of [{ width: 1280, height: 800 }, { width: 1720, height: 1000 }]) {
+for (const viewport of [{ width: 1160, height: 800 }, { width: 1280, height: 800 }, { width: 1720, height: 1000 }]) {
   test.describe(`settings tabs at ${viewport.width}`, () => {
     test.use({ viewport })
 
@@ -24,9 +24,12 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 1720, height: 100
       const content = (await page.getByTestId('settings-content').boundingBox())!
       const area = (await page.getByTestId('settings-scroll').boundingBox())!
 
-      expect(tabs.x + tabs.width).toBeLessThanOrEqual(content.x)
+      const gap = content.x - (tabs.x + tabs.width)
+      expect(gap).toBeGreaterThanOrEqual(0)
+      expect(gap).toBeLessThanOrEqual(16)
+      await expect(page.getByTestId('settings-tabs')).toHaveCSS('border-left-width', '1px')
       expect(content.width).toBeLessThanOrEqual(720)
-      expect(Math.abs(content.x + content.width / 2 - (area.x + area.width / 2))).toBeLessThanOrEqual(10)
+      expect(Math.abs(content.x + content.width / 2 - (area.x + area.width / 2))).toBeLessThanOrEqual(1)
 
       await scrollBy(page, 5000)
       await expectActive(page, 'feedback')
