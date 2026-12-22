@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
 import { EventColorSettings, TimeZoneSettings } from '@features/settings'
-import { useSettingsPage } from '@widgets/settings'
+import { useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { NotificationSettings } from '@features/notification-center'
 import { TelegramSettings } from '@features/integrations/telegram'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
@@ -24,6 +24,18 @@ const {
   requestColorsDiscard,
 } = useSettingsPage()
 
+const SECTIONS = [
+  { value: 'google-calendar', label: 'Google Calendar' },
+  { value: 'event-colors', label: 'Event colors' },
+  { value: 'time-zone', label: 'Time zone' },
+  { value: 'telegram', label: 'Telegram' },
+  { value: 'notifications', label: 'Notifications' },
+  { value: FEEDBACK_SECTION_ID, label: 'Feedback' },
+]
+
+const scrollContainer = useTemplateRef<HTMLElement>('scrollContainer')
+const { activeSection, goToSection } = useSectionTabs(scrollContainer, SECTIONS.map((section) => section.value))
+
 const route = useRoute()
 
 const showFeedbackWhenAsked = () => {
@@ -35,137 +47,148 @@ watch(() => route.hash, showFeedbackWhenAsked)
 </script>
 
 <template>
-  <div class="flex column flex-1 overflow-auto">
-  
-    <div class="w-full min-w-0 p-4 pb-16 tablet:p-6 tablet:pb-16 space-y-8 max-w-4xl">
-      <!-- Integrations -->
-      <div class="space-y-4">
-        <div>
-          <p class="text-xs text-muted-foreground uppercase tracking-wider">Integrations</p>
-          <h2 class="text-xl font-semibold mt-1">Google Calendar</h2>
-        </div>
-
-        <SupaButton
-          v-if="accounts.length < 3"
-          color="primary"
-          @click="connectGoogle"
-          v-bind="trackClick('settings_connect_google')"
-        >
-          Connect Google account
-        </SupaButton>
-
-        <p v-if="isLoading" class="text-sm text-muted-foreground">Loading...</p>
-
-        <div v-if="accounts.length" class="flex flex-col tablet:flex-row gap-4 w-full">
-          <div
-            v-for="account in accounts"
-            :key="account.id"
-            class="rounded-md border border-border p-4 space-y-2 flex-1"
-          >
-            <p class="font-semibold text-sm">{{ account.display_name || account.email }}</p>
-            <p class="text-xs text-muted-foreground">{{ account.email }}</p>
-            <SupaButton
-              color="error"
-              size="sm"
-              :loading="isLoading"
-              @click="deleteAccount(account.id)"
-              v-bind="trackClick('settings_disconnect_google')"
-            >
-              Delete account
-            </SupaButton>
-          </div>
-        </div>
-
-        <p v-else-if="!isLoading" class="text-sm text-muted-foreground">
-          No connected Google accounts yet.
-        </p>
-      </div>
-
-      <!-- Event colors -->
-      <div class="space-y-4">
-        <div class="flex flex-col tablet:flex-row tablet:items-start justify-between gap-4">
-          <div>
-            <p class="text-xs text-muted-foreground uppercase tracking-wider">Appearance</p>
-            <h2 class="text-xl font-semibold mt-1">Event Colors</h2>
-            <p class="text-sm text-muted-foreground mt-1">
-              Customize the color for each calendar source. Changes are previewed instantly.
-            </p>
-          </div>
-
-          <!-- Actions — shown when dirty -->
-          <div v-if="isColorsDirty" class="flex items-center gap-2 shrink-0 tablet:pt-6">
-            <SupaButton
-              variant="transparent"
-              :disabled="isColorsSaving"
-              @click="requestColorsDiscard"
-            >
-              Discard
-            </SupaButton>
-            <SupaButton
-              color="primary"
-              :loading="isColorsSaving"
-              @click="requestColorsSave"
-              v-bind="trackClick('settings_save')"
-            >
-              Save changes
-            </SupaButton>
-          </div>
-        </div>
-
-        <EventColorSettings
-          :save-signal="colorsSaveSignal"
-          :discard-signal="colorsDiscardSignal"
-          @update:dirty="(value) => (isColorsDirty = value)"
-          @update:saving="(value) => (isColorsSaving = value)"
+  <div ref="scrollContainer" class="flex-1 overflow-auto" data-testid="settings-scroll">
+    <div class="desk:grid desk:grid-cols-[minmax(150px,1fr)_minmax(0,720px)_minmax(0,1fr)]">
+      <div
+        class="sticky top-0 z-10 border-b border-border bg-background px-2 py-2 desk:top-4 desk:mt-4 desk:w-full desk:max-w-[220px] desk:self-start desk:border-0 desk:px-2 desk:py-0"
+        data-testid="settings-tabs"
+      >
+        <SupaSectionTabs
+          :options="SECTIONS"
+          :active="activeSection"
+          label="Settings sections"
+          test-id-prefix="settings-tab"
+          @select="goToSection"
         />
       </div>
 
-      <div class="space-y-4">
-        <div>
-          <p class="text-xs text-muted-foreground uppercase tracking-wider">Date and time</p>
-          <h2 class="text-xl font-semibold mt-1">Time zone</h2>
-          <p class="text-sm text-muted-foreground mt-1">
-            Planify will use it for reminders it sends you. Times in the app follow the time zone of the device you are on.
+      <div class="mx-auto w-full min-w-0 max-w-[720px] space-y-8 p-4 pb-16" data-testid="settings-content">
+        <div id="google-calendar" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+          <div>
+            <p class="text-xs text-muted-foreground uppercase tracking-wider">Integrations</p>
+            <h2 class="text-xl font-semibold mt-1">Google Calendar</h2>
+          </div>
+
+          <SupaButton
+            v-if="accounts.length < 3"
+            color="primary"
+            @click="connectGoogle"
+            v-bind="trackClick('settings_connect_google')"
+          >
+            Connect Google account
+          </SupaButton>
+
+          <p v-if="isLoading" class="text-sm text-muted-foreground">Loading...</p>
+
+          <div v-if="accounts.length" class="flex flex-col tablet:flex-row gap-4 w-full">
+            <div
+              v-for="account in accounts"
+              :key="account.id"
+              class="rounded-md border border-border p-4 space-y-2 flex-1"
+            >
+              <p class="font-semibold text-sm">{{ account.display_name || account.email }}</p>
+              <p class="text-xs text-muted-foreground">{{ account.email }}</p>
+              <SupaButton
+                color="error"
+                size="sm"
+                :loading="isLoading"
+                @click="deleteAccount(account.id)"
+                v-bind="trackClick('settings_disconnect_google')"
+              >
+                Delete account
+              </SupaButton>
+            </div>
+          </div>
+
+          <p v-else-if="!isLoading" class="text-sm text-muted-foreground">
+            No connected Google accounts yet.
           </p>
         </div>
 
-        <TimeZoneSettings />
-      </div>
+        <div id="event-colors" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+          <div class="flex flex-col tablet:flex-row tablet:items-start justify-between gap-4">
+            <div>
+              <p class="text-xs text-muted-foreground uppercase tracking-wider">Appearance</p>
+              <h2 class="text-xl font-semibold mt-1">Event Colors</h2>
+              <p class="text-sm text-muted-foreground mt-1">
+                Customize the color for each calendar source. Changes are previewed instantly.
+              </p>
+            </div>
 
-      <div class="space-y-4">
-        <div>
-          <p class="text-xs text-muted-foreground uppercase tracking-wider">Reminders</p>
-          <h2 class="text-xl font-semibold mt-1">Telegram</h2>
-          <p class="text-sm text-muted-foreground mt-1">
-            Get a message in Telegram before an event starts, with its time, place and meeting link.
-          </p>
+            <div v-if="isColorsDirty" class="flex items-center gap-2 shrink-0 tablet:pt-6">
+              <SupaButton
+                variant="transparent"
+                :disabled="isColorsSaving"
+                @click="requestColorsDiscard"
+              >
+                Discard
+              </SupaButton>
+              <SupaButton
+                color="primary"
+                :loading="isColorsSaving"
+                @click="requestColorsSave"
+                v-bind="trackClick('settings_save')"
+              >
+                Save changes
+              </SupaButton>
+            </div>
+          </div>
+
+          <EventColorSettings
+            :save-signal="colorsSaveSignal"
+            :discard-signal="colorsDiscardSignal"
+            @update:dirty="(value) => (isColorsDirty = value)"
+            @update:saving="(value) => (isColorsSaving = value)"
+          />
         </div>
 
-        <TelegramSettings />
-      </div>
+        <div id="time-zone" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+          <div>
+            <p class="text-xs text-muted-foreground uppercase tracking-wider">Date and time</p>
+            <h2 class="text-xl font-semibold mt-1">Time zone</h2>
+            <p class="text-sm text-muted-foreground mt-1">
+              Planify will use it for reminders it sends you. Times in the app follow the time zone of the device you are on.
+            </p>
+          </div>
 
-      <div class="space-y-4">
-        <div>
-          <p class="text-xs text-muted-foreground uppercase tracking-wider">Notifications</p>
-          <h2 class="text-xl font-semibold mt-1">What notifies you</h2>
-          <p class="text-sm text-muted-foreground mt-1">
-            Turn off the types you don't want to see. Your own actions always stay in the Log.
-          </p>
+          <TimeZoneSettings />
         </div>
 
-        <NotificationSettings />
-      </div>
+        <div id="telegram" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+          <div>
+            <p class="text-xs text-muted-foreground uppercase tracking-wider">Reminders</p>
+            <h2 class="text-xl font-semibold mt-1">Telegram</h2>
+            <p class="text-sm text-muted-foreground mt-1">
+              Get a message in Telegram before an event starts, with its time, place and meeting link.
+            </p>
+          </div>
 
-      <div :id="FEEDBACK_SECTION_ID" class="space-y-4 scroll-mt-6">
-        <div>
-          <p class="text-xs text-muted-foreground uppercase tracking-wider">Feedback</p>
-          <h2 class="text-xl font-semibold mt-1">Tell us what you think</h2>
-          <p class="text-sm text-muted-foreground mt-1">
-            An idea, a problem or anything else.
-          </p>
+          <TelegramSettings />
         </div>
 
-        <FeedbackForm />
+        <div id="notifications" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+          <div>
+            <p class="text-xs text-muted-foreground uppercase tracking-wider">Notifications</p>
+            <h2 class="text-xl font-semibold mt-1">What notifies you</h2>
+            <p class="text-sm text-muted-foreground mt-1">
+              Turn off the types you don't want to see. Your own actions always stay in the Log.
+            </p>
+          </div>
+
+          <NotificationSettings />
+        </div>
+
+        <div :id="FEEDBACK_SECTION_ID" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+          <div>
+            <p class="text-xs text-muted-foreground uppercase tracking-wider">Feedback</p>
+            <h2 class="text-xl font-semibold mt-1">Tell us what you think</h2>
+            <p class="text-sm text-muted-foreground mt-1">
+              An idea, a problem or anything else.
+            </p>
+          </div>
+
+          <FeedbackForm />
+        </div>
       </div>
     </div>
   </div>
