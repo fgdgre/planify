@@ -45,3 +45,11 @@ docs/*.md
 !docs/diploma-collaboration-strategy.md
 !docs/feature-plan-calendar-ux-and-landing.md
 !docs/feature-plan-telegram-notifications-mobile.md
+
+.claude/launch.json
+supabase/.temp/
+docs/submission/
+docs/planify-diploma-roadmap.docx
+docs/planify-diploma-roadmap.build.cjs
+docs/planiifyy.netlify.app-audit/
+p10b.mjs
