@@ -26,7 +26,7 @@ watch(currentName, (value) => {
   <form class="space-y-2" @submit.prevent="saveName">
     <SupaInput
       v-model="name"
-      label="Name in Telegram messages"
+      label="Name in Planify"
       placeholder="Work"
       size="sm"
       :maxlength="ACCOUNT_NAME_MAX_LENGTH"

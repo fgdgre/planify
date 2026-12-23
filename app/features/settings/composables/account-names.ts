@@ -22,12 +22,16 @@ export const useAccountNames = () => {
   const save = async (account: NamedAccount, value: string) => {
     const name = value.trim().slice(0, ACCOUNT_NAME_MAX_LENGTH)
     const { [account.id]: previous, ...others } = savedNames.value
-    const isUnchanged = name ? name === nameOf(account) : previous === undefined
+    const colors = preferences.value?.eventsColors ?? {}
+    const color = colors[account.id]
+    const hasLabel = accountLabel(preferences.value, account.id) !== null
+    const isUnchanged = name ? name === nameOf(account) : previous === undefined && !hasLabel
     if (!userStore.user || isUnchanged) return
 
     await setUserPreferences(userStore.user.id, {
       ...(preferences.value ?? defaultPreferences),
       accountNames: name ? { ...others, [account.id]: name } : others,
+      ...(color && !name && { eventsColors: { ...colors, [account.id]: { ...color, colorName: '' } } }),
     })
   }
 

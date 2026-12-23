@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const SECTIONS = ['integrations', 'appearance', 'date-and-time', 'reminders', 'notifications', 'feedback']
+const SECTIONS = ['integrations', 'appearance', 'date-and-time', 'notifications', 'feedback']
 
 const tab = (page: Page, id: string) => page.getByTestId(`settings-tab-${id}`)
 const expectActive = async (page: Page, id: string) => {

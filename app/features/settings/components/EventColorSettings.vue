@@ -66,26 +66,15 @@ watch(() => props.discardSignal, (value, prev) => {
           :key="source.key"
           class="space-y-3"
         >
-          <p
-            v-if="source.label"
-            class="text-sm font-medium truncate min-h-9"
-          >
-            {{ source.label }}
-          <p
-            v-if="source.email"
-            class="text-xs truncate text-placeholder"
-          >
-            {{ source.email }}
-          </p>
-          </p>
-
-          <input
-            v-if="draft[source.key]"
-            v-model="draft[source.key]!.colorName"
-            type="text"
-            placeholder="Event label..."
-            class="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm outline-none focus:ring-1 focus:ring-ring"
-          />
+          <div class="min-h-14 min-w-0" :data-testid="`color-source-${source.key}`">
+            <p class="truncate text-sm font-medium" :title="source.label">{{ source.label }}</p>
+            <p v-if="source.googleName && source.googleName !== source.label" class="truncate text-xs text-placeholder" :title="source.googleName">
+              {{ source.googleName }}
+            </p>
+            <p v-if="source.email && source.email !== source.label" class="truncate text-xs text-placeholder" :title="source.email">
+              {{ source.email }}
+            </p>
+          </div>
 
           <!-- Preset swatches -->
           <div class="flex gap-2 items-center">
@@ -172,7 +161,7 @@ watch(() => props.discardSignal, (value, prev) => {
                 color: draft[source.key]?.lightColors.onContainer,
               }"
             >
-              {{ draft[source.key]?.colorName || 'Event' }}
+              {{ source.label }}
             </div>
           </div>
         </div>
