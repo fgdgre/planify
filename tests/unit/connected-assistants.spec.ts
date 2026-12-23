@@ -28,6 +28,13 @@ describe('connected assistants', () => {
     )
   })
 
+  it('gives a prompt with both addresses for other agents', () => {
+    const { agentPrompt } = useConnectedAssistants()
+
+    expect(agentPrompt).toContain('Address: https://ref.supabase.test/functions/v1/mcp\n')
+    expect(agentPrompt).toContain('OAuth metadata: https://ref.supabase.test/auth/v1/.well-known/oauth-authorization-server\n')
+  })
+
   it('lists them, the newest first', async () => {
     const connected = useConnectedAssistants()
     await connected.load()

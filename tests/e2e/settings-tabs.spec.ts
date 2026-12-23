@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const SECTIONS = ['google-calendar', 'event-colors', 'time-zone', 'telegram', 'assistants', 'notifications', 'feedback']
+const SECTIONS = ['integrations', 'appearance', 'date-and-time', 'reminders', 'notifications', 'feedback']
 
 const tab = (page: Page, id: string) => page.getByTestId(`settings-tab-${id}`)
 const expectActive = async (page: Page, id: string) => {
@@ -18,7 +18,7 @@ for (const viewport of [{ width: 1160, height: 800 }, { width: 1280, height: 800
 
     test('sit to the left of a centered page and stay in view', async ({ page }) => {
       await page.goto('/demo/settings')
-      await expectActive(page, 'google-calendar')
+      await expectActive(page, 'integrations')
 
       const tabs = (await page.getByTestId('settings-tabs').boundingBox())!
       const content = (await page.getByTestId('settings-content').boundingBox())!
@@ -38,7 +38,7 @@ for (const viewport of [{ width: 1160, height: 800 }, { width: 1280, height: 800
 
     test('follow the scroll through every section', async ({ page }) => {
       await page.goto('/demo/settings')
-      await expectActive(page, 'google-calendar')
+      await expectActive(page, 'integrations')
 
       const seen: string[] = []
       for (let step = 0; step < 80; step += 1) {
@@ -59,7 +59,7 @@ test.describe('settings tabs', () => {
   test('open the picked section and keep it marked', async ({ page }) => {
     await page.goto('/demo/settings')
 
-    for (const id of ['notifications', 'time-zone', 'feedback', 'google-calendar']) {
+    for (const id of ['notifications', 'date-and-time', 'feedback', 'integrations']) {
       await tab(page, id).click()
       await page.waitForTimeout(900)
       await expectActive(page, id)
@@ -83,12 +83,12 @@ test.describe('settings tabs on a phone', () => {
     const tabs = page.getByTestId('settings-tabs')
     expect((await tabs.boundingBox())!.height).toBeLessThanOrEqual(64)
 
-    await tab(page, 'time-zone').click()
+    await tab(page, 'date-and-time').click()
     await page.waitForTimeout(900)
-    await expectActive(page, 'time-zone')
+    await expectActive(page, 'date-and-time')
 
     const bar = (await tabs.boundingBox())!
-    const heading = (await page.locator('#time-zone h2').boundingBox())!
+    const heading = (await page.locator('#date-and-time h2').boundingBox())!
     expect(heading.y).toBeGreaterThanOrEqual(bar.y + bar.height)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 
