@@ -25,7 +25,7 @@ describe('parseLandingMessage', () => {
     ['other version', { ...landing({ type: 'resume' }), version: 2 }],
     ['missing version', { source: 'planify-landing', type: 'resume' }],
     ['step 0', landing({ type: 'step', step: 0 })],
-    ['step 7', landing({ type: 'step', step: 7 })],
+    ['step 8', landing({ type: 'step', step: 8 })],
     ['step as string', landing({ type: 'step', step: '1' })],
     ['unknown type', landing({ type: 'reset' })],
   ])('rejects %s', (_, data) => {
@@ -52,7 +52,7 @@ describe('parseDemoMessage', () => {
   it.each([
     ['landing source', landing({ type: 'ready' })],
     ['step-done without step', demo({ type: 'step-done' })],
-    ['step-ignored with a bad step', demo({ type: 'step-ignored', step: 7 })],
+    ['step-ignored with a bad step', demo({ type: 'step-ignored', step: 8 })],
     ['step-failed without reason', demo({ type: 'step-failed', step: 1 })],
     ['error with non-string reason', demo({ type: 'error', reason: 1 })],
     ['unknown type', demo({ type: 'hello' })],

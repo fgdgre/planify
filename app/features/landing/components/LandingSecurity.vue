@@ -6,7 +6,7 @@ import { useReveal } from '../composables/useReveal'
 
 const points = [
   { title: 'Only you see your data', text: 'Every table in the database has access rules that limit a signed-in account to its own events, notes and settings.' },
-  { title: 'Google keys stay on the server', text: 'The access keys Google gives Planify for your calendar are stored on the server and are never sent to your browser.' },
+  { title: 'Your password stays with Google', text: 'You sign in on Google\'s own page, so Planify never sees your Google password. You can take the access back any time, here or in your Google account.' },
   { title: 'No ads, no tracking cookies', text: 'Planify shows no ads and sets no tracking cookies. We do not sell your data or share your Google Calendar data with third parties.' },
   { title: 'Disconnect any time', text: 'Remove a Google account in Settings and Planify deletes its events and the access keys it stored. Your notes stay in your account.' },
 ]

@@ -17,6 +17,8 @@ export type TourTarget =
   | 'dashboardNav'
   | 'notificationsNav'
   | 'notificationsList'
+  | 'settingsNav'
+  | 'settingsPage'
   | 'recentNotifications'
   | 'statsRow'
   | 'pageContent'

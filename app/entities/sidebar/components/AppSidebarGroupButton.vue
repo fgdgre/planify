@@ -23,6 +23,7 @@ const badgeLabel = computed(() => (props.badge && props.badge > 99 ? '99+' : Str
 const buttonRef = useTemplateRef('buttonRef')
 if (props.link === ROUTES.HOME) useTourTarget('dashboardNav', buttonRef)
 if (props.link === ROUTES.NOTIFICATIONS) useTourTarget('notificationsNav', buttonRef)
+if (props.link === ROUTES.SETTINGS) useTourTarget('settingsNav', buttonRef)
 
 const sidebarGroupItem = computed(() => tv({ extend: sidebarVariants.groupItem }))
 

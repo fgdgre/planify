@@ -16,4 +16,5 @@ export const demoSteps: readonly DemoStepCopy[] = [
   { step: 4, number: '04 · Search', title: 'Find anything, across every account', text: 'One search box over all your calendars. "When did I last talk to Acme?" takes two seconds.', hint: 'Try it: type "acme" and press Enter.' },
   { step: 5, number: '05 · Dashboard', title: 'Your week at a glance', text: 'Events per day, what\'s coming up today and your schedule, across every account.', hint: 'Try it: open Dashboard, then add an event and watch it update.' },
   { step: 6, number: '06 · Notifications', title: 'Know what changed while you were away', text: 'New events, invitations and cancelled meetings from every connected calendar land in one feed. Open one and the event, with its notes, is right there.', hint: 'Try it: open Notifications and click a cancelled event.' },
+  { step: 7, number: '07 · Settings', title: 'Real personalization', text: 'Your own names and colors for every account, the reminders and news you want, and the assistant you already use. All on one page.', hint: 'Try it: open Settings and rename an account.' },
 ]

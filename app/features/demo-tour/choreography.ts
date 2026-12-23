@@ -5,6 +5,8 @@ import {
   CLICK_BEAT_MS,
   CURSOR_TRAVEL_MS,
   GLOW_HOLD_MS,
+  SCROLL_FRAME_MS,
+  SCROLL_PIXELS_PER_SECOND,
   TourAbortedError,
   sleep,
   waitFor,
@@ -89,4 +91,22 @@ export async function findOptional<T>(
     if (error instanceof TourAbortedError) throw error
     return null
   }
+}
+
+export async function scrollThrough(env: ChoreographyEnv, element: HTMLElement | null): Promise<void> {
+  if (!element) return
+
+  const distance = element.scrollHeight - element.clientHeight
+  const startedAt = Date.now()
+
+  while (!env.reducedMotion) {
+    const top = ((Date.now() - startedAt) / 1000) * SCROLL_PIXELS_PER_SECOND
+    if (top >= distance) break
+
+    element.scrollTop = top
+    await beat(SCROLL_FRAME_MS, env)
+  }
+
+  await beat(0, env)
+  element.scrollTop = distance
 }
