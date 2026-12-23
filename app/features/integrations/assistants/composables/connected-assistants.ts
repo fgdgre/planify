@@ -7,8 +7,14 @@ export type ConnectedAssistant = { id: string; name: string; connectedAt: string
 
 export const useConnectedAssistants = () => {
   const { oauth } = useDb().auth
-  const address = `${String(useRuntimeConfig().public.supabaseUrl ?? '').replace(/\/+$/, '')}/functions/v1/mcp`
-  const claudeCodeCommand = `claude mcp add --transport http --scope user planify ${address}`
+  const supabaseUrl = String(useRuntimeConfig().public.supabaseUrl ?? '').replace(/\/+$/, '')
+  const address = `${supabaseUrl}/functions/v1/mcp`
+  const claudeCodeConfig = {
+    type: 'http',
+    url: address,
+    oauth: { authServerMetadataUrl: `${supabaseUrl}/auth/v1/.well-known/oauth-authorization-server` },
+  }
+  const claudeCodeCommand = `claude mcp add-json --scope user planify '${JSON.stringify(claudeCodeConfig)}'`
 
   const assistants = ref<ConnectedAssistant[] | null>(null)
   const isLoading = ref(false)

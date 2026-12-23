@@ -9,6 +9,7 @@ import { type Note } from '@shared/types/note'
 import { eventSidebarControls, mapCalendarEventRowToDisplay, registerControls, useCalendar, useInternalEvents } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import { API } from '@shared/constants/api'
+import { useSuggestedNoteTitle } from './note-title'
 
 type EventSidebarMode = 'view' | 'edit' | 'create'
 
@@ -142,6 +143,7 @@ export const useEventSidebar = () => {
   const selectedEvent = ref<CalendarEventDisplay | null>(null)
   const eventNotes = ref<Note[]>([])
   const formData = ref<EventSidebarFormData>(defaultFormData())
+  const suggestedNoteTitle = useSuggestedNoteTitle(formData)
   const errorMessages = ref<Record<string, string>>({})
   const noteTitleError = ref('')
   const suppressDraftWrite = ref(false)
@@ -384,7 +386,7 @@ export const useEventSidebar = () => {
     activeNoteId.value = null
     formData.value.showNoteForm = true
     formData.value.noteId = ''
-    formData.value.noteTitle = ''
+    formData.value.noteTitle = suggestedNoteTitle.value
     formData.value.noteContent = ''
     noteTitleError.value = ''
     await replaceQuery({ eventNoteId: null })

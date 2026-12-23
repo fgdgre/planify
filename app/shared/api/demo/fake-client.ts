@@ -249,6 +249,12 @@ function createFakeChannel() {
   return channel
 }
 
+const seriesKey = (event: Record<string, unknown>) => {
+  const externalId = typeof event.external_event_id === 'string' ? event.external_event_id : ''
+  const series = event.recurring_event_id ?? /^(.+)_\d{8}(?:T\d{6}Z)?$/.exec(externalId)?.[1]
+  return series ? [event.google_account_id, event.calendar_id, series].join('|') : event.id
+}
+
 /**
  * An in-memory Supabase client for the public demo. It implements only what
  * the app calls (see the fake query builder) and keeps all data in the page, so
@@ -268,7 +274,8 @@ export function createFakeClient(seed: DemoSeed = createSeed(new Date())): DbCli
     rpc: async (name: string, args: Record<string, unknown>) => {
       if (name !== 'dismiss_cancelled_event') return { data: null, error: { message: `Fake database: unknown function "${name}"` } }
       const events = tables.calendar_events!
-      const removed = events.rows.filter((event) => event.id === args.target_event_id && event.status === 'cancelled')
+      const target = events.rows.find((event) => event.id === args.target_event_id && event.status === 'cancelled')
+      const removed = target ? events.rows.filter((event) => event.status === 'cancelled' && seriesKey(event) === seriesKey(target)) : []
       events.rows = events.rows.filter((event) => !removed.includes(event))
       events.onDelete?.(removed)
       return { data: removed.length > 0, error: null }

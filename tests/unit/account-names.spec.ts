@@ -53,6 +53,18 @@ describe('useAccountNames', () => {
     expect(nameOf(BARE)).toBe('')
   })
 
+  it('uses the name from the color settings before the Google name', () => {
+    useSettingsStore().setUserPreferences({
+      eventsColors: { 'acc-1': { ...COLOR, colorName: 'Office' }, 'acc-9': { ...COLOR, colorName: ' University ' }, 'acc-8': { ...COLOR, colorName: 'blue' } },
+      accountNames: { 'acc-1': 'Work' },
+    })
+    const { nameOf } = useAccountNames()
+
+    expect(nameOf(WORK)).toBe('Work')
+    expect(nameOf({ ...WORK, id: 'acc-9' })).toBe('University')
+    expect(nameOf({ ...WORK, id: 'acc-8' })).toBe('Google Name')
+  })
+
   it('saves a trimmed name next to the other preferences', async () => {
     await useAccountNames().save(BARE, '  Home  ')
 

@@ -24,7 +24,7 @@ describe('connected assistants', () => {
 
   it('gives the command that adds it to Claude Code', () => {
     expect(useConnectedAssistants().claudeCodeCommand).toBe(
-      'claude mcp add --transport http --scope user planify https://ref.supabase.test/functions/v1/mcp',
+      `claude mcp add-json --scope user planify '{"type":"http","url":"https://ref.supabase.test/functions/v1/mcp","oauth":{"authServerMetadataUrl":"https://ref.supabase.test/auth/v1/.well-known/oauth-authorization-server"}}'`,
     )
   })
 

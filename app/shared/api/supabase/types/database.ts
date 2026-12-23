@@ -682,6 +682,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_label: {
+        Args: { account_id: string; google_name: string; preferences: Json }
+        Returns: string
+      }
       claim_telegram_link: {
         Args: { telegram_chat_id: number; token_hash: string; username: string }
         Returns: {
