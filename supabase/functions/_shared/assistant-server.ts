@@ -13,6 +13,7 @@ import {
   deleteEvent,
   deleteNote,
   removeCancelledEvent,
+  replaceInNote,
   undoChange,
   updateEvent,
   updateNote,
@@ -20,12 +21,16 @@ import {
 import {
   AssistantInputError,
   type AssistantStore,
+  DEFAULT_FOUND_EVENTS,
   DEFAULT_FOUND_NOTES,
   DEFAULT_UPCOMING_EVENTS,
+  MAX_FOUND_EVENTS,
   MAX_FOUND_NOTES,
   MAX_UPCOMING_EVENTS,
+  getEvent,
   getNote,
   listEvents,
+  searchEvents,
   searchNotes,
   upcomingEvents,
 } from './assistant-tools.ts'
@@ -40,6 +45,7 @@ const METADATA_SUFFIX = '/oauth-protected-resource'
 const MAX_REQUEST_BYTES = 200_000
 const MAX_IDS = 50
 const MAX_NOTE_TEXT = 50_000
+const MAX_CHANGED_WORDS = 10_000
 const INSTRUCTIONS = [
   'Planify holds the calendar events and notes of the person you work for.',
   'You can create, change and delete notes and events with can_be_changed. Events from Google Calendar cannot be changed, but notes can be linked to them.',
@@ -97,7 +103,7 @@ const buildServer = (store: AssistantStore) => {
     'list_events',
     {
       title: 'Events for a day or a range',
-      description: 'Lists calendar events between two dates, both included, from every connected calendar. Cancelled events are left out unless asked for.',
+      description: 'Lists calendar events between two dates, both included, from every connected calendar. Cancelled events are left out unless asked for. Descriptions are left out: read them with get_event where has_description is true.',
       inputSchema: z.object({
         from: z.string().max(10).describe('First day, YYYY-MM-DD'),
         to: z.string().max(10).optional().describe('Last day, YYYY-MM-DD. The same as "from" when left out'),
@@ -122,6 +128,32 @@ const buildServer = (store: AssistantStore) => {
   )
 
   server.registerTool(
+    'search_events',
+    {
+      title: 'Search events',
+      description: 'Finds events by words from the title or the place, exactly as written. Answers with the next ones from today on, soonest first, and the ones before today, latest first.',
+      inputSchema: z.object({
+        query: z.string().min(1).max(100).describe('A word or a phrase'),
+        limit: z.number().int().min(1).max(MAX_FOUND_EVENTS).optional().describe(`How many of each, ${DEFAULT_FOUND_EVENTS} by default`),
+        include_cancelled: z.boolean().optional().describe('Also find cancelled events, marked as cancelled'),
+      }),
+      annotations: READ_ONLY,
+    },
+    (input) => answer(() => searchEvents(store, input, new Date())),
+  )
+
+  server.registerTool(
+    'get_event',
+    {
+      title: 'Read an event',
+      description: 'Returns one event with its full description and the notes linked to it.',
+      inputSchema: z.object({ id: idOf('event') }),
+      annotations: READ_ONLY,
+    },
+    (input) => answer(() => getEvent(store, input)),
+  )
+
+  server.registerTool(
     'search_notes',
     {
       title: 'Search notes',
@@ -139,7 +171,7 @@ const buildServer = (store: AssistantStore) => {
     'get_note',
     {
       title: 'Read a note',
-      description: 'Returns the full text of one note and the events it is linked to.',
+      description: 'Returns the full text of one note, the events it is linked to and its version.',
       inputSchema: z.object({ id: z.uuid().describe('The id of the note, from another tool') }),
       annotations: READ_ONLY,
     },
@@ -219,16 +251,32 @@ const buildServer = (store: AssistantStore) => {
     'update_note',
     {
       title: 'Change a note',
-      description: 'Renames a note or changes its text. Text is added to the end by default. "replace" writes over the whole note and its formatting, so read the note first.',
+      description: 'Renames a note or changes its text. Text is added to the end by default. "replace" writes over the whole note and its formatting and needs the version from get_note. To change a few words, use replace_in_note. Answers with the saved note.',
       inputSchema: z.object({
         id: idOf('note'),
         title: z.string().min(1).max(500).optional(),
         text: z.string().max(MAX_NOTE_TEXT).optional().describe(TEXT_HINT),
         mode: z.enum(['append', 'replace']).optional().describe('append by default'),
+        version: z.string().max(40).optional().describe('The version from get_note. With it, nothing is saved if the note was changed since'),
       }),
       annotations: CHANGES,
     },
     (input) => answer(() => updateNote(store, input)),
+  )
+
+  server.registerTool(
+    'replace_in_note',
+    {
+      title: 'Change words in a note',
+      description: 'Swaps some words of a note for others and keeps the rest and its formatting. The words must be in the note exactly once. Answers with the saved note.',
+      inputSchema: z.object({
+        id: idOf('note'),
+        find: z.string().min(1).max(MAX_CHANGED_WORDS).describe('The words as they are now, from one line, without the bullet or number'),
+        text: z.string().max(MAX_CHANGED_WORDS).describe('The new words, as plain text. Empty removes the old ones'),
+      }),
+      annotations: CHANGES,
+    },
+    (input) => answer(() => replaceInNote(store, input)),
   )
 
   server.registerTool(

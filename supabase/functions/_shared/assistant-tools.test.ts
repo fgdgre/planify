@@ -4,8 +4,10 @@ import {
   type AssistantStore,
   type StoredEvent,
   type StoredNote,
+  getEvent,
   getNote,
   listEvents,
+  searchEvents,
   searchNotes,
   upcomingEvents,
 } from './assistant-tools.ts'
@@ -28,14 +30,15 @@ const event = (over: Partial<StoredEvent> = {}): StoredEvent => ({
   ...over,
 })
 
-type Calls = { events: { from: string; to: string }[]; searches: { term: string; limit: number }[] }
+type Calls = { events: { from: string; to: string }[]; searches: { term: string; limit: number }[]; eventSearches: { term: string; today: string; limit: number; includeCancelled: boolean }[] }
 
 const storeWith = ({
   events = [],
+  past = [],
   notes = [],
   preferences = { timeZone: 'Europe/Warsaw' },
-}: { events?: StoredEvent[]; notes?: StoredNote[]; preferences?: Record<string, unknown> } = {}): AssistantStore & { calls: Calls } => {
-  const calls: Calls = { events: [], searches: [] }
+}: { events?: StoredEvent[]; past?: StoredEvent[]; notes?: StoredNote[]; preferences?: Record<string, unknown> } = {}): AssistantStore & { calls: Calls } => {
+  const calls: Calls = { events: [], searches: [], eventSearches: [] }
 
   return {
     calls,
@@ -47,6 +50,10 @@ const storeWith = ({
     searchNotes: (term, limit) => {
       calls.searches.push({ term, limit })
       return Promise.resolve(notes)
+    },
+    searchEvents: (term, options) => {
+      calls.eventSearches.push({ term, ...options, today: options.today.toISOString() })
+      return Promise.resolve({ fromToday: events, beforeToday: past })
     },
     findNote: (id) => Promise.resolve(notes.find((note) => note.id === id) ?? null),
     findEvent: (id) => Promise.resolve(events.find((item) => item.id === id) ?? null),
@@ -163,13 +170,12 @@ Deno.test('an all-day event of Planify ends on its last day', async () => {
   assertEquals([events[0].start, events[0].end], ['2026-12-22', '2026-12-24'])
 })
 
-Deno.test('empty details are left out and a long description is cut', async () => {
-  const bare = event({ title: ' ', location: '', meeting_url: null, organizer: null, notes: [], description: `<p>${'a'.repeat(3000)}</p>` })
+Deno.test('empty details are left out', async () => {
+  const bare = event({ title: ' ', location: '', meeting_url: null, organizer: null, notes: [], description: '<p> </p>' })
   const [found] = (await listEvents(storeWith({ events: [bare] }), { from: '2026-12-22' }, NOW)).events
 
   assertEquals(found.title, 'Untitled event')
-  assertEquals(['location' in found, 'meeting_url' in found, 'organizer' in found, 'notes' in found], [false, false, false, false])
-  assertEquals(found.description, `${'a'.repeat(1000)}…`)
+  assertEquals(['location' in found, 'meeting_url' in found, 'organizer' in found, 'notes' in found, 'has_description' in found], [false, false, false, false, false])
 })
 
 Deno.test('a broken time zone falls back to UTC', async () => {
@@ -219,7 +225,7 @@ Deno.test('searchNotes refuses a query with nothing to look for', async () => {
 
 Deno.test('getNote returns the whole note as text', async () => {
   const answer = await getNote(storeWith({ notes: [note({ content: '<p>One</p><ul><li>two</li></ul>' })] }), { id: 'note-1' })
-  assertEquals(answer, { id: 'note-1', title: 'Retro notes', updated: '2026-12-20T11:00:00+01:00', text: 'One\n• two', cut: false })
+  assertEquals(answer, { id: 'note-1', title: 'Retro notes', updated: '2026-12-20T11:00:00+01:00', version: '2026-12-20T10:00:00+00:00', text: 'One\n• two', cut: false })
 })
 
 Deno.test('getNote says when a very long note is cut', async () => {
@@ -238,4 +244,61 @@ Deno.test('upcomingEvents asks from the start of the local day, so today is not 
 
   assertEquals(store.calls.events[0].from, '2026-12-22T08:00:00.000Z')
   assertEquals(answer.events.map(({ id }) => id), ['today'])
+})
+
+Deno.test('lists say that there is a description without showing it', async () => {
+  const store = storeWith({ events: [event({ description: '<p>Password: 123</p>' })] })
+  const lists = [
+    (await listEvents(store, { from: '2026-12-22' }, NOW)).events,
+    (await upcomingEvents(store, {}, NOW)).events,
+    (await searchEvents(store, { query: 'retro' }, NOW)).from_today,
+  ]
+
+  for (const [found] of lists) {
+    assertEquals([found.has_description, 'description' in found], [true, false])
+    assertEquals(JSON.stringify(found).includes('Password'), false)
+  }
+})
+
+Deno.test('getEvent returns the whole event with its description', async () => {
+  const store = storeWith({ events: [event({ description: `<p>${'a'.repeat(3000)}</p>` })] })
+  const answer = await getEvent(store, { id: 'event-1' })
+
+  assertEquals([answer.time_zone, answer.event.title, answer.event.description?.length], ['Europe/Warsaw', 'Front Retro', 3000])
+  assertEquals('has_description' in answer.event, false)
+  await assertRejects(() => getEvent(store, { id: 'event-9' }), AssistantInputError, 'No event with this id.')
+})
+
+Deno.test('getEvent cuts a very long description', async () => {
+  const { event: found } = await getEvent(storeWith({ events: [event({ description: 'a'.repeat(30_000) })] }), { id: 'event-1' })
+  assertEquals(found.description, `${'a'.repeat(10_000)}…`)
+})
+
+Deno.test('searchEvents keeps what is ahead apart from what is over', async () => {
+  const store = storeWith({ events: [event({ id: 'next' }), event({ id: 'later' })], past: [event({ id: 'last' })] })
+  const answer = await searchEvents(store, { query: ' Front, weekly ', limit: 2 }, NOW)
+
+  assertEquals(store.calls.eventSearches, [{ term: 'Front weekly', today: '2026-12-21T23:00:00.000Z', limit: 3, includeCancelled: false }])
+  assertEquals([answer.time_zone, answer.now], ['Europe/Warsaw', '2026-12-22T13:30:00+01:00'])
+  assertEquals([answer.from_today.map(({ id }) => id), answer.before_today.map(({ id }) => id), answer.more], [['next', 'later'], ['last'], false])
+})
+
+Deno.test('searchEvents says when there is more on either side', async () => {
+  const three = [event({ id: '1' }), event({ id: '2' }), event({ id: '3' })]
+  const answer = await searchEvents(storeWith({ past: three }), { query: 'x', limit: 2 }, NOW)
+
+  assertEquals([answer.from_today.length, answer.before_today.length, answer.more], [0, 2, true])
+})
+
+Deno.test('searchEvents refuses a query with nothing to look for', async () => {
+  const store = storeWith()
+  await assertRejects(() => searchEvents(store, { query: ' %,() ' }, NOW), AssistantInputError)
+  assertEquals(store.calls.eventSearches, [])
+})
+
+Deno.test('searchEvents counts an all-day event of yesterday as over', async () => {
+  const yesterday = event({ id: 'y', all_day: true, start_at: '2026-12-21T00:00:00+00:00', end_at: '2026-12-22T00:00:00+00:00' })
+  const answer = await searchEvents(storeWith({ events: [yesterday, event()], past: [event({ id: 'older' })] }), { query: 'x' }, NOW)
+
+  assertEquals([answer.from_today.map(({ id }) => id), answer.before_today.map(({ id }) => id)], [['event-1'], ['y', 'older']])
 })

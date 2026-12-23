@@ -728,6 +728,10 @@ export type Database = {
         Args: { target_event_id: string }
         Returns: Json
       }
+      assistant_replace_in_note: {
+        Args: { find_text: string; new_text: string; target_note_id: string }
+        Returns: Json
+      }
       assistant_update_event: {
         Args: { changes: Json; target_event_id: string }
         Returns: Json
@@ -735,6 +739,7 @@ export type Database = {
       assistant_update_note: {
         Args: {
           append?: boolean
+          expected_version?: string
           new_content?: string
           new_title?: string
           target_note_id: string
