@@ -49,13 +49,6 @@ const offsetAt = (at: Date, timeZone: string): number => {
   return asUtc - Math.floor(at.getTime() / 1000) * 1000
 }
 
-const startOfLocalDay = (date: string, timeZone: string): Date => {
-  const wallClock = Date.parse(`${date}T00:00:00.000Z`)
-  const firstGuess = wallClock - offsetAt(new Date(wallClock), timeZone)
-
-  return new Date(wallClock - offsetAt(new Date(firstGuess), timeZone))
-}
-
 export function formatTime(iso: string, timeZone: string): string {
   const clock = clockIn(new Date(iso), timeZone)
   return `${pad(clock.hour)}:${pad(clock.minute)}`
@@ -86,5 +79,12 @@ export function formatDay(date: string): string {
 }
 
 export function dayBounds(date: string, timeZone: string): { from: Date; to: Date } {
-  return { from: startOfLocalDay(date, timeZone), to: startOfLocalDay(shiftDate(date, 1), timeZone) }
+  return { from: fromWallClock(`${date}T00:00:00.000`, timeZone), to: fromWallClock(`${shiftDate(date, 1)}T00:00:00.000`, timeZone) }
+}
+
+export function fromWallClock(clock: string, timeZone: string): Date {
+  const wallClock = Date.parse(`${clock}Z`)
+  const firstGuess = wallClock - offsetAt(new Date(wallClock), timeZone)
+
+  return new Date(wallClock - offsetAt(new Date(firstGuess), timeZone))
 }

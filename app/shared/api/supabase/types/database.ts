@@ -17,29 +17,38 @@ export type Database = {
       activity_log: {
         Row: {
           action: string
+          assistant_name: string | null
           created_at: string
           details: string | null
           entity_id: string | null
           id: string
+          restorable_until: string | null
+          restored_at: string | null
           title: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           action: string
+          assistant_name?: string | null
           created_at?: string
           details?: string | null
           entity_id?: string | null
           id?: string
+          restorable_until?: string | null
+          restored_at?: string | null
           title: string
           user_id: string
         }
         Update: {
           action?: string
+          assistant_name?: string | null
           created_at?: string
           details?: string | null
           entity_id?: string | null
           id?: string
+          restorable_until?: string | null
+          restored_at?: string | null
           title?: string
           user_id?: string
         }
@@ -686,6 +695,56 @@ export type Database = {
         Args: { account_id: string; google_name: string; preferences: Json }
         Returns: string
       }
+      assistant_change_note_links: {
+        Args: {
+          add_event_ids?: string[]
+          remove_event_ids?: string[]
+          target_note_id: string
+        }
+        Returns: Json
+      }
+      assistant_create_event: {
+        Args: {
+          new_all_day?: boolean
+          new_description?: string
+          new_end: string
+          new_location?: string
+          new_start: string
+          new_title: string
+          note_ids?: string[]
+        }
+        Returns: Json
+      }
+      assistant_create_note: {
+        Args: { event_ids?: string[]; new_content?: string; new_title: string }
+        Returns: Json
+      }
+      assistant_delete_event: {
+        Args: { target_event_id: string }
+        Returns: Json
+      }
+      assistant_delete_note: { Args: { target_note_id: string }; Returns: Json }
+      assistant_remove_cancelled_event: {
+        Args: { target_event_id: string }
+        Returns: Json
+      }
+      assistant_update_event: {
+        Args: { changes: Json; target_event_id: string }
+        Returns: Json
+      }
+      assistant_update_note: {
+        Args: {
+          append?: boolean
+          new_content?: string
+          new_title?: string
+          target_note_id: string
+        }
+        Returns: Json
+      }
+      assistants_allowed_to_change: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       claim_telegram_link: {
         Args: { telegram_chat_id: number; token_hash: string; username: string }
         Returns: {
@@ -755,6 +814,11 @@ export type Database = {
       profile_author: {
         Args: { target_user_id: string }
         Returns: Record<string, unknown>
+      }
+      restore_change: { Args: { entry_id: string }; Returns: string }
+      set_assistant_changes: {
+        Args: { allowed: boolean; assistant_id: string }
+        Returns: boolean
       }
       should_notify: {
         Args: {

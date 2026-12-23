@@ -49,6 +49,9 @@ const storeWith = ({
       return Promise.resolve(notes)
     },
     findNote: (id) => Promise.resolve(notes.find((note) => note.id === id) ?? null),
+    findEvent: (id) => Promise.resolve(events.find((item) => item.id === id) ?? null),
+    change: () => Promise.reject(new Error('not expected')),
+    restore: () => Promise.reject(new Error('not expected')),
   }
 }
 
@@ -134,6 +137,30 @@ Deno.test('the saved account name wins and an event of Planify has no account', 
 
   assertEquals(events[0].account, { name: 'Work', email: 'me@work.test' })
   assertEquals('account' in events[1], false)
+})
+
+Deno.test('the label from the event colors is used when there is no saved name, a plain color is not', async () => {
+  const named = async (colorName: string) => {
+    const store = storeWith({ events: [event()], preferences: { eventsColors: { 'acc-1': { colorName } } } })
+    return (await listEvents(store, { from: '2026-12-22' }, NOW)).events[0].account
+  }
+
+  assertEquals(await named(' University '), { name: 'University', email: 'me@work.test' })
+  assertEquals(await named('Blue'), { name: 'Google Name', email: 'me@work.test' })
+})
+
+Deno.test('only an event of Planify can be changed and a cancelled one says so', async () => {
+  const store = storeWith({ events: [event({ status: 'cancelled' }), event({ id: 'own', account: null })] })
+  const { events } = await listEvents(store, { from: '2026-12-22', include_cancelled: true }, NOW)
+
+  assertEquals(events.map(({ cancelled, can_be_changed }) => [cancelled, can_be_changed]), [[true, undefined], [undefined, true]])
+})
+
+Deno.test('an all-day event of Planify ends on its last day', async () => {
+  const own = event({ account: null, all_day: true, start_at: '2026-12-22T00:00:00+00:00', end_at: '2026-12-24T12:00:00+00:00' })
+  const { events } = await listEvents(storeWith({ events: [own] }), { from: '2026-12-22' }, NOW)
+
+  assertEquals([events[0].start, events[0].end], ['2026-12-22', '2026-12-24'])
 })
 
 Deno.test('empty details are left out and a long description is cut', async () => {

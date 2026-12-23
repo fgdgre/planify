@@ -291,6 +291,9 @@ export function createSeed(now: Date): DemoSeed {
     title,
     details,
     entity_id: null,
+    assistant_name: null,
+    restorable_until: null,
+    restored_at: null,
     created_at: notificationAt(minutesAgo),
   })
 
