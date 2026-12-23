@@ -2,6 +2,7 @@ import { useSettingsStore } from '@features/settings/stores/settings'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
 import { useSettings } from '@features/settings/composables/settings'
+import { useAccountNames } from '@features/settings/composables/account-names'
 import { PRESET_COLORS, INTERNAL_CALENDAR_COLOR } from '@entities/calendar'
 import type { EventColorConfig } from '@features/settings/types'
 
@@ -10,14 +11,16 @@ export const useEventColorSettings = () => {
   const googleCalendarStore = useGoogleCalendarStore()
   const userStore = useUserStore()
   const { setUserPreferences } = useSettings()
+  const { nameOf } = useAccountNames()
 
   const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const
 
-  const sources = computed<{ key: string; label: string | null; email?: string }[]>(() => [
-    { key: 'internal', label: 'Personal Events' },
+  const sources = computed<{ key: string; label: string; googleName?: string | null; email?: string }[]>(() => [
+    { key: 'internal', label: 'Planify events' },
     ...googleCalendarStore.accounts.map((account) => ({
       key: account.id,
-      label: account.display_name,
+      label: nameOf(account) || account.email,
+      googleName: account.display_name,
       email: account.email,
     })),
   ])

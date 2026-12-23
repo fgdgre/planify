@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
 import { AccountNameField, EventColorSettings, TimeZoneSettings } from '@features/settings'
-import { useSectionTabs, useSettingsPage } from '@widgets/settings'
-import { NotificationSettings } from '@features/notification-center'
+import { NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
-import { TelegramSettings } from '@features/integrations/telegram'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
 
 definePageMeta({
@@ -29,7 +27,6 @@ const CATEGORIES = [
   { value: 'integrations', label: 'Integrations' },
   { value: 'appearance', label: 'Appearance' },
   { value: 'date-and-time', label: 'Date and time' },
-  { value: 'reminders', label: 'Reminders' },
   { value: 'notifications', label: 'Notifications' },
   { value: FEEDBACK_SECTION_ID, label: 'Feedback' },
 ]
@@ -176,34 +173,10 @@ watch(() => route.hash, showFeedbackWhenAsked)
           </div>
         </section>
 
-        <section id="reminders" class="scroll-mt-20 space-y-8 border-t border-border pt-10 desk:scroll-mt-4">
-          <h2 class="text-2xl font-semibold">Reminders</h2>
-
-          <div id="telegram" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
-            <div>
-              <h3 class="text-base font-medium">Telegram</h3>
-              <p class="text-sm text-muted-foreground mt-1">
-                Get a message in Telegram before an event starts and when something changes in your calendars.
-              </p>
-            </div>
-
-            <TelegramSettings />
-          </div>
-        </section>
-
         <section id="notifications" class="scroll-mt-20 space-y-8 border-t border-border pt-10 desk:scroll-mt-4">
           <h2 class="text-2xl font-semibold">Notifications</h2>
 
-          <div class="space-y-4">
-            <div>
-              <h3 class="text-base font-medium">What notifies you</h3>
-              <p class="text-sm text-muted-foreground mt-1">
-                Turn off the types you don't want to see. Your own actions always stay in the Log.
-              </p>
-            </div>
-
-            <NotificationSettings />
-          </div>
+          <NotificationSettings />
         </section>
 
         <section :id="FEEDBACK_SECTION_ID" class="scroll-mt-20 space-y-8 border-t border-border pt-10 desk:scroll-mt-4">

@@ -1,12 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { formStubs } from './helpers/form-stubs'
 
 const link = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock('@features/integrations/telegram/composables/telegram-link', () => ({ useTelegramLink: () => link.current }))
 
-import TelegramSettings from '@features/integrations/telegram/components/TelegramSettings.vue'
+const preferences = vi.hoisted(() => ({ current: null as unknown }))
+vi.mock('@entities/notification', () => ({ useNotificationPreferences: () => preferences.current }))
+vi.mock('@entities/user', async () => {
+  const { defineStore } = await import('pinia')
+  const { ref } = await import('vue')
+  return { useUserStore: defineStore('user', () => ({ user: ref({ id: 'user-1' }) })) }
+})
+
+import NotificationSettings from '@widgets/settings/components/NotificationSettings.vue'
 
 const OPTIONS = [
   { minutes: 5, label: '5 min', checked: false, disabled: false },
@@ -60,10 +69,26 @@ const useLink = (overrides: Record<string, unknown> = {}) => {
   return actions
 }
 
-const mountCard = () => mount(TelegramSettings, { global: { stubs: { ...formStubs, SupaCheckbox } } })
+const SupaSwitch = defineComponent({
+  props: { modelValue: Boolean, disabled: Boolean },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () =>
+    h('button', { type: 'button', role: 'switch', 'aria-checked': props.modelValue, disabled: props.disabled, onClick: () => emit('update:modelValue', !props.modelValue) }),
+})
 
-describe('TelegramSettings', () => {
+const useSwitches = (overrides: Record<string, boolean> = {}) => {
+  const setSwitch = vi.fn()
+  const switches = ref({ event_created: true, event_invited: true, event_cancelled: true, event_deleted: true, account_connected: true, account_disconnected: true, preferences_updated: true, ...overrides })
+  preferences.current = { switches, loading: ref(false), error: ref(null), load: vi.fn(), setSwitch }
+  return { setSwitch }
+}
+
+const mountCard = () => mount(NotificationSettings, { global: { stubs: { ...formStubs, SupaCheckbox, SupaSwitch } } })
+
+describe('NotificationSettings', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
+    useSwitches()
     link.current = null
   })
 
@@ -176,6 +201,29 @@ describe('TelegramSettings', () => {
     await mountCard().find('[data-testid="telegram-notification-event_cancelled"]').setValue(true)
 
     expect(toggleNotification).toHaveBeenCalledWith('event_cancelled')
+  })
+
+  it('lists the channels below what they send', () => {
+    useLink()
+
+    expect(mountCard().findAll('h3').map((heading) => heading.text())).toEqual(['What you hear about', 'Notification channels'])
+  })
+
+  it('does not offer Telegram for a type that is off', () => {
+    useLink()
+    useSwitches({ event_created: false })
+    const box = mountCard().find<HTMLInputElement>('[data-testid="telegram-notification-event_created"]').element
+
+    expect(box.checked).toBe(false)
+    expect(box.disabled).toBe(true)
+  })
+
+  it('switches a type for the signed-in user', async () => {
+    useLink()
+    const { setSwitch } = useSwitches()
+    await mountCard().find('[data-testid="notification-event_invited"] [role="switch"]').trigger('click')
+
+    expect(setSwitch).toHaveBeenCalledWith('user-1', 'event_invited', false)
   })
 
   it('shows Loading until the status has loaded and keeps Connect off', () => {

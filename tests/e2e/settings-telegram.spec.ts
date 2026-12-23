@@ -38,5 +38,7 @@ test.describe('Telegram setting', () => {
 
     await expect(save).toHaveCount(0)
     await expect(name).toHaveValue('Work')
+    await expect(page.locator('#event-colors').getByText('Work', { exact: true })).toHaveCount(2)
+    await expect(page.locator('#event-colors input[type="text"]')).toHaveCount(0)
   })
 })

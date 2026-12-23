@@ -81,6 +81,17 @@ describe('useAccountNames', () => {
     expect(nameOf(WORK)).toBe('Google Name')
   })
 
+  it('clears the old name from the color settings too, and keeps the color', async () => {
+    useSettingsStore().setUserPreferences({ eventsColors: { 'acc-1': { ...COLOR, colorName: 'Office' } } })
+    const { nameOf, save } = useAccountNames()
+    expect(nameOf(WORK)).toBe('Office')
+
+    await save(WORK, '')
+
+    expect(nameOf(WORK)).toBe('Google Name')
+    expect(saved().eventsColors['acc-1']).toEqual({ ...COLOR, colorName: '' })
+  })
+
   it('does not save when nothing changed', async () => {
     const { save } = useAccountNames()
     await save(WORK, 'Work ')
