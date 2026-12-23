@@ -47,6 +47,10 @@ const faqs = [
     answer: 'Yes, in Telegram. Connect your Telegram chat in Settings and choose up to three times, from 5 minutes to 1 hour before an event. The message shows the title and time and, if you want, the place, the meeting link and your notes.',
   },
   {
+    question: 'Can I connect Claude or another AI assistant?',
+    answer: 'Yes, if the assistant supports MCP. Copy the server address from Settings, add it to your assistant, sign in and allow access. It can then answer questions about your events and notes from every connected account. You can disconnect it in Settings at any time.',
+  },
+  {
     question: 'Which calendars does Planify support?',
     answer: 'Google Calendar: personal Gmail accounts and Google Workspace accounts whose organization allows third-party apps. Planify also has its own calendar for events you create in it. Outlook and iCloud are not supported yet.',
   },
@@ -92,6 +96,7 @@ useMarketingSeo({
         'Notes written inside calendar events',
         'Notifications for new events, invitations and cancellations',
         'Reminders in Telegram before events start',
+        'A connection for AI assistants that support MCP',
         'Join buttons for Google Meet, Zoom and Teams links',
       ],
       publisher: { '@id': ORGANIZATION_ID },
@@ -112,7 +117,7 @@ useMarketingSeo({
       <LandingStrengths />
       <LandingComparison />
       <LandingSecurity />
-      <LandingComingSoon />
+      <LandingComingSoon v-if="landingEffects.comingSoon" />
       <LandingSteps />
       <div id="faq" class="mx-auto max-w-[760px] scroll-mt-20 px-5 pb-16 tablet:px-10 tablet:pb-24">
         <LandingFaq :faqs title="Frequently asked questions" />

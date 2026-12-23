@@ -12,6 +12,8 @@ export const AFTER_SAVE_MS = 700
 export const GLOW_HOLD_MS = 1200
 export const PAGE_FADE_OUT_MS = 150
 export const PAGE_FADE_IN_MS = 300
+export const SCROLL_FRAME_MS = 16
+export const SCROLL_PIXELS_PER_SECOND = 420
 export const TYPE_CHAR_MS = 110
 export const TYPE_JITTER_MS = 30
 

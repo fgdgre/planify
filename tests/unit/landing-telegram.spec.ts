@@ -22,6 +22,11 @@ describe('Telegram reminders on the landing', () => {
     expect(textOf(LandingComingSoon)).not.toMatch(/telegram/i)
   })
 
+  it('has its own card, which says that Telegram is the only channel now', () => {
+    expect(textOf(LandingStrengths)).toContain('Notifications to stay on track')
+    expect(textOf(LandingStrengths)).toContain('* Telegram for now.')
+  })
+
   it('are listed with what works today', () => {
     expect(textOf(LandingStrengths)).toMatch(/telegram/i)
   })

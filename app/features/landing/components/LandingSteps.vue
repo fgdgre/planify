@@ -5,7 +5,7 @@ import { useReveal } from '../composables/useReveal'
 
 const steps = [
   { title: 'Connect Google', text: 'Sign in and link up to three Google accounts.' },
-  { title: 'Pick colors', text: 'Choose which calendars to show and a color per account.' },
+  { title: 'Personalize if you need', text: 'Colors, account names and notifications are ready from the start. Change them now, later or never.' },
   { title: 'Plan in one place', text: 'Create events, add notes as you go, and see every change in Notifications.' },
 ]
 

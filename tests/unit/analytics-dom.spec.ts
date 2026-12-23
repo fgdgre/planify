@@ -30,11 +30,11 @@ describe('describeClick', () => {
   })
 
   it('finds the tagged element when the click lands on something inside it', () => {
-    mount('<button data-track="hero_replay"><span id="t">Replay</span></button>')
+    mount('<button data-track="demo_resume"><span id="t">Replay</span></button>')
 
     expect(describeClick(document.getElementById('t')!, ORIGIN)).toEqual({
       event: 'button_click',
-      props: { name: 'hero_replay' },
+      props: { name: 'demo_resume' },
     })
   })
 

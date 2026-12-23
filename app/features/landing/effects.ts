@@ -3,7 +3,7 @@ export const landingEffects = {
   rotatingWord: true,
   merge: true,
   reveal: true,
-  painScenes: true,
   demo: true,
   cursorLight: true,
+  comingSoon: false,
 }

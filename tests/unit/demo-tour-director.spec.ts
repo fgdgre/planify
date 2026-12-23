@@ -36,7 +36,7 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
   const sent: DemoMessageBody[] = []
   const typedTitles: string[] = []
   const targetElements = Object.fromEntries(
-    ['calendarGrid', 'searchBox', 'searchResults', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'statsRow', 'notificationsNav', 'notificationsList', 'pageContent'].map((name) => [name, fakeElement(name)]),
+    ['calendarGrid', 'searchBox', 'searchResults', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'statsRow', 'notificationsNav', 'notificationsList', 'settingsNav', 'settingsPage', 'pageContent'].map((name) => [name, fakeElement(name)]),
   )
   const searchQueries: string[] = []
   const viewRange = { start: new Date(2026, 9, 19).toISOString(), end: new Date(2026, 9, 26).toISOString() }
@@ -118,7 +118,7 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
   const step = (n: number) => director.handleLandingMessage(landing({ type: 'step', step: n }))
   const types = () => sent.map((m) => m.type)
 
-  return { director, step, events, sent, types, typedTitles, searchQueries, navigations, sidebar, calendar, note, visuals, log, timeline }
+  return { director, step, events, sent, types, typedTitles, searchQueries, navigations, sidebar, calendar, note, visuals, log, timeline, targetElements }
 }
 
 beforeEach(() => {
@@ -459,6 +459,21 @@ describe('choreography', () => {
       'glow:notificationsList',
       'fade:pageContent:in',
     ])
+  })
+
+  it('step 7 opens the settings and scrolls through the whole page', async () => {
+    const { step, log, sent, targetElements } = setup({ reducedMotion: false })
+    const page = targetElements.settingsPage!
+    Object.defineProperties(page, { scrollHeight: { value: 2000 }, clientHeight: { value: 800 }, scrollTop: { value: 0, writable: true } })
+    step(7)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(page.scrollTop).toBeGreaterThan(0)
+    expect(page.scrollTop).toBeLessThan(1200)
+
+    await vi.runAllTimersAsync()
+    expect(log).toContain('navigate:/demo/settings')
+    expect(page.scrollTop).toBe(1200)
+    expect(sent).toEqual([{ type: 'step-done', step: 7 }])
   })
 
   it('still performs every action when there is nothing to point at', async () => {

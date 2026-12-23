@@ -6,7 +6,7 @@ import type {
   CalendarSearchControls,
   EventSidebarControls,
 } from '@entities/calendar'
-import { beat, click, findOptional, glideTo, highlight, pulse } from './choreography'
+import { beat, click, findOptional, glideTo, highlight, pulse, scrollThrough } from './choreography'
 import {
   AFTER_SAVE_MS,
   BEFORE_SAVE_MS,
@@ -246,6 +246,13 @@ const steps: Record<TourStep, (env: TourEnv, record: StepRecord) => Promise<void
     await beat(STEP_SETTLE_MS, env)
     await goToPageThroughNav(env, record, { nav: 'notificationsNav', path: ROUTES.NOTIFICATIONS, highlight: 'notificationsList' })
   },
+
+  7: async (env, record) => {
+    await closeSidebars(env)
+    await beat(STEP_SETTLE_MS, env)
+    await goToPageThroughNav(env, record, { nav: 'settingsNav', path: ROUTES.SETTINGS })
+    await scrollThrough(env, await findOptional(() => env.target('settingsPage'), env, 4000))
+  },
 }
 
 /**
@@ -255,7 +262,7 @@ const steps: Record<TourStep, (env: TourEnv, record: StepRecord) => Promise<void
 async function goToPageThroughNav(
   env: TourEnv,
   record: StepRecord,
-  { nav, path, highlight: highlightTarget }: { nav: TourTarget; path: string; highlight: TourTarget },
+  { nav, path, highlight: highlightTarget }: { nav: TourTarget; path: string; highlight?: TourTarget },
 ): Promise<void> {
   await glideTo(env, await findOptional(() => env.target(nav), env))
   await click(env)
@@ -269,7 +276,7 @@ async function goToPageThroughNav(
 
     record.navigatedTo = resolveAppPath(path)
     await env.navigate({ path: resolveAppPath(path), query: {} })
-    const target = await findOptional(() => env.target(highlightTarget), env, 4000)
+    const target = highlightTarget ? await findOptional(() => env.target(highlightTarget), env, 4000) : null
 
     if (content) {
       env.visuals.fadeContent(content, true, PAGE_FADE_IN_MS)

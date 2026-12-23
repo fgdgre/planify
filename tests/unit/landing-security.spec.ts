@@ -32,7 +32,7 @@ describe('LandingSecurity', () => {
 
     expect(headings).toEqual([
       'Only you see your data',
-      'Google keys stay on the server',
+      'Your password stays with Google',
       'No ads, no tracking cookies',
       'Disconnect any time',
     ])

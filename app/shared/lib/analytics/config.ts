@@ -142,7 +142,6 @@ export const TRACKED_ELEMENTS = {
   nav_signup: 'cta_click',
   hero_signup: 'cta_click',
   hero_how_it_works: 'link_click',
-  hero_replay: 'button_click',
   demo_take_control: 'button_click',
   demo_resume: 'button_click',
   demo_open: 'link_click',

@@ -169,6 +169,10 @@ test.describe('Landing demo', () => {
     await expect(demo.getByText("Today's Schedule")).toBeVisible({ timeout: STEP_TIMEOUT })
     await expect(demo.getByText('Events This Week')).toBeVisible()
 
+    await scrollToStep(page, 7)
+    await waitForMessage(page, 'step-done', 7)
+    await expect(demo.locator('#feedback h2')).toBeInViewport()
+
     const messages = await demoMessages(page)
     expect(messages.some((m) => m.type === 'ready')).toBe(true)
     expect(messages.filter((m) => m.type === 'error' || m.type === 'step-failed')).toEqual([])

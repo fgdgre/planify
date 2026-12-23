@@ -2,40 +2,47 @@
 import { ROUTES } from '@shared/constants/routes'
 import { trackClick, trackSection } from '@shared/lib/analytics'
 
-const products = ['Planify', 'Google Calendar', 'Notion Calendar', 'Reclaim.ai', 'OneCal', 'Morgen']
+const products = ['Planify', 'Google Calendar', 'Notion Calendar']
 
 const rows = [
   {
-    label: 'Made for',
+    label: 'Best at',
     values: [
-      'Several Google accounts on one calendar, with notes',
-      'The calendar of one Google account',
-      'A calendar that links events to Notion pages',
-      'AI scheduling for work',
-      'Syncing calendars to avoid scheduling conflicts',
-      'Daily plans made by AI',
+      'Keeping several Google accounts, your notes and every change in one place',
+      'Running the calendar of one Google account and sharing it with people',
+      'Planning next to your Notion pages and databases',
     ],
   },
   {
-    label: 'Price',
+    label: 'Meeting notes',
     values: [
-      'Free. There is no paid plan.',
-      'Free with a Google account',
-      'Free to use',
-      'Free Lite plan. Starter is $10 per seat a month, billed yearly.',
-      'No free plan, 14-day trial. Starter is $5 per user a month, billed yearly.',
-      'No free plan, 14-day trial. $15 a month, billed yearly.',
+      'Private notes inside the event. One note can belong to several events.',
+      'A Google Doc attached to the event and shared with its guests. Needs a work or school account.',
+      'Notion pages attached to the event, private until you share them',
     ],
   },
   {
-    label: 'Calendars in one view',
+    label: 'News about changes',
     values: [
-      'Up to 3 Google accounts, plus a calendar of its own',
-      'On the web, another account shows only after its calendar is shared with you',
-      'Several Google accounts',
-      '2 connected calendars on the free plan',
-      '2 calendars on Starter',
-      'Google, Outlook, Apple, Fastmail and more',
+      'One feed of new events, invitations and cancellations from all accounts',
+      'Emails that you set up for each calendar',
+      'Notifications about new and updated invitations',
+    ],
+  },
+  {
+    label: 'Reminders',
+    values: [
+      'In Telegram, up to three times before an event, with the meeting link and your notes',
+      'On your device or by email',
+      'On your device or in the browser',
+    ],
+  },
+  {
+    label: 'Your own AI assistant',
+    values: [
+      'Paste one address, sign in, and ask about all your accounts and notes together',
+      'Possible after a setup in Google Cloud',
+      'Possible through the Notion connector',
     ],
   },
 ]
@@ -43,7 +50,7 @@ const rows = [
 const goodFit = [
   'You have two or three Google accounts and nobody is going to share a calendar with you.',
   'You want your notes next to the meeting, and private.',
-  'You do not want to pay for a calendar.',
+  'You want reminders and news in the chat you already read.',
 ]
 </script>
 
@@ -52,11 +59,11 @@ const goodFit = [
     <div class="mx-auto max-w-[680px] text-center">
       <span class="text-[13px] font-semibold text-primary-deep">Compare</span>
       <h2 class="mt-2.5 mb-3.5 text-3xl leading-[1.08] font-semibold tracking-[-0.035em] tablet:text-5xl">Planify next to other calendars</h2>
-      <p class="text-base leading-[1.55] text-placeholder">What each one is made for, what it costs and how many calendars it shows together.</p>
+      <p class="text-base leading-[1.55] text-placeholder">All three are good calendars. Here is what each one does best.</p>
     </div>
 
     <div class="mt-12 overflow-x-auto rounded-[18px] border border-border">
-      <table class="w-full min-w-[980px] border-collapse text-left text-sm">
+      <table class="w-full min-w-[760px] border-collapse text-left text-sm">
         <thead>
           <tr class="bg-zinc-50">
             <th scope="col" class="w-[150px] p-4 font-semibold text-placeholder">&nbsp;</th>
@@ -86,7 +93,7 @@ const goodFit = [
         </tbody>
       </table>
     </div>
-    <p class="mt-3 text-[13px] text-placeholder">Checked on each product's own website on 15 December 2026. Prices are in US dollars and can change.</p>
+    <p class="mt-3 text-[13px] text-placeholder">Checked on the help pages of Google and Notion on 23 December 2026.</p>
 
     <div class="mt-10 rounded-[18px] bg-primary-soft p-6">
       <h3 class="text-lg font-semibold tracking-[-0.035em]">Planify is a good fit when</h3>
