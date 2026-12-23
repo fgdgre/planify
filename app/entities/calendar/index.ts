@@ -14,6 +14,7 @@ export { gridHeightForViewport, scrollToWorkingHoursWhenRendered } from './helpe
 export { findEventElement, findSlotPoint } from './helpers/tour-geometry'
 export { navigateCalendar, showDate, showWeekView } from './helpers/view'
 export { loadRangeFor } from './helpers/range'
+export { dayToDate, endOf, firstDayOf, lastDayOf, startOf, toAllDayPeriod, toLocalDay } from './helpers/event-days'
 export { findMeetingLink } from './helpers/meeting-link'
 export type { MeetingLink } from './helpers/meeting-link'
 export type { NavigationDirection } from './helpers/view'

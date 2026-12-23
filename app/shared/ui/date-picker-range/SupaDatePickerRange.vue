@@ -68,12 +68,12 @@ const convertDateToDateRange = (date?: DateType): DateRange | undefined => ({
 })
 
 const convertDateToCalendarDate = (date?: Date): DateValue | undefined =>
-  date ? new CalendarDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()) : undefined
+  date ? new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate()) : undefined
 
 const convertDateRangeToDate = (date?: DateRange): DateType | undefined => ({
   start:
-    date && date.start ? new Date(Date.UTC(date.start.year, date.start.month - 1, date.start.day, 0, 0, 0)) : undefined,
-  end: date && date.end ? new Date(Date.UTC(date.end.year, date.end.month - 1, date.end.day, 0, 0, 0)) : undefined,
+    date && date.start ? new Date(date.start.year, date.start.month - 1, date.start.day) : undefined,
+  end: date && date.end ? new Date(date.end.year, date.end.month - 1, date.end.day) : undefined,
 })
 
 const date = defineModel({

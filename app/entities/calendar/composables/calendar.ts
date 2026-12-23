@@ -1,6 +1,7 @@
 import { useDb } from '@shared/api/supabase'
 import { useCalendarStore } from '../stores/calendar'
 import { groupEventsBySource } from '../helpers/events'
+import { isInRange, widenForAllDay } from '../helpers/event-days'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
 import { useToast } from '@shared/lib/toast'
@@ -41,12 +42,13 @@ export const useCalendar = () => {
     const userId = userStore.user?.id
     if (!userId) return
 
+    const fetched = widenForAllDay(range)
     const { data, error } = await supabase
       .from(API.TABLES.CALENDAR_EVENTS)
       .select('*')
       .eq('user_id', userId)
-      .gte('start_at', range.start)
-      .lte('end_at', range.end)
+      .gte('start_at', fetched.start)
+      .lte('end_at', fetched.end)
       .order('start_at', { ascending: true })
 
     if (error) {
@@ -54,7 +56,7 @@ export const useCalendar = () => {
       return
     }
 
-    googleCalendarStore.replaceCalendarEvents(groupEventsBySource(data ?? []))
+    googleCalendarStore.replaceCalendarEvents(groupEventsBySource((data ?? []).filter((event) => isInRange(event, range))))
   }
 
   const fetchEvents = async () => {

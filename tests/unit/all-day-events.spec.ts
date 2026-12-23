@@ -1,0 +1,164 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { mount } from '@vue/test-utils'
+import 'temporal-polyfill/global'
+
+const rows = vi.hoisted(() => ({ range: [] as unknown[], linked: [] as unknown[] }))
+
+const query = (data: () => unknown[]) => {
+  const builder: Record<string, unknown> = {
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: data(), error: null }).then(resolve),
+  }
+  for (const method of ['select', 'eq', 'in', 'order']) builder[method] = () => builder
+  return builder
+}
+
+vi.mock('@shared/api/supabase', () => ({
+  useDb: () => ({
+    from: (table: string) => query(() => (table === 'note_events' ? [{ calendar_event_id: 'e1' }] : rows.linked)),
+  }),
+}))
+vi.mock('@entities/google-account', () => ({
+  useGoogleCalendarStore: () => ({ accounts: [] }),
+  useGoogleAccounts: () => ({ fetchConnectedAccounts: async () => {} }),
+}))
+vi.mock('@entities/calendar', async () => ({
+  ...(await import('@entities/calendar/helpers/event-days')),
+  useCalendar: () => ({ fetchEventsForRange: async () => rows.range }),
+}))
+
+Object.entries({ computed, reactive, ref, watch }).forEach(([name, value]) => vi.stubGlobal(name, value))
+
+const { mapToScheduleXEvent } = await import('@entities/calendar/helpers')
+const { endOf, isInRange, toAllDayPeriod, toLocalDay, widenForAllDay } = await import('@entities/calendar/helpers/event-days')
+const { default: EventDetailsPanel } = await import('@entities/calendar/components/EventDetailsPanel.vue')
+const { notesForm } = await import('../../app/features/notes/composables/notes-form')
+const { useNotesItem } = await import('../../app/features/notes/composables/notes-item')
+
+const ZONES = ['Europe/Warsaw', 'UTC', 'America/New_York']
+
+const event = (source: 'internal' | 'google', start: string, end: string) => ({
+  id: 'e1', title: 'Trip', start_at: start, end_at: end, all_day: true, source,
+})
+
+const gridDays = (item: ReturnType<typeof event>) => {
+  const { start, end } = mapToScheduleXEvent(item)
+  return [String(start), String(end)]
+}
+
+const detailsText = (item: ReturnType<typeof event>) =>
+  mount(EventDetailsPanel, { props: { selectedEvent: item }, global: { stubs: { Icon: true } } }).text()
+
+const GOOGLE_DAY = event('google', '2026-12-23T00:00:00+00:00', '2026-12-24T00:00:00+00:00')
+const GOOGLE_TRIP = event('google', '2026-12-23T00:00:00+00:00', '2026-12-26T00:00:00+00:00')
+const OWN_DAY = event('internal', '2026-12-23T00:00:00+00:00', '2026-12-23T12:00:00+00:00')
+const OWN_TRIP = event('internal', '2026-12-23T00:00:00+00:00', '2026-12-25T12:00:00+00:00')
+const OLD_OWN_DAY = event('internal', '2026-12-23T00:00:00+00:00', '2026-12-23T00:00:00+00:00')
+const OLD_OWN_TRIP = event('internal', '2026-12-23T00:00:00+00:00', '2026-12-25T00:00:00+00:00')
+
+const CASES = [
+  { name: 'one day from Google', item: GOOGLE_DAY, last: '2026-12-23', text: 'Wed, Dec 23, 2026' },
+  { name: 'three days from Google', item: GOOGLE_TRIP, last: '2026-12-25', text: 'Wed, Dec 23, 2026 - Fri, Dec 25, 2026' },
+  { name: 'one own day', item: OWN_DAY, last: '2026-12-23', text: 'Wed, Dec 23, 2026' },
+  { name: 'three own days', item: OWN_TRIP, last: '2026-12-25', text: 'Wed, Dec 23, 2026 - Fri, Dec 25, 2026' },
+  { name: 'one own day saved before the fix', item: OLD_OWN_DAY, last: '2026-12-23', text: 'Wed, Dec 23, 2026' },
+  { name: 'three own days saved before the fix', item: OLD_OWN_TRIP, last: '2026-12-25', text: 'Wed, Dec 23, 2026 - Fri, Dec 25, 2026' },
+]
+
+describe.each(ZONES)('all-day events in %s', (zone) => {
+  beforeEach(() => {
+    vi.stubEnv('TZ', zone)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it.each(CASES)('puts $name on its days in the grid', ({ item, last }) => {
+    expect(gridDays(item)).toEqual(['2026-12-23', last])
+  })
+
+  it.each(CASES)('names the days of $name in the details', ({ item, text }) => {
+    expect(detailsText(item)).toBe(text)
+  })
+
+  it('reads an own event saved at local midnight as the local day', () => {
+    const start = new Date(2026, 11, 23).toISOString()
+    const item = event('internal', start, start)
+
+    expect(gridDays(item)).toEqual(['2026-12-23', '2026-12-23'])
+    expect(detailsText(item)).toBe('Wed, Dec 23, 2026')
+  })
+
+  it('offers an all-day event for a note on each of its days only', async () => {
+    rows.range = [GOOGLE_TRIP]
+    const form = notesForm()
+    const offeredOn = async (day: number) => {
+      await form.initEventLinking(new Date(2026, 11, day))
+      return form.eventsForSelectedDate.value.length
+    }
+
+    expect([await offeredOn(22), await offeredOn(23), await offeredOn(25), await offeredOn(26)]).toEqual([0, 1, 1, 0])
+  })
+
+  it('offers a timed event for a note on its local day', async () => {
+    rows.range = [{ ...OWN_DAY, all_day: false, start_at: new Date(2026, 11, 23, 0, 30).toISOString() }]
+    const form = notesForm()
+    await form.initEventLinking(new Date(2026, 11, 23))
+    expect(form.eventsForSelectedDate.value).toHaveLength(1)
+  })
+
+  it('shows the day without a time on the card of a linked note', async () => {
+    rows.linked = [GOOGLE_DAY]
+    const { formattedEventDate } = useNotesItem(ref({ id: 'n1', updated_at: '' }) as never)
+    await vi.waitFor(() => expect(formattedEventDate.value).not.toBe(''))
+    await nextTick()
+
+    expect(formattedEventDate.value).toBe('Dec 23, 2026')
+  })
+})
+
+describe.each(ZONES)('stored days in %s', (zone) => {
+  beforeEach(() => {
+    vi.stubEnv('TZ', zone)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('keeps the picked days when an own event is saved', () => {
+    const period = toAllDayPeriod(toLocalDay(new Date(2026, 11, 23, 0, 30)), toLocalDay(new Date(2026, 11, 25, 23, 30)))
+
+    expect(period).toEqual({ start_at: '2026-12-23T00:00:00.000Z', end_at: '2026-12-25T12:00:00.000Z' })
+    expect(gridDays(event('internal', period.start_at, period.end_at))).toEqual(['2026-12-23', '2026-12-25'])
+  })
+
+  it('counts an all-day event as over only after its last local day', () => {
+    expect(endOf(GOOGLE_DAY)).toEqual(new Date(2026, 11, 24))
+    expect(endOf(OWN_DAY)).toEqual(new Date(2026, 11, 24))
+  })
+
+  it('loads all-day events on the first and the last day of a week, and none from the days around it', () => {
+    const week = { start: new Date(2026, 11, 21).toISOString(), end: new Date(2026, 11, 27, 23, 59, 59).toISOString() }
+    const fetched = widenForAllDay(week)
+    const onDay = (day: string, next: string) => [
+      event('google', `${day}T00:00:00+00:00`, `${next}T00:00:00+00:00`),
+      event('internal', `${day}T00:00:00+00:00`, `${day}T12:00:00+00:00`),
+    ]
+    const loaded = (item: ReturnType<typeof event>) =>
+      Date.parse(item.start_at) >= Date.parse(fetched.start) && Date.parse(item.end_at) <= Date.parse(fetched.end) && isInRange(item, week)
+
+    expect([...onDay('2026-12-21', '2026-12-22'), ...onDay('2026-12-27', '2026-12-28')].map(loaded)).toEqual([true, true, true, true])
+    expect([...onDay('2026-12-20', '2026-12-21'), ...onDay('2026-12-28', '2026-12-29')].map(loaded)).toEqual([false, false, false, false])
+  })
+
+  it('keeps timed events limited to the asked range', () => {
+    const week = { start: new Date(2026, 11, 21).toISOString(), end: new Date(2026, 11, 28).toISOString() }
+    const timed = (day: number) => ({
+      ...event('google', new Date(2026, 11, day, 10).toISOString(), new Date(2026, 11, day, 11).toISOString()), all_day: false,
+    })
+
+    expect([20, 21, 27, 28].map((day) => isInRange(timed(day), week))).toEqual([false, true, true, false])
+  })
+})

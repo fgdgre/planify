@@ -6,7 +6,18 @@ import { useUserStore } from '@entities/user'
 import { useUnreadNotifications } from '@entities/notification'
 import { useNotes } from '@features/notes'
 import { type Note } from '@shared/types/note'
-import { eventSidebarControls, mapCalendarEventRowToDisplay, registerControls, useCalendar, useInternalEvents } from '@entities/calendar'
+import {
+  dayToDate,
+  eventSidebarControls,
+  firstDayOf,
+  lastDayOf,
+  mapCalendarEventRowToDisplay,
+  registerControls,
+  toAllDayPeriod,
+  toLocalDay,
+  useCalendar,
+  useInternalEvents,
+} from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import { API } from '@shared/constants/api'
 import { useSuggestedNoteTitle } from './note-title'
@@ -253,8 +264,8 @@ export const useEventSidebar = () => {
   }
 
   const getEventFormData = (event: CalendarEventDisplay): EventSidebarFormData => {
-    const start = isoToDate(event.start_at)
-    const end = isoToDate(event.end_at)
+    const start = event.all_day ? dayToDate(firstDayOf(event)) : isoToDate(event.start_at)
+    const end = event.all_day ? dayToDate(lastDayOf(event)) : isoToDate(event.end_at)
 
     return {
       title: event.title,
@@ -618,20 +629,19 @@ export const useEventSidebar = () => {
     errorMessages.value = {}
     saving.value = true
 
-    const startDate = formData.value.all_day
-      ? formData.value.date.start
-      : applyTime(formData.value.date.start, formData.value.startTime)
-
-    const endDate = formData.value.all_day
-      ? formData.value.date.end
-      : applyTime(formData.value.date.end, formData.value.endTime)
+    const { start, end } = formData.value.date
+    const period = formData.value.all_day
+      ? toAllDayPeriod(toLocalDay(start), toLocalDay(end))
+      : {
+          start_at: applyTime(start, formData.value.startTime).toISOString(),
+          end_at: applyTime(end, formData.value.endTime).toISOString(),
+        }
 
     const payload = {
       title: title || null,
       description: formData.value.description || null,
       location: formData.value.location || null,
-      start_at: startDate.toISOString(),
-      end_at: endDate.toISOString(),
+      ...period,
       all_day: formData.value.all_day,
     }
 

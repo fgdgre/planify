@@ -1,25 +1,19 @@
 import type { CalendarEventDisplay } from '../types'
 import type { CalendarEventExternal } from '@schedule-x/calendar'
 import type { Database } from '@shared/api/supabase/types/database'
+import { firstDayOf, lastDayOf } from './event-days'
 
 type CalendarEventRow = Database['public']['Tables']['calendar_events']['Row']
 
-export const parseTemporalStart = (dateString: string, allDay: boolean) => {
-  if (allDay) {
-    return Temporal.PlainDate.from(dateString.slice(0, 10))
-  }
-
-  const instant = Temporal.Instant.from(dateString)
-  return instant.toZonedDateTimeISO(Temporal.Now.timeZoneId())
-}
+const toZoned = (iso: string) => Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId())
 
 export const mapToScheduleXEvent = (event: CalendarEventDisplay, extraClasses: string[] = []): CalendarEventExternal => {
   const isReadOnly = event.source !== 'internal' || Boolean(event.cancelled)
 
   return {
     id: event.id,
-    start: parseTemporalStart(event.start_at, event.all_day),
-    end: parseTemporalStart(event.end_at, event.all_day),
+    start: event.all_day ? Temporal.PlainDate.from(firstDayOf(event)) : toZoned(event.start_at),
+    end: event.all_day ? Temporal.PlainDate.from(lastDayOf(event)) : toZoned(event.end_at),
     title: event.title,
     description: event.description,
     location: event.location,

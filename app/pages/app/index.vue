@@ -5,7 +5,7 @@ import { EventsLineChart } from '@entities/charts'
 import { NotesItem } from '@features/notes'
 import { RecentNotifications } from '@features/notification-center'
 import { FeedbackCheckIn } from '@features/feedback'
-import { mapCalendarEventRowToDisplay, useEventLinks, type MeetingLink } from '@entities/calendar'
+import { endOf, mapCalendarEventRowToDisplay, useEventLinks, type MeetingLink } from '@entities/calendar'
 import { resolveAppPath, useTourTarget } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
 
@@ -21,7 +21,7 @@ const {
   notesByEventId,
   buckets,
   stats,
-  formatTime,
+  formatStart,
   eventBarColor,
   openEventView,
   openNoteInEventSidebar,
@@ -37,7 +37,7 @@ const meetingLinks = computed(() => {
   const now = Date.now()
   const links = new Map<string, MeetingLink>()
   for (const event of todaysEvents.value) {
-    if (new Date(event.end_at.replace(/\[.*\]$/, '')).getTime() < now) continue
+    if (endOf(event).getTime() < now) continue
     const link = meetingLinkOf(mapCalendarEventRowToDisplay(event))
     if (link) links.set(event.id, link)
   }
@@ -162,7 +162,7 @@ await load()
           @keydown.space.prevent="openEventView(event)"
         >
           <span class="w-16 text-sm leading-5 font-medium text-black/40 shrink-0">
-            {{ formatTime(event.start_at) }}
+            {{ formatStart(event) }}
           </span>
           <span
             class="w-1 h-12 rounded-full shrink-0"

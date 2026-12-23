@@ -4,6 +4,7 @@ import { useCalendarFiltersStore } from '../stores/calendar-filters'
 import { useCalendarFilters } from '../composables/calendar-filters'
 import { useTourTarget } from '@shared/api/demo'
 import { calendarSearchControls, registerControls } from '../composables/tour-controls'
+import { startOf } from '../helpers/event-days'
 import type { CalendarEventDisplay } from '../types'
 
 const emit = defineEmits<{
@@ -24,20 +25,17 @@ onClickOutside(wrapperRef, () => {
   isOpen.value = false
 })
 
-const stripTz = (iso: string) => iso.replace(/\[.*\]$/, '')
-
 const matches = computed(() => {
   return [...matchingEvents.value]
-    .sort((a, b) => new Date(stripTz(b.start_at)).getTime() - new Date(stripTz(a.start_at)).getTime())
+    .sort((a, b) => startOf(b).getTime() - startOf(a).getTime())
     .slice(0, 8)
 })
 
-const formatEventDate = (iso: string, allDay: boolean): string => {
-  const d = new Date(stripTz(iso))
-  const opts: Intl.DateTimeFormatOptions = allDay
+const formatEventDate = (event: CalendarEventDisplay): string => {
+  const opts: Intl.DateTimeFormatOptions = event.all_day
     ? { month: 'short', day: 'numeric', year: 'numeric' }
     : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
-  return d.toLocaleString(undefined, opts)
+  return startOf(event).toLocaleString(undefined, opts)
 }
 
 const onInput = (value: string) => {
@@ -128,7 +126,7 @@ registerControls(calendarSearchControls, {
       >
         <span class="text-sm font-medium truncate">{{ event.title }}</span>
         <span class="text-xs text-muted-foreground">
-          {{ formatEventDate(event.start_at, event.all_day) }}
+          {{ formatEventDate(event) }}
         </span>
       </button>
     </div>

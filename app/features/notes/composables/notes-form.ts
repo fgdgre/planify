@@ -1,4 +1,4 @@
-import { useCalendar } from '@entities/calendar'
+import { firstDayOf, lastDayOf, toLocalDay, useCalendar } from '@entities/calendar'
 import { useGoogleAccounts } from '@entities/google-account'
 import type { CalendarEventDisplay } from '@entities/calendar'
 
@@ -27,10 +27,10 @@ export const notesForm = () => {
   const eventsForSelectedDate = computed(() => {
     if (!selectedDate.value) return []
 
-    const dateStr = selectedDate.value.toISOString().slice(0, 10)
+    const day = toLocalDay(selectedDate.value)
 
     return allEvents.value
-      .filter((e) => e.start_at.slice(0, 10) === dateStr)
+      .filter((e) => firstDayOf(e) <= day && day <= (e.all_day ? lastDayOf(e) : firstDayOf(e)))
       .sort((a, b) => a.start_at.localeCompare(b.start_at))
   })
 

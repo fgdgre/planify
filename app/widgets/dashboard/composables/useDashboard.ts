@@ -3,7 +3,7 @@ import { useDb } from '@shared/api/supabase'
 import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { type CalendarEvent } from '@shared/types/calendar-event'
-import { ACCOUNT_COLORS, INTERNAL_CALENDAR_COLOR, isEventVisible, useCalendar, useCalendarFiltersStore } from '@entities/calendar'
+import { ACCOUNT_COLORS, INTERNAL_CALENDAR_COLOR, isEventVisible, startOf, useCalendar, useCalendarFiltersStore } from '@entities/calendar'
 import { useWeeklyEventsChart } from '@entities/charts'
 import { useNotes, useNotesStore } from '@features/notes'
 import type { Note } from '@shared/types/note'
@@ -11,8 +11,6 @@ import { useUserStore } from '@entities/user'
 import { useSettings, useSettingsStore } from '@features/settings'
 import { API } from '@shared/constants/api'
 import { useNotificationsStore } from '@entities/notification'
-
-const stripZone = (iso: string) => iso.replace(/\[.*\]$/, '')
 
 const startOfWeekMonday = (now: Date) => {
   const d = new Date(now)
@@ -72,12 +70,12 @@ export const useDashboard = () => {
     const { start, end } = weekRange.value
     return allEvents.value.filter((e) => {
       if (!e?.start_at || e.status === 'cancelled' || !isEventVisible(e, hiddenSources.value)) return false
-      const t = new Date(stripZone(e.start_at)).getTime()
+      const t = startOf(e).getTime()
       return t >= start && t < end
     })
   })
 
-  const eventsForChart = computed(() => weekEvents.value.map((e) => ({ start_at: e.start_at })))
+  const eventsForChart = computed(() => weekEvents.value.map((e) => ({ start_at: startOf(e).toISOString() })))
   const { buckets } = useWeeklyEventsChart(eventsForChart)
 
   const todaysEvents = computed(() => {
@@ -85,12 +83,12 @@ export const useDashboard = () => {
     const dayEnd = endOfToday().getTime()
     return weekEvents.value
       .filter((e) => {
-        const t = new Date(stripZone(e.start_at)).getTime()
+        const t = startOf(e).getTime()
         return t >= dayStart && t < dayEnd
       })
       .sort(
         (a, b) =>
-          new Date(stripZone(a.start_at)).getTime() - new Date(stripZone(b.start_at)).getTime()
+          startOf(a).getTime() - startOf(b).getTime()
       )
   })
 
@@ -108,7 +106,7 @@ export const useDashboard = () => {
 
   const upcomingTodayCount = computed(() => {
     const now = Date.now()
-    return todaysEvents.value.filter((e) => new Date(stripZone(e.start_at)).getTime() >= now).length
+    return todaysEvents.value.filter((e) => startOf(e).getTime() >= now).length
   })
 
   const { unreadCount } = storeToRefs(useNotificationsStore())
@@ -120,9 +118,9 @@ export const useDashboard = () => {
     { icon: 'lucide:bell', value: unreadCount.value, label: 'Unread Notifications' },
   ])
 
-  const formatTime = (iso: string) => {
-    const d = new Date(stripZone(iso))
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+  const formatStart = (event: CalendarEvent) => {
+    if (event.all_day) return 'All day'
+    return startOf(event).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
   }
 
   const eventBarColor = (event: CalendarEvent) => {
@@ -276,7 +274,7 @@ export const useDashboard = () => {
     upcomingTodayCount,
     buckets,
     stats,
-    formatTime,
+    formatStart,
     eventBarColor,
     openEventView,
     openNoteInEventSidebar,
