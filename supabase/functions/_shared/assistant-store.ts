@@ -1,5 +1,6 @@
 import type { createUserClient } from './google.ts'
-import type { AssistantStore, StoredEvent, StoredNote } from './assistant-tools.ts'
+import { explainRefusal } from './assistant-changes.ts'
+import { AssistantInputError, type AssistantStore, type ChangeResult, type StoredEvent, type StoredNote } from './assistant-tools.ts'
 
 type UserClient = ReturnType<typeof createUserClient>
 
@@ -22,6 +23,12 @@ const NOTE_COLUMNS = 'id, title, content, updated_at, note_events(calendar_event
 
 const ensure = (error: { message: string } | null) => {
   if (error) throw new Error(error.message)
+}
+
+const ensureChanged = (error: { message: string } | null) => {
+  const reason = error && explainRefusal(error.message)
+  if (reason) throw new AssistantInputError(reason)
+  ensure(error)
 }
 
 const isPresent = <T>(value: T | null): value is T => value !== null
@@ -47,11 +54,9 @@ export function createAssistantStore(client: UserClient): AssistantStore {
       return (data?.preferences as Record<string, unknown> | null) ?? {}
     },
 
-    async eventsBetween(from, to) {
-      const { data, error } = await client
-        .from('calendar_events')
-        .select(EVENT_COLUMNS)
-        .neq('status', 'cancelled')
+    async eventsBetween(from, to, includeCancelled = false) {
+      const query = client.from('calendar_events').select(EVENT_COLUMNS)
+      const { data, error } = await (includeCancelled ? query : query.neq('status', 'cancelled'))
         .lt('start_at', to.toISOString())
         .gt('end_at', from.toISOString())
         .order('start_at')
@@ -78,6 +83,27 @@ export function createAssistantStore(client: UserClient): AssistantStore {
       ensure(error)
 
       return data ? toNote(data as unknown as NoteRow) : null
+    },
+
+    async findEvent(id) {
+      const { data, error } = await client.from('calendar_events').select(EVENT_COLUMNS).eq('id', id).maybeSingle()
+      ensure(error)
+
+      return data ? toEvent(data as unknown as EventRow) : null
+    },
+
+    async change(name, input) {
+      const { data, error } = await client.rpc(name, input)
+      ensureChanged(error)
+
+      return data as ChangeResult
+    },
+
+    async restore(changeId) {
+      const { data, error } = await client.rpc('restore_change', { entry_id: changeId })
+      ensureChanged(error)
+
+      return String(data)
     },
   }
 }

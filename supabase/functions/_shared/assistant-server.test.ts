@@ -11,6 +11,9 @@ const emptyStore: AssistantStore = {
   eventsBetween: () => Promise.resolve([]),
   searchNotes: () => Promise.resolve([]),
   findNote: () => Promise.resolve(null),
+  findEvent: () => Promise.resolve(null),
+  change: () => Promise.reject(new Error('not expected')),
+  restore: () => Promise.reject(new Error('not expected')),
 }
 
 const serverWith = (over: Partial<AssistantServerOptions> = {}) =>
@@ -80,11 +83,43 @@ Deno.test('a browser may ask first', async () => {
   assertStringIncludes(response.headers.get('Access-Control-Allow-Headers') ?? '', 'authorization')
 })
 
-Deno.test('it offers four tools and all of them only read', async () => {
+Deno.test('it says which tools only read and which can overwrite or delete', async () => {
   const { result } = await answerOf(await serverWith()(call('tools/list')))
+  const kindOf = ({ annotations }: { annotations: { readOnlyHint: boolean; destructiveHint: boolean } }) =>
+    annotations.readOnlyHint ? 'reads' : annotations.destructiveHint ? 'changes' : 'creates'
 
-  assertEquals(result.tools.map((tool: { name: string }) => tool.name).sort(), ['get_note', 'list_events', 'search_notes', 'upcoming_events'])
-  for (const tool of result.tools) assertEquals(tool.annotations.readOnlyHint, true)
+  assertEquals(Object.fromEntries(result.tools.map((tool: { name: string; annotations: never }) => [tool.name, kindOf(tool)])), {
+    list_events: 'reads',
+    upcoming_events: 'reads',
+    search_notes: 'reads',
+    get_note: 'reads',
+    create_event: 'creates',
+    update_event: 'changes',
+    delete_event: 'changes',
+    remove_cancelled_event: 'changes',
+    create_note: 'creates',
+    update_note: 'changes',
+    delete_note: 'changes',
+    change_note_links: 'changes',
+    undo_change: 'changes',
+  })
+})
+
+Deno.test('a change goes to the store of the token that asked', async () => {
+  const seen: unknown[] = []
+  const server = serverWith({
+    storeFor: (token) => ({
+      ...emptyStore,
+      change: (name, input) => {
+        seen.push([token, name, input])
+        return Promise.resolve({ id: 'note-1', change_id: 'change-1' })
+      },
+    }),
+  })
+  const { result } = await answerOf(await server(call('tools/call', { name: 'create_note', arguments: { title: 'Plan', text: 'Hi' } })))
+
+  assertEquals(seen, [['good', 'assistant_create_note', { new_title: 'Plan', new_content: '<p>Hi</p>', event_ids: [] }]])
+  assertEquals(JSON.parse(result.content[0].text), { changed: true, change_id: 'change-1', note: { id: 'note-1', title: 'Plan' } })
 })
 
 Deno.test('a tool answers from the store of the token that asked', async () => {

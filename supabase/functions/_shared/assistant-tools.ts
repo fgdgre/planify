@@ -14,6 +14,7 @@ export const MAX_UPCOMING_EVENTS = 20
 export const DEFAULT_UPCOMING_EVENTS = 5
 export const MAX_FOUND_NOTES = 20
 export const DEFAULT_FOUND_NOTES = 10
+const COLOR_NAMES = ['red', 'green', 'blue', 'gray']
 
 export class AssistantInputError extends Error {}
 
@@ -40,11 +41,26 @@ export type StoredNote = {
   events: { id: string; title: string | null; start_at: string; all_day: boolean }[]
 }
 
+export type ChangeName =
+  | 'assistant_create_event'
+  | 'assistant_update_event'
+  | 'assistant_delete_event'
+  | 'assistant_remove_cancelled_event'
+  | 'assistant_create_note'
+  | 'assistant_update_note'
+  | 'assistant_delete_note'
+  | 'assistant_change_note_links'
+
+export type ChangeResult = { id: string; change_id: string | null; removed?: number; event_ids?: string[] }
+
 export type AssistantStore = {
   preferences: () => Promise<Record<string, unknown>>
-  eventsBetween: (from: Date, to: Date) => Promise<StoredEvent[]>
+  eventsBetween: (from: Date, to: Date, includeCancelled?: boolean) => Promise<StoredEvent[]>
   searchNotes: (term: string, limit: number) => Promise<StoredNote[]>
   findNote: (id: string) => Promise<StoredNote | null>
+  findEvent: (id: string) => Promise<StoredEvent | null>
+  change: (name: ChangeName, input: Record<string, unknown>) => Promise<ChangeResult>
+  restore: (changeId: string) => Promise<string>
 }
 
 const eventTitle = (title: string | null) => title?.trim() || 'Untitled event'
@@ -54,7 +70,7 @@ const filled = <T extends Record<string, unknown>>(fields: T) =>
     Object.entries(fields).filter(([, value]) => value != null && value !== '' && !(Array.isArray(value) && !value.length)),
   ) as { [Key in keyof T]?: NonNullable<T[Key]> }
 
-const readDate = (value: string): string => {
+export const readDate = (value: string): string => {
   const day = new Date(`${value}T00:00:00.000Z`)
   const isDate = /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
   if (!isDate) throw new AssistantInputError(`"${value}" is not a date. Use YYYY-MM-DD.`)
@@ -69,35 +85,46 @@ const describe = (description: string | null): string => {
   return source.length > MAX_DESCRIPTION_LENGTH ? `${source.slice(0, MAX_DESCRIPTION_LENGTH)}…` : source
 }
 
-const readPreferences = async (store: AssistantStore) => {
-  const { timeZone, accountNames } = await store.preferences()
-  const names = accountNames && typeof accountNames === 'object' ? (accountNames as Record<string, unknown>) : {}
+const asRecord = (value: unknown) => (value && typeof value === 'object' ? (value as Record<string, unknown>) : {})
+
+const nameIn = (value: unknown) => (typeof value === 'string' && value.trim()) || null
+
+export const readPreferences = async (store: AssistantStore) => {
+  const { timeZone, accountNames, eventsColors } = await store.preferences()
+  const names = asRecord(accountNames)
+  const colors = asRecord(eventsColors)
+
+  const labelOf = (accountId: string) => {
+    const label = nameIn(asRecord(colors[accountId]).colorName)
+    return label && !COLOR_NAMES.includes(label.toLowerCase()) ? label : null
+  }
 
   return {
     timeZone: resolveTimeZone(timeZone),
-    nameOf: (account: NonNullable<StoredEvent['account']>) => {
-      const saved = names[account.id]
-      return (typeof saved === 'string' && saved.trim()) || account.display_name?.trim() || null
-    },
+    nameOf: (account: NonNullable<StoredEvent['account']>) =>
+      nameIn(names[account.id]) ?? labelOf(account.id) ?? nameIn(account.display_name),
   }
 }
 
-type Preferences = Awaited<ReturnType<typeof readPreferences>>
+export type Preferences = Awaited<ReturnType<typeof readPreferences>>
 
 const lastDay = (event: Pick<StoredEvent, 'start_at' | 'end_at'>): string => {
   const start = event.start_at.slice(0, 10)
-  const last = shiftDate(event.end_at.slice(0, 10), -1)
+  const endsAtMidnight = new Date(event.end_at).toISOString().endsWith('T00:00:00.000Z')
+  const last = shiftDate(event.end_at.slice(0, 10), endsAtMidnight ? -1 : 0)
 
   return last > start ? last : start
 }
 
-const showEvent = (event: StoredEvent, { timeZone, nameOf }: Preferences) => ({
+export const showEvent = (event: StoredEvent, { timeZone, nameOf }: Preferences) => ({
   id: event.id,
   title: eventTitle(event.title),
   start: event.all_day ? event.start_at.slice(0, 10) : formatLocalIso(event.start_at, timeZone),
   end: event.all_day ? lastDay(event) : formatLocalIso(event.end_at, timeZone),
   all_day: event.all_day,
   ...filled({
+    cancelled: event.status === 'cancelled' || null,
+    can_be_changed: event.account ? null : true,
     location: event.location?.trim(),
     meeting_url: event.meeting_url,
     organizer: event.organizer?.trim(),
@@ -114,7 +141,7 @@ const showEvents = (events: StoredEvent[], limit: number, preferences: Preferenc
   more: events.length > limit,
 })
 
-export async function listEvents(store: AssistantStore, input: { from: string; to?: string }, now: Date) {
+export async function listEvents(store: AssistantStore, input: { from: string; to?: string; include_cancelled?: boolean }, now: Date) {
   const from = readDate(input.from)
   const to = readDate(input.to ?? input.from)
 
@@ -124,7 +151,7 @@ export async function listEvents(store: AssistantStore, input: { from: string; t
   }
 
   const preferences = await readPreferences(store)
-  const events = await store.eventsBetween(dayBounds(from, preferences.timeZone).from, dayBounds(to, preferences.timeZone).to)
+  const events = await store.eventsBetween(dayBounds(from, preferences.timeZone).from, dayBounds(to, preferences.timeZone).to, input.include_cancelled)
   const inRange = events.filter((event) => !event.all_day || (event.start_at.slice(0, 10) <= to && lastDay(event) >= from))
 
   return showEvents(inRange, MAX_LISTED_EVENTS, preferences, now)
