@@ -48,7 +48,7 @@ const faqs = [
   },
   {
     question: 'Can I connect Claude or another AI assistant?',
-    answer: 'Yes, if the assistant supports MCP. Copy the server address from Settings, add it to your assistant, sign in and allow access. It can then answer questions about your events and notes from every connected account. You can disconnect it in Settings at any time.',
+    answer: 'Yes, if the assistant supports MCP. Copy the server address from Settings, add it to your assistant, sign in and allow access. It can then answer questions about your events and notes from every connected account. If you allow changes, it can also add and edit notes and Planify events, and you can restore what it changed. You can disconnect it in Settings at any time.',
   },
   {
     question: 'Which calendars does Planify support?',

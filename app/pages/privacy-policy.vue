@@ -53,11 +53,23 @@ useMarketingSeo({
       No AI assistant can see your Planify data until you connect it and allow
       access yourself. After that, the assistant can read your events, your
       notes and the events they are linked to, the names and addresses of your
-      connected Google accounts, and your Planify preferences. It cannot
-      change or delete anything. What it reads goes to the company that runs
+      connected Google accounts, and your Planify preferences. It can
+      only read until you allow changes for it in Settings. Then it can also
+      add, edit and delete your notes and the events you created in Planify,
+      but never events from Google Calendar. Your activity log shows each
+      change with the name of the assistant. What it reads goes to the company that runs
       the assistant and is handled under that company's own terms. We store
       which assistants you connected and when. You can disconnect an
       assistant in Settings at any time, which ends its access at once.
+    </p>
+
+    <h2 class="mt-10 text-xl font-semibold">Deleted and edited items</h2>
+
+    <p class="mt-4">
+      So that you can restore them, we keep a copy of deleted notes, deleted
+      Planify events, cancelled events you removed and earlier versions of
+      edited ones for 30 days. After that the copies are deleted. Deleting
+      your Planify account deletes them at once.
     </p>
 
     <h2 class="mt-10 text-xl font-semibold">Usage analytics and error reports</h2>

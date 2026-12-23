@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { formStubs } from './helpers/form-stubs'
 
@@ -11,15 +11,22 @@ import AssistantSettings from '@features/integrations/assistants/components/Assi
 const ADDRESS = 'https://ref.supabase.test/functions/v1/mcp'
 const COMMAND = `claude mcp add --transport http --scope user planify ${ADDRESS}`
 const PROMPT = `Connect Planify\nAddress: ${ADDRESS}`
-const CLAUDE = { id: '1', name: 'Claude', connectedAt: '2026-12-20T10:00:00Z' }
+const CLAUDE = { id: '1', name: 'Claude', connectedAt: '2026-12-20T10:00:00Z', canChange: false }
+
+const SupaSwitch = defineComponent({
+  props: { modelValue: Boolean, disabled: Boolean },
+  emits: ['update:modelValue'],
+  setup: (props, { emit }) => () =>
+    h('button', { role: 'switch', disabled: props.disabled, 'aria-checked': props.modelValue, onClick: () => emit('update:modelValue', !props.modelValue) }),
+})
 
 const useList = (overrides: Record<string, unknown> = {}) => {
-  const actions = { load: vi.fn(), disconnect: vi.fn() }
+  const actions = { load: vi.fn(), disconnect: vi.fn(), setCanChange: vi.fn() }
   connected.current = { address: ADDRESS, claudeCodeCommand: COMMAND, agentPrompt: PROMPT, assistants: ref([CLAUDE]), isLoading: ref(false), isBusy: ref(false), error: ref(null), ...actions, ...overrides }
   return actions
 }
 
-const mountCard = () => mount(AssistantSettings, { global: { stubs: formStubs } })
+const mountCard = () => mount(AssistantSettings, { global: { stubs: { ...formStubs, SupaSwitch } } })
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -83,6 +90,21 @@ describe('assistant settings card', () => {
     expect(card.get('[data-testid="assistant-1"]').text()).toContain('Dec 20, 2026')
     await card.get('[data-testid="assistant-disconnect-1"]').trigger('click')
     expect(disconnect).toHaveBeenCalledWith('1')
+  })
+
+  it('lets the person allow changes for one assistant', async () => {
+    const { setCanChange } = useList()
+    const card = mountCard()
+    const toggle = card.get('[data-testid="assistant-can-change-1"]')
+
+    expect(toggle.attributes('aria-checked')).toBe('false')
+    await toggle.trigger('click')
+    expect(setCanChange).toHaveBeenCalledWith('1', true)
+  })
+
+  it('locks the switch while the permission is unknown', () => {
+    useList({ assistants: ref([{ ...CLAUDE, canChange: null }]) })
+    expect(mountCard().get('[data-testid="assistant-can-change-1"]').attributes('disabled')).toBeDefined()
   })
 
   it('says when there are none, but not when the list could not be read', () => {

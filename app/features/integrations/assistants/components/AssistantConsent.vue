@@ -34,7 +34,7 @@ onMounted(load)
 
         <div class="p-4">
           <p class="text-sm text-muted-foreground">
-            It cannot change or delete anything. You can disconnect it in Settings at any time.
+            It cannot change or delete anything unless you allow that later in Settings. You can disconnect it there at any time.
           </p>
         </div>
 

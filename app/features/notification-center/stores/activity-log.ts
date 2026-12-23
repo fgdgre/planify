@@ -5,6 +5,7 @@ export const ACTIVITY_LOG_PAGE_SIZE = 20
 export const useActivityLogStore = defineStore('activity-log', () => {
   const entries = ref<ActivityLogEntry[]>([])
   const loading = ref(false)
+  const restoring = ref(false)
   const page = ref(0)
   const total = ref(0)
   const search = ref('')
@@ -30,6 +31,10 @@ export const useActivityLogStore = defineStore('activity-log', () => {
     loading.value = value
   }
 
+  const setRestoring = (value: boolean) => {
+    restoring.value = value
+  }
+
   const setPage = (value: number) => {
     page.value = value
   }
@@ -51,6 +56,7 @@ export const useActivityLogStore = defineStore('activity-log', () => {
   return {
     entries,
     loading,
+    restoring,
     page,
     total,
     search,
@@ -61,6 +67,7 @@ export const useActivityLogStore = defineStore('activity-log', () => {
     appendEntries,
     setError,
     setLoading,
+    setRestoring,
     setPage,
     setTotal,
     setSearch,

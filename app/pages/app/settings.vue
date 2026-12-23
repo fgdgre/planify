@@ -112,7 +112,7 @@ watch(() => route.hash, showFeedbackWhenAsked)
             <div>
               <h3 class="text-base font-medium">AI assistants</h3>
               <p class="text-sm text-muted-foreground mt-1">
-                Let an assistant such as Claude read your events and notes and answer questions about them. It cannot change anything.
+                Let an assistant such as Claude read your events and notes and answer questions about them. It only reads until you let it make changes.
               </p>
             </div>
 
