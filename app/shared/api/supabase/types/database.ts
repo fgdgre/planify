@@ -716,21 +716,14 @@ export type Database = {
         Returns: Json
       }
       assistant_create_note: {
-        Args: {
-          event_ids?: string[]
-          new_content?: string
-          new_title: string
-        }
+        Args: { event_ids?: string[]; new_content?: string; new_title: string }
         Returns: Json
       }
       assistant_delete_event: {
         Args: { target_event_id: string }
         Returns: Json
       }
-      assistant_delete_note: {
-        Args: { target_note_id: string }
-        Returns: Json
-      }
+      assistant_delete_note: { Args: { target_note_id: string }; Returns: Json }
       assistant_remove_cancelled_event: {
         Args: { target_event_id: string }
         Returns: Json
@@ -749,7 +742,7 @@ export type Database = {
         Returns: Json
       }
       assistants_allowed_to_change: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: string[]
       }
       claim_telegram_link: {
@@ -822,10 +815,7 @@ export type Database = {
         Args: { target_user_id: string }
         Returns: Record<string, unknown>
       }
-      restore_change: {
-        Args: { entry_id: string }
-        Returns: string
-      }
+      restore_change: { Args: { entry_id: string }; Returns: string }
       set_assistant_changes: {
         Args: { allowed: boolean; assistant_id: string }
         Returns: boolean
