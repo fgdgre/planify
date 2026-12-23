@@ -328,4 +328,26 @@ describe('fake database: dismissing cancelled events', () => {
     const { data } = await db.from('calendar_events').select('id')
     expect(data).toEqual([{ id: 'e2' }])
   })
+
+  it('removes every cancelled event of the same series and nothing else', async () => {
+    const inSeries = (id: string, status: string, external_event_id: string, recurring_event_id: string | null, google_account_id = 'a1') => ({
+      ...event(id, status), google_account_id, calendar_id: 'c1', external_event_id, recurring_event_id,
+    })
+    const db = createFakeClient({
+      calendar_events: [
+        inSeries('old', 'cancelled', 'abc_20261001T090000Z', null),
+        inSeries('next', 'cancelled', 'abc_20261029T090000Z', 'abc'),
+        inSeries('all-day', 'cancelled', 'abc_20261105', null),
+        inSeries('alive', 'confirmed', 'abc_20261112T090000Z', 'abc'),
+        inSeries('other-series', 'cancelled', 'xyz_20261029T090000Z', 'xyz'),
+        inSeries('other-account', 'cancelled', 'abc_20261029T090000Z', 'abc', 'a2'),
+      ] as never,
+      google_accounts: [], settings: [], notes: [], notifications: [],
+    } as never)
+
+    expect((await db.rpc('dismiss_cancelled_event', { target_event_id: 'old' })).data).toBe(true)
+
+    const { data } = await db.from('calendar_events').select('id')
+    expect(data).toEqual([{ id: 'alive' }, { id: 'other-series' }, { id: 'other-account' }])
+  })
 })

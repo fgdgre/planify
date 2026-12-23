@@ -2,6 +2,7 @@ import { useUserStore } from '@entities/user'
 import type { GoogleAccount } from '@shared/types/google'
 import { ACCOUNT_NAME_MAX_LENGTH } from '../constants/account-names'
 import { defaultPreferences } from '../constants/preferences'
+import { accountLabel } from '../helpers/account-label'
 import { useSettingsStore } from '../stores/settings'
 import { useSettings } from './settings'
 
@@ -15,7 +16,8 @@ export const useAccountNames = () => {
 
   const savedNames = computed(() => preferences.value?.accountNames ?? {})
 
-  const nameOf = (account: NamedAccount) => savedNames.value[account.id] ?? account.display_name ?? ''
+  const nameOf = (account: NamedAccount) =>
+    savedNames.value[account.id] ?? accountLabel(preferences.value, account.id) ?? account.display_name ?? ''
 
   const save = async (account: NamedAccount, value: string) => {
     const name = value.trim().slice(0, ACCOUNT_NAME_MAX_LENGTH)
