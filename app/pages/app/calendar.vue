@@ -36,7 +36,7 @@ const openCreateEvent = async () => {
 }
 
 const handleSearchSelect = (event: CalendarEventDisplay) => {
-  goToDate(event.start_at)
+  goToDate(event)
   openEventView(event)
 }
 </script>

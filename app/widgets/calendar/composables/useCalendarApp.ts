@@ -17,15 +17,19 @@ import 'temporal-polyfill/global'
 
 import {
   calendarControls,
+  dayToDate,
   findEventElement,
   findSlotPoint,
+  firstDayOf,
   gridHeightForViewport,
+  lastDayOf,
   loadRangeFor,
   mapToScheduleXEvent,
   registerControls,
   scrollToWorkingHoursWhenRendered,
   showDate,
   showWeekView,
+  toAllDayPeriod,
   useCalendar,
   useCalendarFilters,
   useCalendarFiltersStore,
@@ -61,12 +65,16 @@ const initialDate = (raw: unknown): Temporal.PlainDate => {
   return Temporal.Now.plainDateISO()
 }
 
-const isoToYmd = (iso: string): string => {
-  const d = new Date(iso.replace(/\[.*\]$/, ''))
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+const movedPeriod = (stored: CalendarEventDisplay, start: unknown, end: unknown) => {
+  if (stored.all_day) {
+    const [firstDay, lastDay] = [String(start), String(end)]
+    const moved = firstDay !== firstDayOf(stored) || lastDay !== lastDayOf(stored)
+    return moved ? toAllDayPeriod(firstDay, lastDay) : null
+  }
+
+  const [startMs, endMs] = [toMs(start), toMs(end)]
+  const moved = startMs !== toMs(stored.start_at) || endMs !== toMs(stored.end_at)
+  return moved ? { start_at: new Date(startMs).toISOString(), end_at: new Date(endMs).toISOString() } : null
 }
 
 export const useCalendarApp = () => {
@@ -198,7 +206,7 @@ export const useCalendarApp = () => {
         openEventCreate({ date: { start, end }, all_day: false })
       },
       onClickDate(date) {
-        const d = new Date(date.toString())
+        const d = dayToDate(date.toString())
         openEventCreate({ date: { start: d, end: d }, all_day: true })
       },
       onBeforeEventUpdate(oldEvent) {
@@ -209,17 +217,10 @@ export const useCalendarApp = () => {
         const storeEvent = events.value.find((e) => e.id === String(updatedEvent.id))
         if (!storeEvent || storeEvent.source !== 'internal') return
 
-        const newStartMs = toMs(updatedEvent.start)
-        const newEndMs = toMs(updatedEvent.end)
-        const oldStartMs = new Date(storeEvent.start_at.replace(/\[.*\]$/, '')).getTime()
-        const oldEndMs = new Date(storeEvent.end_at.replace(/\[.*\]$/, '')).getTime()
+        const period = movedPeriod(storeEvent, updatedEvent.start, updatedEvent.end)
+        if (!period) return
 
-        if (newStartMs === oldStartMs && newEndMs === oldEndMs) return
-
-        const result = await updateEvent(storeEvent.id, {
-          start_at: new Date(newStartMs).toISOString(),
-          end_at: new Date(newEndMs).toISOString(),
-        }) as { start_at: string; end_at: string } | null
+        const result = await updateEvent(storeEvent.id, period) as { start_at: string; end_at: string } | null
 
         if (result) {
           const idx = events.value.findIndex((e) => e.id === storeEvent.id)
@@ -313,8 +314,8 @@ export const useCalendarApp = () => {
     },
   )
 
-  const goToDate = (iso: string) => {
-    showDate(calendarApp, Temporal.PlainDate.from(isoToYmd(iso)))
+  const goToDate = (event: CalendarEventDisplay) => {
+    showDate(calendarApp, Temporal.PlainDate.from(firstDayOf(event)))
   }
 
   // Manual refresh: force a Google sync for every connected account, then

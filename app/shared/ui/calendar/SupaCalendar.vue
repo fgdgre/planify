@@ -34,10 +34,10 @@ const onPlaceholderChange = (value: DateValue) => {
 }
 
 const convertDateToCalendarDate = (date?: Date): DateValue | undefined =>
-  date ? new CalendarDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()) : undefined
+  date ? new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate()) : undefined
 
 const convertCalendarDateToDate = (date?: DateValue): Date | undefined =>
-  date ? new Date(Date.UTC(date.year, date.month - 1, date.day, 0, 0, 0)) : undefined
+  date ? new Date(date.year, date.month - 1, date.day) : undefined
 
 const date = defineModel({
   get(value: Date) {

@@ -2,7 +2,7 @@ import { useDb } from '@shared/api/supabase'
 import { useStorage } from '@vueuse/core'
 import { getSafeStorage } from '@shared/lib/safe-storage'
 import { useUserStore } from '@entities/user'
-import { mapCalendarEventRowToDisplay } from '@entities/calendar'
+import { mapCalendarEventRowToDisplay, startOf } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import { notesForm } from './notes-form'
 import { useNotes } from './notes'
@@ -241,9 +241,7 @@ export const useNoteSidebar = () => {
     eventPickerOpen.value = true
 
     const anchor = knownEvents.value[eventPickerReplaceId.value] ?? linkedEvents.value[0]
-    const initialDate = anchor?.start_at
-      ? new Date(anchor.start_at.replace(/\[.*\]$/, ''))
-      : new Date()
+    const initialDate = anchor ? startOf(anchor) : new Date()
 
     selectedDate.value = initialDate
     selectedEventId.value = ''

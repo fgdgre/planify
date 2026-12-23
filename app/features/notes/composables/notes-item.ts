@@ -1,4 +1,5 @@
 import { useDb } from '@shared/api/supabase'
+import { startOf } from '@entities/calendar'
 import type { Ref } from 'vue'
 import type { Note } from '@shared/types/note'
 import { API } from '@shared/constants/api'
@@ -6,7 +7,7 @@ import { API } from '@shared/constants/api'
 export const useNotesItem = (note: Ref<Note>) => {
   const supabase = useDb()
 
-  const linkedEvent = ref<{ title: string; start_at: string } | null>(null)
+  const linkedEvent = ref<{ title: string; start_at: string; all_day: boolean } | null>(null)
   const linkedEventCount = ref(0)
 
   const fetchLinkedEvent = async () => {
@@ -25,12 +26,12 @@ export const useNotesItem = (note: Ref<Note>) => {
 
     const { data } = await supabase
       .from(API.TABLES.CALENDAR_EVENTS)
-      .select('title, start_at')
+      .select('title, start_at, all_day')
       .in('id', eventIds)
       .order('start_at', { ascending: true })
 
     const first = data?.[0]
-    linkedEvent.value = first ? { title: first.title ?? '(No title)', start_at: first.start_at } : null
+    linkedEvent.value = first ? { title: first.title ?? '(No title)', start_at: first.start_at, all_day: first.all_day } : null
   }
 
   watch(
@@ -44,12 +45,11 @@ export const useNotesItem = (note: Ref<Note>) => {
   const formattedEventDate = computed(() => {
     if (!linkedEvent.value?.start_at) return ''
 
-    return new Date(linkedEvent.value.start_at).toLocaleDateString('en-US', {
+    return startOf(linkedEvent.value).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      ...(linkedEvent.value.all_day ? {} : { hour: '2-digit', minute: '2-digit' }),
     })
   })
 

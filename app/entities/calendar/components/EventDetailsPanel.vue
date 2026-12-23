@@ -6,6 +6,7 @@ import type { Note } from '@shared/types/note'
 import { useTourTarget } from '@shared/api/demo'
 import EventNoteTile from './EventNoteTile.vue'
 import { useEventLinks } from '../composables/event-links'
+import { dayToDate, endOf, firstDayOf, lastDayOf, startOf } from '../helpers/event-days'
 
 const props = withDefaults(
   defineProps<{
@@ -45,32 +46,17 @@ const { meetingLinkOf, originalLinkOf } = useEventLinks()
 
 const originalEventLink = computed(() => (props.selectedEvent ? originalLinkOf(props.selectedEvent) : null))
 
-const formatDate = (isoString: string, allDay: boolean) => {
-  const date = new Date(isoString.replace(/\[.*\]$/, ''))
+const DAY_FORMAT: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }
+const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
 
-  if (allDay) {
-    return date.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    })
-  }
+const formatDay = (day: string) => dayToDate(day).toLocaleDateString('en-US', DAY_FORMAT)
 
-  return date.toLocaleString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
+const formatMoment = (date: Date) => date.toLocaleString('en-US', { ...DAY_FORMAT, ...TIME_FORMAT })
 
 const meetingLink = computed(() => {
   const event = props.selectedEvent
   if (!event || event.cancelled) return null
-  if (new Date(event.end_at.replace(/\[.*\]$/, '')).getTime() < Date.now()) return null
+  if (endOf(event).getTime() < Date.now()) return null
   return meetingLinkOf(event)
 })
 
@@ -78,23 +64,19 @@ const formattedTime = computed(() => {
   const event = props.selectedEvent
   if (!event) return ''
 
-  const start = formatDate(event.start_at, event.all_day)
-  const end = formatDate(event.end_at, event.all_day)
+  const firstDay = firstDayOf(event)
+  const lastDay = lastDayOf(event)
 
   if (event.all_day) {
-    return start === end ? start : `${start} - ${end}`
+    return firstDay === lastDay ? formatDay(firstDay) : `${formatDay(firstDay)} - ${formatDay(lastDay)}`
   }
 
-  const startDate = new Date(event.start_at.replace(/\[.*\]$/, ''))
-  const endDate = new Date(event.end_at.replace(/\[.*\]$/, ''))
-  const sameDay = startDate.toDateString() === endDate.toDateString()
+  const start = formatMoment(startOf(event))
+  const end = endOf(event)
 
-  if (sameDay) {
-    const time = endDate.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' })
-    return `${start} - ${time}`
-  }
-
-  return `${start} - ${end}`
+  return firstDay === lastDay
+    ? `${start} - ${end.toLocaleString('en-US', TIME_FORMAT)}`
+    : `${start} - ${formatMoment(end)}`
 })
 </script>
 

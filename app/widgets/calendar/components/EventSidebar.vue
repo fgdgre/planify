@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EventDetailsPanel, EventNoteTile } from '@entities/calendar'
+import { EventDetailsPanel, EventNoteTile, firstDayOf } from '@entities/calendar'
 import { TabDetails } from '@features/notes'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
@@ -42,18 +42,11 @@ const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 const calendarPath = computed(() => resolveAppPath(ROUTES.CALENDAR))
 const isOnCalendar = computed(() => route.path === calendarPath.value)
 
-const toLocalDate = (iso: string) => {
-  const date = new Date(iso.replace(/\[.*\]$/, ''))
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
-}
-
 const openInCalendar = () => {
   if (!selectedEvent.value) return
   navigateTo({
     path: calendarPath.value,
-    query: { focus: selectedEvent.value.id, date: toLocalDate(selectedEvent.value.start_at) },
+    query: { focus: selectedEvent.value.id, date: firstDayOf(selectedEvent.value) },
   })
 }
 
