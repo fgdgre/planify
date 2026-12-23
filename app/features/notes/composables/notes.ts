@@ -9,9 +9,13 @@ import { useToast } from "@shared/lib/toast";
 import { noteSchema, notesResponseSchema, noteInsertSchema, noteUpdateSchema } from "@features/notes/schemas/note";
 import { useUserStore } from "@entities/user";
 import { API } from '@shared/constants/api'
+import type { Note } from '@shared/types/note'
+import { useNoteConflict } from './note-conflict'
 
 const sanitizeSearchTerm = (raw: string) =>
   raw.replace(/[,()*%]/g, ' ').replace(/\s+/g, ' ').trim()
+
+type UpdateNoteOptions = { silent?: boolean; basedOn?: string }
 
 export const useNotes = () => {
   const notesStore = useNotesStore()
@@ -263,7 +267,22 @@ export const useNotes = () => {
     return data
   }
 
-  const updateNote = async (id: string, payload: TablesUpdate<'notes'>, options: { silent?: boolean } = {}) => {
+  const resolveConflict = async (id: string, payload: TablesUpdate<'notes'>, options: UpdateNoteOptions): Promise<Note | null> => {
+    const stored = await fetchNoteById(id)
+
+    if (!stored) return null
+
+    const isSame = payload.title === stored.title && payload.content === stored.content
+    const answer = isSame ? 'theirs' : await useNoteConflict().ask(stored)
+
+    if (answer === 'cancel') return null
+    if (answer === 'mine') return updateNote(id, payload, { ...options, basedOn: stored.updated_at })
+
+    notesStore.updateNoteInList(stored)
+    return stored
+  }
+
+  const updateNote = async (id: string, payload: TablesUpdate<'notes'>, options: UpdateNoteOptions = {}): Promise<Note | null> => {
     if(!userId.value) {
       useToast().showErrorToast({ title: 'Error', description: 'User not logged in' })
       return null
@@ -278,13 +297,14 @@ export const useNotes = () => {
 
     notesStore.setLoading(true)
 
-    const { data, error } = await supabase
+    const update = supabase
       .from(API.TABLES.NOTES)
       .update(parsed.data)
       .eq('id', id)
       .eq('user_id', userId.value)
-      .select()
-      .single()
+    const { data, error } = options.basedOn
+      ? await update.eq('updated_at', options.basedOn).select().maybeSingle()
+      : await update.select().single()
 
     notesStore.setLoading(false)
 
@@ -292,6 +312,8 @@ export const useNotes = () => {
       useToast().showErrorToast({ title: 'Error', description: error.message })
       return null
     }
+
+    if (!data) return resolveConflict(id, payload, options)
 
     const parsedNote = noteSchema.safeParse(data)
     if (parsedNote.success) {

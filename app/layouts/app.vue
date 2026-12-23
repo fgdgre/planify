@@ -4,7 +4,7 @@ import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 import { useAppSidebar } from "@entities/sidebar";
 import { AppSidebar } from "@widgets/app-sidebar";
 import { EventSidebar } from '@widgets/calendar'
-import { NoteSidebar } from '@features/notes'
+import { NoteConflictModal, NoteSidebar } from '@features/notes'
 import { useUnreadNotifications } from '@entities/notification'
 import { useUserStore } from '@entities/user'
 import { useTourTarget } from '@shared/api/demo'
@@ -57,6 +57,7 @@ onBeforeUnmount(() => unreadNotifications.stop())
     <AppSidebar />
     <EventSidebar />
     <NoteSidebar />
+    <NoteConflictModal />
 
     <main ref="mainRef" class="main pl-[var(--sidebar-width)]">
       <div class="flex items-center justify-between gap-3 p-3 tablet:p-4 border-b border-border">
