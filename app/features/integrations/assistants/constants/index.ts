@@ -14,5 +14,7 @@ export const ASSISTANT_ERROR_MESSAGES = {
   notAnswered: 'Your answer was not sent. Try again.',
   unsafeReturn: 'This app gave an address Planify cannot open. Nothing was sent to it.',
   notLoaded: 'Could not load your assistants. Try again later.',
+  permissionsNotLoaded: 'Could not check which assistants may make changes. Try again later.',
+  permissionNotSaved: 'Could not save this. Try again.',
   notDisconnected: 'Could not disconnect the assistant. Try again.',
 }

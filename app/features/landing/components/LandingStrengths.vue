@@ -80,7 +80,7 @@ const gridShown = useReveal(grid)
               </div>
             </div>
           </div>
-          <p class="mt-4 text-[13px] text-placeholder">You allow the access once and can disconnect it in Settings at any time.</p>
+          <p class="mt-4 text-[13px] text-placeholder">It only reads until you let it add and edit things too. Disconnect it in Settings at any time.</p>
         </div>
       </div>
     </div>

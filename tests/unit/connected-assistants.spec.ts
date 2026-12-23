@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const oauth = { listGrants: vi.fn(), revokeGrant: vi.fn() }
-vi.mock('@shared/api/supabase', () => ({ useDb: () => ({ auth: { oauth } }) }))
+const rpc = vi.fn()
+vi.mock('@shared/api/supabase', () => ({ useDb: () => ({ auth: { oauth }, rpc }) }))
 vi.stubGlobal('useRuntimeConfig', () => ({ public: { supabaseUrl: 'https://ref.supabase.test/' } }))
 
 const { useConnectedAssistants } = await import('@features/integrations/assistants/composables/connected-assistants')
@@ -10,6 +11,8 @@ const grant = (id: string, name: string, granted_at: string) => ({ client: { id,
 
 beforeEach(() => {
   Object.values(oauth).forEach((method) => method.mockReset())
+  rpc.mockReset().mockImplementation(async (name: string, args?: { allowed: boolean }) =>
+    ({ data: name === 'set_assistant_changes' ? args!.allowed : ['1'], error: null }))
   oauth.listGrants.mockResolvedValue({
     data: [grant('1', 'Claude', '2026-12-20T10:00:00Z'), grant('2', ' ', '2026-12-22T10:00:00Z')],
     error: null,
@@ -40,8 +43,8 @@ describe('connected assistants', () => {
     await connected.load()
 
     expect(connected.assistants.value).toEqual([
-      { id: '2', name: 'An unnamed app', connectedAt: '2026-12-22T10:00:00Z' },
-      { id: '1', name: 'Claude', connectedAt: '2026-12-20T10:00:00Z' },
+      { id: '2', name: 'An unnamed app', connectedAt: '2026-12-22T10:00:00Z', canChange: false },
+      { id: '1', name: 'Claude', connectedAt: '2026-12-20T10:00:00Z', canChange: true },
     ])
   })
 
@@ -58,6 +61,29 @@ describe('connected assistants', () => {
     expect(oauth.revokeGrant).toHaveBeenLastCalledWith({ clientId: '1' })
     expect(connected.assistants.value?.map(({ id }) => id)).toEqual(['2'])
     expect(connected.error.value).toBeNull()
+  })
+
+  it('allows and blocks changes only after the answer of the database', async () => {
+    const connected = useConnectedAssistants()
+    await connected.load()
+
+    await connected.setCanChange('2', true)
+    expect(rpc).toHaveBeenLastCalledWith('set_assistant_changes', { assistant_id: '2', allowed: true })
+    expect(connected.assistants.value?.map(({ canChange }) => canChange)).toEqual([true, true])
+
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'x' } })
+    await connected.setCanChange('2', false)
+    expect(connected.assistants.value?.[0]?.canChange).toBe(true)
+    expect(connected.error.value).toBeTruthy()
+  })
+
+  it('still lists assistants when the permissions could not be read', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'x' } })
+    const connected = useConnectedAssistants()
+    await connected.load()
+
+    expect(connected.assistants.value?.map(({ canChange }) => canChange)).toEqual([null, null])
+    expect(connected.error.value).toBeTruthy()
   })
 
   it('does not show an empty list when the list could not be read', async () => {

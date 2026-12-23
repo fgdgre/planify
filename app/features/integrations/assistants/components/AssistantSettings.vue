@@ -3,7 +3,7 @@ import { onMounted } from 'vue'
 import { useConnectedAssistants } from '../composables/connected-assistants'
 import CopyField from './CopyField.vue'
 
-const { address, claudeCodeCommand, agentPrompt, assistants, isLoading, isBusy, error, load, disconnect } = useConnectedAssistants()
+const { address, claudeCodeCommand, agentPrompt, assistants, isLoading, isBusy, error, load, disconnect, setCanChange } = useConnectedAssistants()
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -62,23 +62,43 @@ onMounted(load)
       <div
         v-for="assistant in assistants"
         :key="assistant.id"
-        class="flex flex-col gap-3 p-4 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-4"
+        class="space-y-3 p-4"
         :data-testid="`assistant-${assistant.id}`"
       >
-        <div class="min-w-0">
-          <p class="break-words text-sm font-medium">{{ assistant.name }}</p>
-          <p class="text-xs text-muted-foreground">Connected on {{ formatDate(assistant.connectedAt) }}</p>
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <p class="break-words text-sm font-medium">{{ assistant.name }}</p>
+            <p class="text-xs text-muted-foreground">Connected on {{ formatDate(assistant.connectedAt) }}</p>
+          </div>
+
+          <SupaButton
+            variant="transparent"
+            size="sm"
+            :disabled="isBusy"
+            :test-id="`assistant-disconnect-${assistant.id}`"
+            @click="disconnect(assistant.id)"
+          >
+            Disconnect
+          </SupaButton>
         </div>
 
-        <SupaButton
-          variant="transparent"
-          size="sm"
-          :disabled="isBusy"
-          :test-id="`assistant-disconnect-${assistant.id}`"
-          @click="disconnect(assistant.id)"
-        >
-          Disconnect
-        </SupaButton>
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <p class="text-sm">Can make changes</p>
+            <p class="text-xs text-muted-foreground">
+              Add, edit and delete notes and Planify events, never Google events. You can restore edits and deletions from the Log for 30 days.
+            </p>
+          </div>
+
+          <SupaSwitch
+            :model-value="assistant.canChange ?? false"
+            :disabled="isBusy || assistant.canChange === null"
+            color="primary"
+            :aria-label="`${assistant.name} can make changes`"
+            :data-testid="`assistant-can-change-${assistant.id}`"
+            @update:model-value="(value) => setCanChange(assistant.id, Boolean(value))"
+          />
+        </div>
       </div>
     </div>
   </div>

@@ -52,7 +52,7 @@ const {
   total: logTotal,
   error: logError,
 } = storeToRefs(activityLogStore)
-const { refreshActivity, loadMoreActivity } = useActivityLog()
+const { refreshActivity, loadMoreActivity, restoreChange } = useActivityLog()
 
 const scrollContainer = useTemplateRef<HTMLElement>('scrollContainer')
 const listRef = useTemplateRef('listRef')
@@ -112,7 +112,7 @@ watch(searchInput, (val) => {
 })
 
 const toasts = computed(() => notifications.value.map(toNotificationToast))
-const logToasts = computed(() => logEntries.value.map(toLogToast))
+const logToasts = computed(() => logEntries.value.map((entry) => toLogToast(entry, restoreChange)))
 
 const view = computed(() => {
   const isLog = activeTab.value === 'log'

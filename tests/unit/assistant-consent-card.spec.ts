@@ -33,7 +33,7 @@ describe('assistant consent card', () => {
     expect(text).toContain('claude.ai')
     expect(text).toContain('Your events')
     expect(text).toContain('Your notes')
-    expect(text).toContain('cannot change or delete anything')
+    expect(text).toContain('cannot change or delete anything unless you allow that later')
   })
 
   it('sends the answer', async () => {
