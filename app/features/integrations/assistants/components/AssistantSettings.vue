@@ -1,19 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import { useConnectedAssistants } from '../composables/connected-assistants'
+import CopyField from './CopyField.vue'
 
-const { address, claudeCodeCommand, assistants, isLoading, isBusy, error, load, disconnect } = useConnectedAssistants()
-
-const copiedText = ref('')
-
-const copy = async (text: string) => {
-  try {
-    await navigator.clipboard.writeText(text)
-    copiedText.value = text
-  } catch {
-    copiedText.value = ''
-  }
-}
+const { address, claudeCodeCommand, agentPrompt, assistants, isLoading, isBusy, error, load, disconnect } = useConnectedAssistants()
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -28,32 +18,37 @@ onMounted(load)
     </div>
 
     <div class="divide-y divide-border rounded-md border border-border">
-      <div class="flex flex-col gap-3 p-4 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-4">
-        <div class="min-w-0">
+      <div class="space-y-3 p-4">
+        <div>
           <p class="text-sm font-medium">Server address</p>
           <p class="text-xs text-muted-foreground">
             Add it as a custom connector in your assistant, then sign in and allow access. On a Claude Team or Enterprise plan only an owner can add it.
           </p>
-          <p class="mt-2 break-all font-mono text-xs" data-testid="assistant-address">{{ address }}</p>
         </div>
 
-        <SupaButton color="primary" size="sm" test-id="assistant-copy" @click="copy(address)">
-          {{ copiedText === address ? 'Copied' : 'Copy' }}
-        </SupaButton>
+        <CopyField :text="address" label="the server address" test-id="assistant-address" />
       </div>
 
-      <div class="flex flex-col gap-3 p-4 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-4">
-        <div class="min-w-0">
+      <div class="space-y-3 p-4">
+        <div>
           <p class="text-sm font-medium">Claude Code</p>
           <p class="text-xs text-muted-foreground">
             Run this in a terminal, then type /mcp in Claude Code, pick planify and sign in.
           </p>
-          <p class="mt-2 break-all font-mono text-xs" data-testid="assistant-command">{{ claudeCodeCommand }}</p>
         </div>
 
-        <SupaButton color="primary" size="sm" test-id="assistant-copy-command" @click="copy(claudeCodeCommand)">
-          {{ copiedText === claudeCodeCommand ? 'Copied' : 'Copy' }}
-        </SupaButton>
+        <CopyField :text="claudeCodeCommand" label="the Claude Code command" test-id="assistant-command" />
+      </div>
+
+      <div class="space-y-3 p-4">
+        <div>
+          <p class="text-sm font-medium">Prompt for an agent</p>
+          <p class="text-xs text-muted-foreground">
+            Paste it into Codex, Cursor or another agent that can add MCP servers.
+          </p>
+        </div>
+
+        <CopyField :text="agentPrompt" label="the prompt" test-id="assistant-prompt" />
       </div>
 
       <div v-if="isLoading" class="p-4">

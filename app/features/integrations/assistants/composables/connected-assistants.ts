@@ -9,12 +9,15 @@ export const useConnectedAssistants = () => {
   const { oauth } = useDb().auth
   const supabaseUrl = String(useRuntimeConfig().public.supabaseUrl ?? '').replace(/\/+$/, '')
   const address = `${supabaseUrl}/functions/v1/mcp`
-  const claudeCodeConfig = {
-    type: 'http',
-    url: address,
-    oauth: { authServerMetadataUrl: `${supabaseUrl}/auth/v1/.well-known/oauth-authorization-server` },
-  }
+  const signInAddress = `${supabaseUrl}/auth/v1/.well-known/oauth-authorization-server`
+  const claudeCodeConfig = { type: 'http', url: address, oauth: { authServerMetadataUrl: signInAddress } }
   const claudeCodeCommand = `claude mcp add-json --scope user planify '${JSON.stringify(claudeCodeConfig)}'`
+  const agentPrompt = [
+    'Connect Planify to this app as a remote MCP server.',
+    `Address: ${address}`,
+    `OAuth metadata: ${signInAddress}`,
+    'Then open the sign-in page in my browser and wait until I allow access.',
+  ].join('\n')
 
   const assistants = ref<ConnectedAssistant[] | null>(null)
   const isLoading = ref(false)
@@ -57,5 +60,5 @@ export const useConnectedAssistants = () => {
     }
   }
 
-  return { address, claudeCodeCommand, assistants, isLoading, isBusy, error, load, disconnect }
+  return { address, claudeCodeCommand, agentPrompt, assistants, isLoading, isBusy, error, load, disconnect }
 }
