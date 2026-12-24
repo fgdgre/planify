@@ -56,6 +56,7 @@ interface EventSidebarDraft {
 interface EventSidebarNoteDraft {
   title: string
   content: string
+  version?: string
 }
 
 const isoToDate = (iso?: string): Date | undefined => {
@@ -157,6 +158,7 @@ export const useEventSidebar = () => {
   const suggestedNoteTitle = useSuggestedNoteTitle(formData)
   const errorMessages = ref<Record<string, string>>({})
   const noteTitleError = ref('')
+  const noteVersion = ref('')
   const suppressDraftWrite = ref(false)
   const suppressNoteDraftWrite = ref(false)
   const closingFromRoute = ref(false)
@@ -377,6 +379,7 @@ export const useEventSidebar = () => {
     formData.value.noteId = note.id
     formData.value.noteTitle = draft?.title ?? note.title
     formData.value.noteContent = draft?.content ?? note.content
+    noteVersion.value = draft?.version ?? note.updated_at
     noteTitleError.value = ''
 
     nextTick(() => {
@@ -433,7 +436,7 @@ export const useEventSidebar = () => {
     if (!Object.keys(edits).length) return true
 
     saving.value = true
-    const updated = await updateNote(noteId, { ...edits, updated_at: new Date().toISOString() }, { silent: true })
+    const updated = await updateNote(noteId, { ...edits, updated_at: new Date().toISOString() }, { silent: true, basedOn: noteVersion.value })
     saving.value = false
 
     return Boolean(updated)
@@ -565,13 +568,14 @@ export const useEventSidebar = () => {
     if (activeNoteId.value) {
       if (!(await linkNoteToEvents(activeNoteId.value, [eventId]))) return null
 
-      const updated = await updateNote(activeNoteId.value, payload) as Note | null
+      const updated = await updateNote(activeNoteId.value, payload, { basedOn: noteVersion.value })
 
       if (updated) {
         clearCurrentNoteDraft()
         formData.value.noteId = updated.id
         formData.value.noteTitle = updated.title
         formData.value.noteContent = updated.content
+        noteVersion.value = updated.updated_at
       }
 
       return updated
@@ -590,6 +594,7 @@ export const useEventSidebar = () => {
       formData.value.noteId = created.id
       formData.value.noteTitle = created.title
       formData.value.noteContent = created.content
+      noteVersion.value = created.updated_at
     }
 
     return created ?? null
@@ -811,6 +816,7 @@ export const useEventSidebar = () => {
         [`note:${noteId}`]: {
           title: noteTitle,
           content: noteContent,
+          version: noteVersion.value,
         },
       }
     }

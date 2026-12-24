@@ -6,6 +6,7 @@ export type { NoteSidebarDraft, NoteSidebarMode } from './composables/note-sideb
 export { default as NotesItem } from './components/NotesItem.vue'
 export { default as NoteForm } from './components/NotesForm.vue'
 export { default as NoteFormModal } from './components/NotesFormModal.vue'
+export { default as NoteConflictModal } from './components/NoteConflictModal.vue'
 export { default as NoteSidebar } from './components/NoteSidebar.vue'
 export { default as TabDetails } from './components/TabDetails.vue'
 export type { NotesLinkedFilter } from './stores/notes'

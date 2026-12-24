@@ -66,6 +66,24 @@ export function createAssistantStore(client: UserClient): AssistantStore {
       return ((data ?? []) as unknown as EventRow[]).map(toEvent)
     },
 
+    async searchEvents(term, { today, limit, includeCancelled }) {
+      const matching = () => {
+        const query = client.from('calendar_events').select(EVENT_COLUMNS).or(`title.ilike.%${term}%,location.ilike.%${term}%`)
+        return includeCancelled ? query : query.neq('status', 'cancelled')
+      }
+      const [fromToday, beforeToday] = await Promise.all([
+        matching().gt('end_at', today.toISOString()).order('start_at').limit(limit),
+        matching().lte('end_at', today.toISOString()).order('start_at', { ascending: false }).limit(limit),
+      ])
+      ensure(fromToday.error)
+      ensure(beforeToday.error)
+
+      return {
+        fromToday: ((fromToday.data ?? []) as unknown as EventRow[]).map(toEvent),
+        beforeToday: ((beforeToday.data ?? []) as unknown as EventRow[]).map(toEvent),
+      }
+    },
+
     async searchNotes(term, limit) {
       const { data, error } = await client
         .from('notes')

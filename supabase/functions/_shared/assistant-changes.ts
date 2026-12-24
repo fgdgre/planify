@@ -6,6 +6,7 @@ import {
   type StoredEvent,
   readDate,
   readPreferences,
+  showChangedNote,
   showEvent,
 } from './assistant-tools.ts'
 import { textToNoteHtml } from './note-html.ts'
@@ -13,6 +14,7 @@ import { fromWallClock } from './telegram-time.ts'
 
 const HOUR_MS = 3_600_000
 const LOCAL_TIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
+const NOTE_VERSION = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/
 const TIME_WITH_OFFSET = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?(Z|[+-]\d{2}:\d{2})$/
 
 const REFUSALS: Record<string, string> = {
@@ -25,6 +27,11 @@ const REFUSALS: Record<string, string> = {
   no_title: 'A note needs a title.',
   too_long: 'The text is too long.',
   too_many: 'Give at most 50 ids at a time.',
+  text_not_found:
+    'These words are not in the note exactly as given. Copy them from get_note, without the bullet or number, and take them from one line. Words with different formatting, like half in bold, are changed one part at a time.',
+  text_repeats: 'These words are in the note more than once. Give more of the text around them.',
+  text_in_link: 'These words are part of a link, so changing them would leave the old address behind. Add the new link to the note, or ask the person to change it in Planify.',
+  changed_since: 'The note was changed after you read it. Read it again with get_note and repeat the change on the new text.',
   bad_content: 'The text of the note could not be saved. Send plain text.',
 }
 
@@ -72,9 +79,22 @@ const findOwnEvent = async (store: AssistantStore, id: string): Promise<StoredEv
 
 const showChange = (result: ChangeResult) => ({ changed: result.change_id !== null, change_id: result.change_id })
 
+const readBack = async <T>(id: string, read: () => Promise<T>): Promise<T | { id: string }> => {
+  try {
+    return await read()
+  } catch (error) {
+    console.error('[mcp] saved, but could not be read back:', error)
+    return { id }
+  }
+}
+
 const showSavedEvent = async (store: AssistantStore, result: ChangeResult, preferences: Preferences) => {
-  const event = await store.findEvent(result.id)
-  return { ...showChange(result), event: event ? showEvent(event, preferences) : { id: result.id } }
+  const event = await readBack(result.id, async () => {
+    const saved = await store.findEvent(result.id)
+    return saved ? showEvent(saved, preferences) : { id: result.id }
+  })
+
+  return { ...showChange(result), event }
 }
 
 export async function createEvent(store: AssistantStore, input: EventInput & { title: string; start: string; note_ids?: string[] }) {
@@ -135,23 +155,42 @@ export async function createNote(store: AssistantStore, input: { title: string; 
     event_ids: input.event_ids ?? [],
   })
 
-  return { ...showChange(result), note: { id: result.id, title: input.title.trim() } }
+  return { ...showChange(result), note: await readBack(result.id, () => showChangedNote(store, result.id)) }
 }
 
 export async function updateNote(
   store: AssistantStore,
-  input: { id: string; title?: string; text?: string; mode?: 'append' | 'replace' },
+  input: { id: string; title?: string; text?: string; mode?: 'append' | 'replace'; version?: string },
 ) {
   if (input.title === undefined && input.text === undefined) throw new AssistantInputError('Say what to change.')
+
+  const writesOver = input.mode === 'replace' && input.text !== undefined
+  if (writesOver && !input.version) {
+    throw new AssistantInputError('To write over a note, read it with get_note first and send its version. To change a few words, use replace_in_note.')
+  }
+  if (input.version !== undefined && !NOTE_VERSION.test(input.version)) {
+    throw new AssistantInputError('Send the version exactly as get_note gave it.')
+  }
 
   const result = await store.change('assistant_update_note', {
     target_note_id: input.id,
     new_title: input.title ?? null,
     new_content: input.text === undefined ? null : textToNoteHtml(input.text),
     append: input.mode !== 'replace',
+    expected_version: input.version ?? null,
   })
 
-  return { ...showChange(result), note: { id: result.id } }
+  return { ...showChange(result), note: await readBack(result.id, () => showChangedNote(store, result.id, writesOver ? '' : 'end')) }
+}
+
+export async function replaceInNote(store: AssistantStore, input: { id: string; find: string; text: string }) {
+  const result = await store.change('assistant_replace_in_note', {
+    target_note_id: input.id,
+    find_text: input.find,
+    new_text: input.text,
+  })
+
+  return { ...showChange(result), note: await readBack(result.id, () => showChangedNote(store, result.id, input.text.trim().split('\n')[0])) }
 }
 
 export async function deleteNote(store: AssistantStore, input: { id: string }) {
@@ -172,7 +211,7 @@ export async function changeNoteLinks(
     remove_event_ids: remove,
   })
 
-  return { ...showChange(result), note: { id: result.id, event_ids: result.event_ids ?? [] } }
+  return { ...showChange(result), note: await readBack(result.id, () => showChangedNote(store, result.id)) }
 }
 
 export async function undoChange(store: AssistantStore, input: { change_id: string }) {

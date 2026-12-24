@@ -10,6 +10,7 @@ const emptyStore: AssistantStore = {
   preferences: () => Promise.resolve({ timeZone: 'Europe/Warsaw' }),
   eventsBetween: () => Promise.resolve([]),
   searchNotes: () => Promise.resolve([]),
+  searchEvents: () => Promise.resolve({ fromToday: [], beforeToday: [] }),
   findNote: () => Promise.resolve(null),
   findEvent: () => Promise.resolve(null),
   change: () => Promise.reject(new Error('not expected')),
@@ -91,6 +92,8 @@ Deno.test('it says which tools only read and which can overwrite or delete', asy
   assertEquals(Object.fromEntries(result.tools.map((tool: { name: string; annotations: never }) => [tool.name, kindOf(tool)])), {
     list_events: 'reads',
     upcoming_events: 'reads',
+    search_events: 'reads',
+    get_event: 'reads',
     search_notes: 'reads',
     get_note: 'reads',
     create_event: 'creates',
@@ -99,6 +102,7 @@ Deno.test('it says which tools only read and which can overwrite or delete', asy
     remove_cancelled_event: 'changes',
     create_note: 'creates',
     update_note: 'changes',
+    replace_in_note: 'changes',
     delete_note: 'changes',
     change_note_links: 'changes',
     undo_change: 'changes',
@@ -119,7 +123,7 @@ Deno.test('a change goes to the store of the token that asked', async () => {
   const { result } = await answerOf(await server(call('tools/call', { name: 'create_note', arguments: { title: 'Plan', text: 'Hi' } })))
 
   assertEquals(seen, [['good', 'assistant_create_note', { new_title: 'Plan', new_content: '<p>Hi</p>', event_ids: [] }]])
-  assertEquals(JSON.parse(result.content[0].text), { changed: true, change_id: 'change-1', note: { id: 'note-1', title: 'Plan' } })
+  assertEquals(JSON.parse(result.content[0].text), { changed: true, change_id: 'change-1', note: { id: 'note-1' } })
 })
 
 Deno.test('a tool answers from the store of the token that asked', async () => {

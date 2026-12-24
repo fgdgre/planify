@@ -2,13 +2,15 @@ import { assertEquals, assertRejects } from 'jsr:@std/assert@1'
 import {
   changeNoteLinks,
   createEvent,
+  createNote,
   explainRefusal,
   removeCancelledEvent,
+  replaceInNote,
   undoChange,
   updateEvent,
   updateNote,
 } from './assistant-changes.ts'
-import { AssistantInputError, type AssistantStore, type StoredEvent } from './assistant-tools.ts'
+import { AssistantInputError, type AssistantStore, type StoredEvent, type StoredNote } from './assistant-tools.ts'
 
 const own = (over: Partial<StoredEvent> = {}): StoredEvent => ({
   id: 'own',
@@ -26,13 +28,25 @@ const own = (over: Partial<StoredEvent> = {}): StoredEvent => ({
   ...over,
 })
 
-const storeWith = (event: StoredEvent | null = own(), outcome = 'restored') => {
+const VERSION = '2026-12-23T16:49:01.123456+00:00'
+
+const saved = (over: Partial<StoredNote> = {}): StoredNote => ({
+  id: 'own',
+  title: 'Retro',
+  content: '<p>First</p><p>Second</p>',
+  updated_at: VERSION,
+  events: [{ id: 'e1', title: 'Front weekly', start_at: '2026-12-24T13:00:00+00:00', all_day: false }],
+  ...over,
+})
+
+const storeWith = (event: StoredEvent | null = own(), outcome = 'restored', note = saved()) => {
   const calls: { name: string; input: Record<string, unknown> }[] = []
   const store: AssistantStore = {
     preferences: () => Promise.resolve({ timeZone: 'Europe/Warsaw' }),
     eventsBetween: () => Promise.resolve([]),
     searchNotes: () => Promise.resolve([]),
-    findNote: () => Promise.resolve(null),
+    searchEvents: () => Promise.resolve({ fromToday: [], beforeToday: [] }),
+    findNote: () => Promise.resolve(note),
     findEvent: () => Promise.resolve(event),
     change: (name, input) => {
       calls.push({ name, input })
@@ -117,7 +131,7 @@ Deno.test('updateEvent leaves a Google event alone', async () => {
 Deno.test('updateNote adds to the end unless told to replace', async () => {
   const { store, calls } = storeWith()
   await updateNote(store, { id: 'n', text: 'More' })
-  await updateNote(store, { id: 'n', title: 'New', text: 'All', mode: 'replace' })
+  await updateNote(store, { id: 'n', title: 'New', text: 'All', mode: 'replace', version: VERSION })
   await updateNote(store, { id: 'n', title: 'New' })
 
   assertEquals(calls.map(({ input }) => [input.new_title, input.new_content, input.append]), [
@@ -148,4 +162,71 @@ Deno.test('undoChange explains why nothing was restored', async () => {
 Deno.test('only known refusals are explained', () => {
   assertEquals(explainRefusal('relation secrets does not exist'), null)
   assertEquals(explainRefusal('changes_not_allowed')?.includes('Settings, Integrations, AI assistants'), true)
+})
+
+const SHOWN_NOTE = {
+  id: 'own',
+  title: 'Retro',
+  updated: '2026-12-23T17:49:01+01:00',
+  version: VERSION,
+  text: 'First\nSecond',
+  cut: false,
+  events: [{ id: 'e1', title: 'Front weekly', start: '2026-12-24T14:00:00+01:00' }],
+}
+
+Deno.test('every change to a note answers with the saved note', async () => {
+  const { store } = storeWith()
+  const answers = [
+    await createNote(store, { title: 'Retro' }),
+    await updateNote(store, { id: 'own', text: 'Second' }),
+    await replaceInNote(store, { id: 'own', find: 'a', text: 'Second' }),
+    await changeNoteLinks(store, { note_id: 'own', link_event_ids: ['e1'] }),
+  ]
+
+  for (const answer of answers) assertEquals(answer, { changed: true, change_id: 'change-1', note: SHOWN_NOTE })
+})
+
+Deno.test('a change to a long note answers with the part that changed', async () => {
+  const content = `<p>${'start '.repeat(2000)}</p><p>new words</p><p>${'end '.repeat(2000)}</p><p>last line</p>`
+  const { store } = storeWith(own(), 'restored', saved({ content }))
+
+  const edited = (await replaceInNote(store, { id: 'own', find: 'old', text: 'new words' })).note as typeof SHOWN_NOTE
+  assertEquals([edited.text.includes('new words'), edited.text.includes('last line'), edited.cut], [true, false, true])
+  assertEquals(edited.text.length < 4100, true)
+
+  const added = (await updateNote(store, { id: 'own', text: '- last line' })).note as typeof SHOWN_NOTE
+  assertEquals([added.text.endsWith('last line'), added.cut, added.text.length < 4100], [true, true, true])
+})
+
+Deno.test('replaceInNote sends the words as they are', async () => {
+  const { store, calls } = storeWith()
+  await replaceInNote(store, { id: 'own', find: 'a < b', text: '' })
+
+  assertEquals(calls, [{ name: 'assistant_replace_in_note', input: { target_note_id: 'own', find_text: 'a < b', new_text: '' } }])
+})
+
+Deno.test('updateNote writes over a note only with the version that was read', async () => {
+  const { store, calls } = storeWith()
+
+  await assertRejects(() => updateNote(store, { id: 'own', text: 'x', mode: 'replace' }), AssistantInputError, 'version')
+  await assertRejects(() => updateNote(store, { id: 'own', text: 'x', mode: 'replace', version: 'latest' }), AssistantInputError, 'version')
+  assertEquals(calls, [])
+
+  await updateNote(store, { id: 'own', text: 'x', mode: 'replace', version: VERSION })
+  assertEquals(calls[0]!.input, { target_note_id: 'own', new_title: null, new_content: '<p>x</p>', append: false, expected_version: VERSION })
+})
+
+Deno.test('refusals about the words of a note say what to do next', () => {
+  assertEquals(explainRefusal('text_not_found')?.includes('exactly'), true)
+  assertEquals(explainRefusal('text_repeats')?.includes('more'), true)
+  assertEquals(explainRefusal('text_in_link')?.includes('link'), true)
+  assertEquals(explainRefusal('changed_since')?.includes('Read it again'), true)
+})
+
+Deno.test('a saved change is not reported as failed when reading it back fails', async () => {
+  const down = () => Promise.reject(new Error('database is down'))
+  const { store } = storeWith()
+
+  assertEquals(await updateNote({ ...store, findNote: down }, { id: 'own', text: 'x' }), { changed: true, change_id: 'change-1', note: { id: 'own' } })
+  assertEquals(await createEvent({ ...store, findEvent: down }, { title: 'Gym', start: '2026-12-24' }), { changed: true, change_id: 'change-1', event: { id: 'own' } })
 })

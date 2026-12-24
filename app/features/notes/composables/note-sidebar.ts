@@ -32,6 +32,8 @@ const normalizeDraft = (draft: Partial<NoteSidebarDraft> & { calendar_event_id?:
     : draft.calendar_event_id ? [draft.calendar_event_id] : [],
 })
 
+type StoredNoteDraft = NoteSidebarDraft & { version?: string }
+
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
 export const useNoteSidebar = () => {
@@ -41,7 +43,7 @@ export const useNoteSidebar = () => {
   const userStore = useUserStore()
   const { fetchNoteById, createNote, updateNote, fetchNoteEventIds, linkNoteToEvents, setNoteEvents } = useNotes()
 
-  const drafts = useStorage<Record<string, NoteSidebarDraft>>('planify:note-sidebar-drafts', {}, getSafeStorage())
+  const drafts = useStorage<Record<string, StoredNoteDraft>>('planify:note-sidebar-drafts', {}, getSafeStorage())
 
   const isOpen = ref(false)
   const loading = ref(false)
@@ -51,6 +53,7 @@ export const useNoteSidebar = () => {
   const activeNote = ref<Note | null>(null)
   const formData = ref<NoteSidebarDraft>(emptyDraft())
   const titleError = ref('')
+  const noteVersion = ref('')
   const savedEventIds = ref<string[]>([])
   const knownEvents = ref<Record<string, CalendarEventDisplay>>({})
   const linkedEventLoading = ref(false)
@@ -213,6 +216,7 @@ export const useNoteSidebar = () => {
     activeMode.value = null
     activeNoteId.value = null
     activeNote.value = null
+    noteVersion.value = ''
     savedEventIds.value = []
     eventPickerOpen.value = false
     eventPickerReplaceId.value = ''
@@ -362,12 +366,14 @@ export const useNoteSidebar = () => {
       title,
       content: formData.value.content,
       updated_at: new Date().toISOString(),
-    }, { silent: linkChanged })
+    }, { silent: linkChanged, basedOn: noteVersion.value })
 
     saving.value = false
 
     if (updated) {
       activeNote.value = updated
+      noteVersion.value = updated.updated_at
+      setFormData({ title: updated.title, content: updated.content, event_ids: nextEventIds })
       discardEventPicker()
       clearCurrentDraft()
       await replaceQuery({
@@ -417,6 +423,7 @@ export const useNoteSidebar = () => {
 
       activeNote.value = note
       savedEventIds.value = eventIds ?? []
+      noteVersion.value = (mode === 'edit' && drafts.value[`note:${note.id}`]?.version) || note.updated_at
       setFormData(getInitialDraft(note, mode))
       await fetchEvents(formData.value.event_ids)
 
@@ -437,7 +444,7 @@ export const useNoteSidebar = () => {
 
       drafts.value = {
         ...drafts.value,
-        [draftKey.value]: { ...value },
+        [draftKey.value]: { ...value, version: noteVersion.value || undefined },
       }
     },
     { deep: true }
