@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:prod": "nuxt generate && E2E_STATIC=1 playwright test",
-    "db:types": "supabase gen types typescript --project-id piqouitlhtmlnvyzvftd --schema public > app/shared/api/supabase/types/database.ts",
+    "db:types": "sh scripts/db-types.sh",
+    "db:push": "supabase db push && pnpm db:types",
     "feedback:read": "node scripts/feedback-export.mjs",
     "telegram:setup": "node scripts/telegram-setup.mjs"
   },
