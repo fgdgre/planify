@@ -4,6 +4,7 @@ import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const API = 'https://api.netlify.com/api/v1'
+const HIDDEN_CONTEXT = 'deploy-preview'
 const PARALLEL_UPLOADS = 8
 const ATTEMPTS = 5
 const MAX_CHECKS = 60
@@ -62,7 +63,8 @@ export async function deploySite({ dir, siteId, token, title, api = API, pause =
     `/sites/${siteId}/deploys?${new URLSearchParams({ title })}`,
     JSON.stringify({ draft: true, files: Object.fromEntries([...hashes].map(([path, hash]) => [`/${path}`, hash])) }),
   )
-  if (deploy.draft !== true) throw new Error('Netlify did not keep the new deploy hidden, so nothing was uploaded.')
+  const { context } = await call('GET', `/deploys/${deploy.id}`)
+  if (context !== HIDDEN_CONTEXT) throw new Error(`Netlify did not keep the new deploy hidden (context: ${context}), so nothing was uploaded.`)
 
   const waiting = [...deploy.required]
   log(`Hidden deploy ${deploy.id}: ${waiting.length} of ${files.size} files to upload.`)
