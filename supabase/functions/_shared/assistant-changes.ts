@@ -35,7 +35,9 @@ const REFUSALS: Record<string, string> = {
   bad_content: 'The text of the note could not be saved. Send plain text.',
 }
 
-export const explainRefusal = (message: string): string | null => REFUSALS[message] ?? null
+const OVER_LIMIT = 'PT413'
+
+export const explainRefusal = (message: string, code?: string): string | null => (code === OVER_LIMIT ? message : REFUSALS[message] ?? null)
 
 export type EventInput = {
   title?: string

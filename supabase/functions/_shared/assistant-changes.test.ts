@@ -230,3 +230,9 @@ Deno.test('a saved change is not reported as failed when reading it back fails',
   assertEquals(await updateNote({ ...store, findNote: down }, { id: 'own', text: 'x' }), { changed: true, change_id: 'change-1', note: { id: 'own' } })
   assertEquals(await createEvent({ ...store, findEvent: down }, { title: 'Gym', start: '2026-12-24' }), { changed: true, change_id: 'change-1', event: { id: 'own' } })
 })
+
+Deno.test('a limit is explained with the words of the database', () => {
+  const full = 'You have reached the limit of 5,000 notes. Delete some to add new ones.'
+  assertEquals(explainRefusal(full, 'PT413'), full)
+  assertEquals(explainRefusal('duplicate key value', '23505'), null)
+})

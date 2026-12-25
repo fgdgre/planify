@@ -25,8 +25,8 @@ const ensure = (error: { message: string } | null) => {
   if (error) throw new Error(error.message)
 }
 
-const ensureChanged = (error: { message: string } | null) => {
-  const reason = error && explainRefusal(error.message)
+const ensureChanged = (error: { message: string; code?: string } | null) => {
+  const reason = error && explainRefusal(error.message, error.code)
   if (reason) throw new AssistantInputError(reason)
   ensure(error)
 }

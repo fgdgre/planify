@@ -87,7 +87,7 @@ export const readDate = (value: string): string => {
 
 const describe = (description: string | null): string => {
   const source = description?.trim() ?? ''
-  if (/<[a-z][^>]*>/i.test(source)) return noteToPlainText(source, MAX_DESCRIPTION_LENGTH)
+  if (/<[a-z][^<>]*>/i.test(source)) return noteToPlainText(source, MAX_DESCRIPTION_LENGTH)
 
   return source.length > MAX_DESCRIPTION_LENGTH ? `${source.slice(0, MAX_DESCRIPTION_LENGTH)}…` : source
 }
