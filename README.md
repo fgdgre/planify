@@ -228,7 +228,7 @@ supabase secrets unset APP_ALLOWED_ORIGINS
 | `pnpm build` | Збирає production build. |
 | `pnpm typecheck` | Запускає Nuxt TypeScript checks. |
 | `pnpm prepare` | Генерує Nuxt project artifacts. |
-| `pnpm db:types` | Генерує Supabase database types. |
+| `pnpm db:types` | Генерує Supabase database types. Запускати після кожної міграції: CI не має доступу до бази і не звіряє їх. |
 | `pnpm feedback:read` | Записує нові відгуки в `docs/feedback-<дата>.md` (файл не потрапляє в git) і позначає їх прочитаними. Потрібні `SUPABASE_ACCESS_TOKEN` і `NUXT_PUBLIC_SUPABASE_URL` у shell або в `.env`. З `--peek` лише показує, не позначаючи. |
 | `deno test --no-lock --node-modules-dir=none supabase/functions/_shared/` | Юніт-тести спільних модулів Edge Functions (підпис OAuth state, allow-list origin-ів, CORS). |
 
