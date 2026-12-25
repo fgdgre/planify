@@ -84,3 +84,20 @@ Deno.test('noteToPlainText keeps lines and bullets and drops the markup', () => 
   )
   assertEquals(noteToPlainText(null, 1000), '')
 })
+
+Deno.test('a crafted note does not freeze the parser', () => {
+  const crafted = ['<a ', '<a "', "<a '", '<!--', '<', '<a b="', '</', '<a href=\'"', '<ul><li>', '&#', '<p ', '<a "x"']
+  for (const piece of crafted) {
+    const source = piece.repeat(Math.floor(200_000 / piece.length))
+    const started = performance.now()
+    noteToPlainText(source, 20_000)
+    noteToTelegramHtml(source, 1000)
+    stripTags(source)
+    assertEquals([piece, performance.now() - started < 700], [piece, true])
+  }
+})
+
+Deno.test('a tag keeps working with quoted signs and an unfinished comment hides the rest', () => {
+  assertEquals(noteToPlainText('<p title="a > b < c">one</p><p>two</p>', 100), 'one\ntwo')
+  assertEquals(noteToPlainText('<p>one</p><!-- note <b>x</b> --><p>two</p><!-- open <p>three</p>', 100), 'one\ntwo')
+})

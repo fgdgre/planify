@@ -2,7 +2,7 @@ const MAX_SOURCE_LENGTH = 20_000
 const MAX_PLAIN_SOURCE_LENGTH = 200_000
 const LIST_INDENT = '   '
 
-const TOKEN_RE = /<!--[\s\S]*?-->|<(\/?)([a-z][a-z0-9]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|[^<]+|</gi
+const TOKEN_RE = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][a-z0-9]*)((?:"[^"]*"|'[^']*'|[^'"<>])*)>|[^<]+|</gi
 
 const INLINE_TAGS: Record<string, string> = {
   strong: 'b',
@@ -47,7 +47,7 @@ const webAddress = (attributes: string): string | null => {
 
 const cutText = (text: string, length: number) => text.slice(0, length).replace(/[\ud800-\udbff]$/, '')
 
-export const stripTags = (html: string): string => html.replace(/<[^>]+>/g, '')
+export const stripTags = (html: string): string => html.replace(/<[^<>]+>/g, '')
 
 export function noteToTelegramHtml(html: string | null, maxLength: number, maxSourceLength = MAX_SOURCE_LENGTH): string {
   const source = (html ?? '').slice(0, maxSourceLength)
