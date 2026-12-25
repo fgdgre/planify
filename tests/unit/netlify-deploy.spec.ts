@@ -14,7 +14,7 @@ const GOOD_HEADERS = {
 }
 
 type Fake = {
-  draft: boolean
+  context: string
   headers: Record<string, string>
   pageStatus: number
   states: string[]
@@ -46,7 +46,7 @@ beforeEach(async () => {
   uploads = {}
   created = null
   published = 'old'
-  fake = { draft: true, headers: GOOD_HEADERS, pageStatus: 200, states: ['uploaded', 'ready'], failUploads: 0, publishes: true }
+  fake = { context: 'deploy-preview', headers: GOOD_HEADERS, pageStatus: 200, states: ['uploaded', 'ready'], failUploads: 0, publishes: true }
 
   server = createServer(async (request, response) => {
     const chunks: Buffer[] = []
@@ -68,7 +68,7 @@ beforeEach(async () => {
     if (request.method === 'POST') {
       calls.push('create')
       created = JSON.parse(body)
-      return send(200, { id: 'new', draft: fake.draft, required: [...new Set(Object.values(created!.files))] })
+      return send(200, { id: 'new', required: [...new Set(Object.values(created!.files))] })
     }
     if (request.method === 'PUT') {
       if (fake.failUploads-- > 0) return send(503, 'busy')
@@ -77,7 +77,9 @@ beforeEach(async () => {
       return send(200, {})
     }
     if (pathname.includes('/deploys/')) {
-      return send(200, { id: 'new', state: fake.states.length > 1 ? fake.states.shift() : fake.states[0], error_message: 'bad file', deploy_ssl_url: `${base}/preview` })
+      const isUploaded = calls.includes('upload')
+      const state = !isUploaded ? 'uploading' : fake.states.length > 1 ? fake.states.shift() : fake.states[0]
+      return send(200, { id: 'new', context: fake.context, state, error_message: 'bad file', deploy_ssl_url: `${base}/preview` })
     }
     return send(200, { published_deploy: { id: published }, ssl_url: base })
   })
@@ -105,7 +107,7 @@ describe('netlify deploy', () => {
   })
 
   it('stops before uploading when Netlify does not keep the deploy hidden', async () => {
-    fake.draft = false
+    fake.context = 'production'
 
     await expect(run(site({ 'index.html': 'home', _headers: '/*' }))).rejects.toThrow('hidden')
     expect(calls).toEqual(['create'])
