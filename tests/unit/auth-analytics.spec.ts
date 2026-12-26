@@ -17,6 +17,7 @@ vi.stubGlobal('computed', computed)
 vi.stubGlobal('navigateTo', vi.fn())
 const route = { query: {} as Record<string, unknown> }
 vi.stubGlobal('useRoute', () => route)
+vi.stubGlobal('useRuntimeConfig', () => ({ public: {} }))
 
 const { __resetAnalyticsForTests, startAnalytics } = await import('@shared/lib/analytics/client')
 const { __resetVisitForTests, startVisit } = await import('@shared/lib/analytics/attribution')

@@ -8,11 +8,14 @@ import { useToast } from "@shared/lib/toast";
 import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages";
 import { ROUTES } from "@shared/constants/routes";
 import { currentAttribution, track } from "@shared/lib/analytics";
+import { isCaptchaRefusal } from "../lib/captcha";
 import { NEW_PASSWORD_RULES } from "../lib/password-rules";
+import { useCaptcha } from "./captcha";
 
 export const useSignup = () => {
   const supabase = useDb()
   const { showSuccessToast } = useToast()
+  const captcha = useCaptcha()
 
   const loading = ref(false)
   const formData = ref({
@@ -104,6 +107,7 @@ export const useSignup = () => {
         email: signupData.email,
         password: signupData.password,
         options: {
+          captchaToken: await captcha.getToken(),
           emailRedirectTo: `${window.location.origin}/confirm`,
           data: {
             first_name: signupData.firstName,
@@ -114,7 +118,8 @@ export const useSignup = () => {
       })
 
       if (error) {
-        formErrorMessage.value = error.message
+        captcha.renew()
+        formErrorMessage.value = isCaptchaRefusal(error) ? AUTH_VALIDATION_MESSAGES.form.captchaFailed : error.message
         return
       }
 
@@ -132,6 +137,7 @@ export const useSignup = () => {
   }
 
   return {
+    captcha,
     loading,
     formData,
     formErrorMessage,

@@ -105,6 +105,7 @@ export default defineNuxtConfig({
       amplitudeServerZone: process.env.NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE || 'US',
       amplitudeServerUrl: process.env.NUXT_PUBLIC_AMPLITUDE_SERVER_URL || '',
       sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN || '',
+      turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || '',
       appRelease: process.env.NUXT_PUBLIC_APP_RELEASE || '',
     },
   },

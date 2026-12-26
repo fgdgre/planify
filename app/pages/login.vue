@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick, trackSection } from '@shared/lib/analytics'
-import { AuthAside, useGoogleAuth, useLogin } from "@features/auth";
+import { AuthAside, AuthCaptcha, useGoogleAuth, useLogin } from "@features/auth";
 import { ROUTES } from "~/shared/constants/routes";
 
 definePageMeta({
@@ -8,6 +8,7 @@ definePageMeta({
 })
 
 const {
+  captcha,
   loading,
   formData,
   formErrorMessage,
@@ -123,6 +124,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
               </SupaInput>
             </div>
             <div class="w-full flex flex-col gap-4">
+              <AuthCaptcha :captcha />
               <SupaButton
                 type="submit"
                 v-bind="trackClick('login_submit')"

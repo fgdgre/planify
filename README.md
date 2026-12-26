@@ -178,6 +178,7 @@ NUXT_PUBLIC_SUPABASE_ANON_KEY=
 NUXT_PUBLIC_AMPLITUDE_API_KEY=       # опційно: без ключа аналітика вимкнена
 NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE=   # опційно: US (типово) або EU, має збігатися з регіоном проєкту Amplitude
 NUXT_PUBLIC_SENTRY_DSN=              # опційно: без DSN звіти про помилки вимкнені
+NUXT_PUBLIC_TURNSTILE_SITE_KEY=      # опційно: публічний ключ Cloudflare Turnstile, без нього капча вимкнена
 ```
 
 ### Аналітика і звіти про помилки

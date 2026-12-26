@@ -17,6 +17,9 @@ import { join } from 'node:path'
 export const PLACEHOLDER = '__NUXT_INLINE_SCRIPT_HASHES__'
 export const SUPABASE_PLACEHOLDER = '__SUPABASE_CONNECT_SRC__'
 export const ANALYTICS_PLACEHOLDER = '__ANALYTICS_CONNECT_SRC__'
+export const CAPTCHA_PLACEHOLDER = '__CAPTCHA_SRC__'
+
+const CAPTCHA_ORIGIN = 'https://challenges.cloudflare.com'
 
 const SUPABASE_FALLBACK_SOURCES = 'https://*.supabase.co wss://*.supabase.co'
 
@@ -119,7 +122,7 @@ export function hashInlineScript(source) {
 
 export async function applyInlineScriptHashes(
   publicDir,
-  { supabaseUrl = process.env.NUXT_PUBLIC_SUPABASE_URL, analytics = analyticsEnv() } = {},
+  { supabaseUrl = process.env.NUXT_PUBLIC_SUPABASE_URL, analytics = analyticsEnv(), captchaSiteKey = process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY } = {},
 ) {
   const headersPath = join(publicDir, '_headers')
   const headers = await readFile(headersPath, 'utf8')
@@ -143,6 +146,7 @@ export async function applyInlineScriptHashes(
     .replaceAll(PLACEHOLDER, replacement)
     .replaceAll(SUPABASE_PLACEHOLDER, supabaseConnectSources(supabaseUrl))
     .replaceAll(` ${ANALYTICS_PLACEHOLDER}`, analyticsSources ? ` ${analyticsSources}` : '')
+    .replaceAll(` ${CAPTCHA_PLACEHOLDER}`, captchaSiteKey ? ` ${CAPTCHA_ORIGIN}` : '')
     .replace(/[ \t]+$/gm, '')
   await writeFile(headersPath, output)
 

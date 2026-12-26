@@ -27,7 +27,8 @@ describe('public/_headers', () => {
   it('keeps the strict script policy and the CI hash placeholder', () => {
     const csp = headersFor(rules, '/')['Content-Security-Policy']
 
-    expect(csp).toContain("script-src 'self' __NUXT_INLINE_SCRIPT_HASHES__;")
+    expect(csp).toContain("script-src 'self' __NUXT_INLINE_SCRIPT_HASHES__ __CAPTCHA_SRC__;")
+    expect(csp).toContain("frame-src 'self' __CAPTCHA_SRC__;")
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/)
     expect(csp).toContain('upgrade-insecure-requests')
   })

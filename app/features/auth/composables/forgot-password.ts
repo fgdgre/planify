@@ -7,10 +7,13 @@ import {
 import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages";
 import { ROUTES } from "@shared/constants/routes";
 import { useToast } from "@shared/lib/toast";
+import { isCaptchaRefusal } from "../lib/captcha";
+import { useCaptcha } from "./captcha";
 
 export const useForgotPassword = () => {
   const supabase = useDb()
   const { showSuccessToast, showErrorToast } = useToast()
+  const captcha = useCaptcha()
 
   const loading = ref(false)
   const formData = ref({
@@ -70,8 +73,16 @@ export const useForgotPassword = () => {
       // runtimeConfig value was never set in CI, producing "undefined/reset-password".
       // The URL must be in Supabase Auth → URL Configuration → Redirect URLs.
       const { error } = await supabase.auth.resetPasswordForEmail(payload.email, {
+        captchaToken: await captcha.getToken(),
         redirectTo: `${window.location.origin}${ROUTES.RESET_PASSWORD}`,
       })
+
+      if (error) captcha.renew()
+
+      if (isCaptchaRefusal(error)) {
+        formErrorMessage.value = AUTH_VALIDATION_MESSAGES.form.captchaFailed
+        return
+      }
 
       if (error && !error.status) {
         showErrorToast({ title: 'Could not send reset email', description: 'Check your connection and try again.' })
@@ -90,6 +101,7 @@ export const useForgotPassword = () => {
   }
 
   return {
+    captcha,
     loading,
     formData,
     formErrorMessage,
