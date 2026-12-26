@@ -1,6 +1,6 @@
 export const createSearch = (texts) => {
   const STOP = new Set('a about after all an and any are as at be been before being by can could did do does for from get gets had has have how i if in into is it its let may me much my no not of off on one or other another our out own so some someone something happen happens work works thing kind really still just also much more tell show than that the their them then there these they this to up us use used was we were what when where which who whose why will with without would you your planify'.split(' '))
-  const WEIGHTS = { title: 4, words: 4, id: 2, heading: 3, text: 1 }
+  const WEIGHTS = { title: 6, words: 5, id: 3, heading: 5, text: 1 }
   const CLEAR = 0.7
   const POSSIBLE = 0.35
   const ENOUGH_WORDS = 2
@@ -77,6 +77,6 @@ export const createSearch = (texts) => {
       .sort((one, two) => two.score - one.score)
       .filter(({ id }) => !taken.has(id) && taken.add(id))
       .slice(0, limit)
-      .map((section) => ({ ...section, isClear: section.textShare >= CLEAR }))
+      .map((section) => ({ ...section, isClear: section.share >= CLEAR }))
   }
 }

@@ -3,7 +3,7 @@ kind: decision
 state: draft
 title: The demo on the landing page
 words: [try without account, sample data, tour, fake database, landing, example calendar]
-covers: [app/shared/api/demo/**, app/pages/demo/**]
+covers: [app/shared/api/demo/**, app/features/demo-tour/**, app/pages/demo/**]
 relates: [product.planify]
 sources: [38]
 ---

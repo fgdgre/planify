@@ -9,7 +9,7 @@ import { findProblems, fingerprintOf, parseText, stateOf } from './tools/texts.m
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const FOLDER = 'knowledge/'
-const CODE = /^(app|supabase|scripts|tests|public|\.github)\/.*\.(vue|ts|mjs|sql|sh|yml|css)$|^\.husky\/|^(public\/_headers|nuxt\.config\.ts|package\.json|\.github\/CODEOWNERS)$/
+const CODE = /^(app|supabase|scripts|tests|public|\.github)\/.*\.(vue|ts|mjs|sql|sh|yml|css)$|^\.husky\/|^(public\/_headers|(nuxt|vitest|playwright)\.config\.ts|package\.json|\.github\/CODEOWNERS)$/
 
 export const readFiles = () => {
   const paths = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 }).split('\n')

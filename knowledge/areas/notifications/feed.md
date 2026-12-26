@@ -3,7 +3,7 @@ kind: feature
 state: draft
 title: Notifications in the app
 words: [alerts, inbox, invited, new meeting, changes, bell, unread, repeating meeting, spam, too many]
-covers: [app/features/notification-center/**, supabase/migrations/20261215120000_recurring_event_notifications.sql, supabase/migrations/20261205120000_notification_types.sql]
+covers: [app/features/notification-center/**, app/entities/notification/**, supabase/migrations/20261215120000_recurring_event_notifications.sql, supabase/migrations/20261205120000_notification_types.sql]
 relates: [notifications.telegram, calendar.cancelled-events]
 sources: [67]
 ---

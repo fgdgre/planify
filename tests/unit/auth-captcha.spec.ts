@@ -35,7 +35,7 @@ describe('captcha', () => {
     const { load, box, seen } = setup()
     await createCaptcha({ siteKey: 'key', load }).mount(box)
 
-    expect(seen.options).toMatchObject({ sitekey: 'key', appearance: 'interaction-only' })
+    expect(seen.options).toMatchObject({ sitekey: 'key', appearance: 'interaction-only', theme: 'light' })
   })
 
   it('waits for the proof and uses each one once', async () => {

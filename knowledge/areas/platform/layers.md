@@ -2,7 +2,7 @@
 kind: decision
 state: draft
 title: How the code is organised
-words: [architecture, folders, structure, feature sliced design, fsd, import rules, where to put a file, widgets, entities]
+words: [layers, order of layers, architecture, folders, structure, feature sliced design, fsd, import rules, where to put a file, widgets, entities]
 covers: [tests/unit/architecture.spec.ts]
 sources: [43]
 ---

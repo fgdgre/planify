@@ -5,7 +5,7 @@ title: Notes and events
 words: [connect note, attach, several events, many meetings, one note, standalone, reconnect, lost link, disconnect google account, relation, belong, join table]
 covers: [supabase/migrations/20261212120000_note_events.sql, supabase/migrations/20261225100000_keep_note_links.sql, app/features/notes/**]
 relates: [notes.conflicts, notes.restore, calendar.google-sync]
-sources: [63, 108]
+sources: [62, 63, 98, 108]
 ---
 
 A note can stand alone or be linked to any number of events, own ones and Google ones. An event can have many notes. Notes live only in Planify and are never written into a Google event.
@@ -15,6 +15,12 @@ A note can stand alone or be linked to any number of events, own ones and Google
 - When an event is deleted, its notes stay and lose only that link.
 - When a note is deleted, the events stay.
 - When a Google account is disconnected, its events go. The links are remembered and come back after the account is connected again and the event is loaded.
+
+## Unlinking and moving
+
+"Unlink" saves the note first and then shows it on its own, with an undo. Nothing disappears from view. "Move to another event" changes the link in one step.
+
+A new note made from an event starts with the name "Notes for", the event and its date, until the person changes the title.
 
 ## How links survive a new connection
 
