@@ -1,3 +1,12 @@
+# Planify
+
+Before you change a part of Planify, ask the knowledge base why it is built the way it is:
+
+- `pnpm kb find <question>` returns the original text, or says that it is not sure and lists all titles to pick from
+- `pnpm kb related <name>` shows what depends on a part, for example `table:notes`, `features/notes` or `function:mcp`
+
+A text marked "needs check" or "draft" can be wrong, so compare it with the code. When your change makes a text wrong, correct the text in the same pull request and leave its `checked` line alone. Never run `pnpm kb confirm`: only a person confirms. How to write a text: `knowledge/README.md`.
+
 <claude-mem-context>
 # Memory Context
 

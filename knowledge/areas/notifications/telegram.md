@@ -1,0 +1,27 @@
+---
+kind: feature
+state: draft
+title: Telegram reminders
+words: [bot, message before meeting, phone, how early, minutes before, today, tomorrow, chat, remind me, ping, push message, notify before]
+covers: [supabase/functions/telegram-remind/**, supabase/functions/telegram-webhook/**, supabase/functions/telegram-link/**, supabase/functions/_shared/telegram-remind.ts, supabase/functions/_shared/telegram-link.ts, app/features/integrations/telegram/**]
+relates: [notifications.feed, calendar.google-sync]
+sources: [79, 84]
+---
+
+A person can connect a Telegram chat and get a message before each event with the time, the place, the meeting link and the first note.
+
+## When a reminder is sent
+
+One to three times before the event: 5, 10, 15, 30 or 60 minutes, 15 by default. A job looks for due reminders every 5 minutes, so a message can come up to 5 minutes later than chosen. With the choice "5 minutes before" it can arrive just as the event starts. Each reminder is sent once. All-day and cancelled events get none.
+
+## Connecting a chat
+
+Settings gives a link with a one-time key that works for 15 minutes. Only a mixed-up form of the key is stored, so a copy of the database could not be used to connect a chat. Pressing Start in Telegram finishes it.
+
+## Commands
+
+`/today` and `/tomorrow` show the day, `/settings` shows the choices, `/stop` disconnects.
+
+## Time zone
+
+The bot has no browser to ask, so it uses the time zone saved in the settings. The app saves the zone of the device once if none is saved.
