@@ -1,6 +1,7 @@
 type TurnstileOptions = {
   sitekey: string
   appearance: 'interaction-only'
+  theme: 'light'
   size: 'flexible'
   callback: (token: string) => void
   'expired-callback': () => void
@@ -81,6 +82,7 @@ export const createCaptcha = ({ siteKey, load = loadTurnstile }: { siteKey: stri
       widgetId = loaded.render(box, {
         sitekey: siteKey,
         appearance: 'interaction-only',
+        theme: 'light',
         size: 'flexible',
         callback: (value) => {
           hasFailed = false
