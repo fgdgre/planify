@@ -9,11 +9,14 @@ import { AUTH_VALIDATION_MESSAGES } from "@shared/constants/auth-error-messages"
 import { ROUTES } from "@shared/constants/routes";
 import { safeRedirectPath } from "@shared/lib/safe-redirect";
 import { track } from "@shared/lib/analytics";
+import { isCaptchaRefusal } from "../lib/captcha";
+import { useCaptcha } from "./captcha";
 
 export const useLogin = () => {
   const supabase = useDb()
 
   const userStore = useUserStore()
+  const captcha = useCaptcha()
 
   const loading = ref(false)
   const formData = ref({
@@ -96,10 +99,14 @@ export const useLogin = () => {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: loginData.email,
         password: loginData.password,
+        options: { captchaToken: await captcha.getToken() },
       })
 
       if (error) {
-        if (error.message === 'Invalid login credentials') {
+        captcha.renew()
+        if (isCaptchaRefusal(error)) {
+          formErrorMessage.value = AUTH_VALIDATION_MESSAGES.form.captchaFailed
+        } else if (error.message === 'Invalid login credentials') {
           formErrorMessage.value = AUTH_VALIDATION_MESSAGES.form.invalidLoginData
         } else {
           formErrorMessage.value = error.message
@@ -116,6 +123,7 @@ export const useLogin = () => {
 
 
   return {
+    captcha,
     loading,
     formData,
     formErrorMessage,

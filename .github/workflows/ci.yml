@@ -170,6 +170,7 @@ jobs:
           NUXT_PUBLIC_AMPLITUDE_API_KEY: ${{ secrets.NUXT_PUBLIC_AMPLITUDE_API_KEY }}
           NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE: ${{ secrets.NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE }}
           NUXT_PUBLIC_SENTRY_DSN: ${{ secrets.NUXT_PUBLIC_SENTRY_DSN }}
+          NUXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NUXT_PUBLIC_TURNSTILE_SITE_KEY }}
           NUXT_PUBLIC_APP_RELEASE: ${{ github.sha }}
         run: pnpm exec nuxt generate
 
@@ -182,6 +183,7 @@ jobs:
           grep -q "sha256-" .output/public/_headers || (echo "::error::CSP inline script hash was not injected into _headers" && exit 1)
           grep -q "__NUXT_INLINE_SCRIPT_HASHES__" .output/public/_headers && (echo "::error::CSP placeholder left in _headers" && exit 1)
           grep -q "__ANALYTICS_CONNECT_SRC__" .output/public/_headers && (echo "::error::Analytics CSP placeholder left in _headers" && exit 1)
+          grep -q "__CAPTCHA_SRC__" .output/public/_headers && (echo "::error::Captcha CSP placeholder left in _headers" && exit 1)
           echo "Security headers:"
           grep -E "^  (Content-Security-Policy|Strict-Transport-Security|X-Frame-Options)" .output/public/_headers
 

@@ -1,6 +1,7 @@
 export const AUTH_VALIDATION_MESSAGES = {
   form: {
     invalidLoginData: "Incorrect email or password.",
+    captchaFailed: "The security check did not work. Please try again. If it keeps failing, turn off your ad blocker for this page.",
   },
   email: {
     required: "Email is required.",

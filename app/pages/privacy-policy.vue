@@ -7,6 +7,8 @@ useMarketingSeo({
   description: 'How Planify uses Google Calendar data: what is stored, what is never shared, which usage analytics we collect, and how to have your data removed.',
   path: ROUTES.PRIVACY_POLICY,
 })
+
+const isCaptchaOn = Boolean(useRuntimeConfig().public.turnstileSiteKey)
 </script>
 
 <template>
@@ -95,6 +97,18 @@ useMarketingSeo({
       first visit (for example a campaign name or the site that linked to us)
       is saved with the account.
     </p>
+
+    <template v-if="isCaptchaOn">
+      <h2 class="mt-10 text-xl font-semibold">Protection from bots</h2>
+
+      <p class="mt-4">
+        The pages for signing in, signing up and resetting a password use
+        Cloudflare Turnstile to tell people from bots. It runs only on those
+        pages and receives your IP address and technical details of your
+        browser. It does not receive your email address, password or calendar
+        data.
+      </p>
+    </template>
 
     <h2 class="mt-10 text-xl font-semibold">Feedback you send us</h2>
 

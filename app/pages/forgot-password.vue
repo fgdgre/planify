@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick, trackSection } from '@shared/lib/analytics'
-import { useForgotPassword } from "@features/auth";
+import { AuthCaptcha, useForgotPassword } from "@features/auth";
 
 definePageMeta({
   layout: 'login',
@@ -8,6 +8,7 @@ definePageMeta({
 })
 
 const {
+  captcha,
   loading,
   formData,
   formErrorMessage,
@@ -41,6 +42,7 @@ const {
       @update:model-value="(v) => handleFieldChange(v, 'email')"
       @blur="handleFieldBlur('email')"
     />
+    <AuthCaptcha :captcha />
   </div>
 
   <SupaButton

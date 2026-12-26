@@ -39,11 +39,11 @@ describe('analyticsConnectSources', () => {
 })
 
 describe('applyInlineScriptHashes', () => {
-  const build = (analytics: Record<string, string>) => {
+  const build = (analytics: Record<string, string>, captchaSiteKey = '') => {
     const dir = mkdtempSync(join(tmpdir(), 'csp-'))
     writeFileSync(join(dir, '_headers'), readFileSync('public/_headers', 'utf8'))
     writeFileSync(join(dir, 'index.html'), '<html><script>window.__NUXT__={}</script></html>')
-    return applyInlineScriptHashes(dir, { supabaseUrl: 'https://abcdefgh.supabase.co', analytics }).then(() =>
+    return applyInlineScriptHashes(dir, { supabaseUrl: 'https://abcdefgh.supabase.co', analytics, captchaSiteKey }).then(() =>
       readFileSync(join(dir, '_headers'), 'utf8'),
     )
   }
@@ -55,6 +55,17 @@ describe('applyInlineScriptHashes', () => {
       "connect-src 'self' https://abcdefgh.supabase.co wss://abcdefgh.supabase.co https://api2.amplitude.com https://o123.ingest.de.sentry.io;",
     )
     expect(headers).not.toContain('__ANALYTICS_CONNECT_SRC__')
+  })
+
+  it('lets Cloudflare in only when a captcha key is set', async () => {
+    const off = await build({})
+    expect(off).not.toMatch(/cloudflare|__CAPTCHA/)
+    expect(off).toContain("frame-src 'self';")
+
+    const on = await build({}, 'site-key')
+    expect(on).toMatch(/script-src 'self' 'sha256-[^']+' https:\/\/challenges\.cloudflare\.com;/)
+    expect(on).toContain("frame-src 'self' https://challenges.cloudflare.com;")
+    expect(on).not.toContain('__CAPTCHA')
   })
 
   it('leaves connect-src closed to analytics when nothing is configured', async () => {
