@@ -3,7 +3,7 @@ kind: feature
 state: draft
 title: Events from Google
 words: [refresh, update, load, synchronise, import, how often, delay, new meetings, old meetings, history, connect account, cron, interval, pull, fetch, background job, stale, out of date, not showing up]
-covers: [supabase/functions/_shared/google-sync.ts, supabase/functions/_shared/google-event.ts, supabase/functions/google-sync-all/**, supabase/functions/google-sync-events/**, app/features/integrations/google-calendar/helpers/sync.ts]
+covers: [supabase/functions/_shared/google-sync.ts, supabase/functions/_shared/google-event.ts, supabase/functions/_shared/google-series.ts, app/entities/google-account/**, supabase/functions/google-sync-all/**, supabase/functions/google-sync-events/**, app/features/integrations/google-calendar/helpers/sync.ts]
 relates: [calendar.no-google-writes, calendar.cancelled-events, accounts.google-tokens]
 sources: [32, 33]
 ---

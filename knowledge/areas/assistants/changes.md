@@ -3,7 +3,7 @@ kind: decision
 state: draft
 title: Letting an assistant change things
 words: [edit, write access, create event, delete note, daily limit, permission switch, dangerous, allow changes, checks, tool, allowed to touch, mcp tool]
-covers: [supabase/migrations/20261224090000_assistant_changes.sql, supabase/migrations/20261225090000_note_text_edits.sql, supabase/functions/_shared/assistant-changes.ts]
+covers: [supabase/migrations/20261224090000_assistant_changes.sql, supabase/migrations/20261225090000_note_text_edits.sql, supabase/functions/_shared/assistant-changes.ts, supabase/functions/_shared/assistant-store.ts, supabase/functions/_shared/note-html.ts]
 relates: [assistants.access, calendar.no-google-writes, notes.restore, notes.conflicts]
 sources: [103, 104, 107]
 ---
