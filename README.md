@@ -1,285 +1,171 @@
+<div align="center">
+
+<img src="public/logo-512.png" alt="Planify logo" width="84">
+
 # Planify
 
-Planify — це веб-застосунок для продуктивного керування календарем. Він створений для користувачів, які мають кілька розкладів і хочуть бачити Google Calendar події, власні події та нотатки в одному зручному просторі.
+**Your whole day, from every Google account.**
 
-Демо: [https://planiifyy.netlify.app/](https://planiifyy.netlify.app/)
+A calm web calendar for people with several Google accounts. It shows all of them on one grid, keeps private notes inside your meetings, and tells you what changed.
 
-## Огляд
+[**Open Planify**](https://planiifyy.netlify.app) · [**Try the demo, no account needed**](https://planiifyy.netlify.app/demo/) · [**Read the knowledge base**](knowledge/README.md)
 
-Planify допомагає зменшити хаос у плануванні завдяки об'єднанню зовнішніх календарів і власного процесу планування користувача. Ідея продукту проста: користувач має бачити свій день, створювати власні події, додавати до них контекст через нотатки та легко розрізняти джерела подій.
+[![CI](https://github.com/fgdgre/planify/actions/workflows/ci.yml/badge.svg)](https://github.com/fgdgre/planify/actions/workflows/ci.yml)
+[![Docker](https://github.com/fgdgre/planify/actions/workflows/docker.yml/badge.svg)](https://github.com/fgdgre/planify/actions/workflows/docker.yml)
 
-Продукт корисний для студентів, фрилансерів, невеликих команд і спеціалістів, які користуються кількома календарями: особистим, робочим, університетським або іншими.
+</div>
 
-Чому і як влаштований Planify: [`knowledge/`](knowledge/README.md). Пошук: `pnpm kb find <питання>`.
+![The home page of Planify: the next meeting with a countdown, today with an overlap marked, and what changed](.github/images/home.webp)
 
-## Бізнес-функції
+## What it does
 
-- Повноцінний єдиний календар для внутрішніх Planify-подій і синхронізованих Google Calendar подій.
-- Підключення Google-акаунтів через OAuth, із підтримкою до трьох акаунтів.
-- Синхронізація подій із Google Calendar у базу даних застосунку.
-- CRUD для внутрішніх подій: створення, редагування, видалення, all-day події та події з конкретним часом.
-- Робота з календарем через click-to-create, drag-based time selection, drag-and-drop та resize.
-- Перегляд календаря у форматах day, week, month grid і month agenda.
-- Модуль нотаток для збереження контексту поза календарною сіткою.
-- Прив'язка нотаток до подій, включно зі створенням нотатки під час створення події.
-- Модальне вікно деталей події з часом, локацією, організатором, посиланням на джерело, описом і прив'язаними нотатками.
-- Налаштування підключених Google-акаунтів і кольорів для різних календарних джерел.
-- Авторизація, захищені маршрути застосунку, підтвердження email, маршрут для скидання пароля, сторінка політики приватності та сторінка умов використання.
+- **One calendar for up to three Google accounts.** Each account has its own color, and overlaps between accounts are marked.
+- **Private notes inside meetings.** Notes stay in Planify. Other guests never see them.
+- **A home page that says what is next.** The next meeting with a countdown, your day, and free time.
+- **News about changes.** New, moved and cancelled meetings of all accounts in one list.
+- **Reminders in Telegram.** Up to three times before an event, with the link and your note.
+- **A connection for AI assistants.** Claude, or another assistant that supports MCP, can answer questions about your events and notes. It only reads until you allow more, and you can restore what it changed.
 
-## Технічні функції
+Planify never changes, moves or deletes anything in Google Calendar. It is free, and there is no paid plan.
 
-- Nuxt 4 single page application на Vue 3 та TypeScript.
-- Supabase Auth для email/password авторизації та керування сесією.
-- Supabase Postgres для користувачів, налаштувань, Google-акаунтів, календарів, подій і нотаток.
-- Supabase Edge Functions для Google OAuth, оновлення токенів, отримання календарів і синхронізації подій.
-- Інтеграція з Google Calendar API через OAuth scopes.
-- MCP-сервер (`supabase/functions/mcp`): AI-асистент, якому користувач дав доступ, може читати події та нотатки, а з окремого дозволу в Settings змінювати нотатки й власні події Planify. Google-події він не змінює.
-- Pinia stores для стану застосунку, календаря, нотаток, користувача, налаштувань та інтеграцій.
-- ScheduleX calendar із підтримкою drag-and-drop, resize, current-time indicator і кількох режимів перегляду.
-- Feature-Sliced Design: `app/widgets`, `app/features`, `app/entities` і `app/shared`; напрямок імпортів перевіряє `tests/unit/architecture.spec.ts`.
-- Shared UI layer для кнопок, інпутів, модальних вікон, dropdown, toast, date picker та layout-компонентів.
-- Zod schemas і локальні validation helpers для форм і API-відповідей.
-- DOMPurify для безпечного рендерингу описів подій із зовнішніх календарів.
-- Tailwind CSS 4 з reusable variants і utility-based styling.
+<table>
+<tr>
+<td width="72%"><img src=".github/images/calendar.webp" alt="The calendar with events of three accounts in different colors"></td>
+<td><img src=".github/images/phone.webp" alt="Planify on a phone"></td>
+</tr>
+</table>
 
-## Поточний стан MVP
+## The knowledge base
 
-Поточний MVP — це unified calendar hub. На етапі планування також розглядалися AI email parsing і автоматичне виявлення дедлайнів, але реалізований фокус MVP свідомо звужений: підключити Google Calendar акаунти, синхронізувати події, показати все в одному календарі та дати користувачу керувати внутрішніми Planify-подіями з прив'язаними нотатками.
+The code shows how Planify works. The [knowledge base](knowledge/README.md) explains **why** it works that way: decisions, rules, and what protects the data. It is written for new developers, for people who don't code, and for AI agents.
 
-Календар уже має повний набір функцій, запланований для поточного MVP. Він підтримує кілька режимів перегляду, відображення Google-подій, CRUD для внутрішніх подій, створення подій кліком, вибір часу drag interaction, drag-and-drop оновлення, resize, деталі події та кольори для різних джерел.
+![The map of the knowledge base: texts in groups, connected with lines](.github/images/knowledge.webp)
 
-## Зв'язок календаря і нотаток
+| Start here | |
+|---|---|
+| [What Planify is](knowledge/product/planify.md) | What it does, and what it does not do |
+| [How the parts work together](knowledge/areas/platform/overview.md) | The site, the database and the functions |
+| [How the code is organised](knowledge/areas/platform/layers.md) | Layers, and which one may use which |
+| [Planify never changes Google events](knowledge/areas/calendar/no-google-writes.md) | The most important rule |
+| [Who can read which row](knowledge/areas/platform/row-rules.md) | How data stays private |
+| [What we decided against](knowledge/areas/tech/rejected.md) | Ideas we tried or refused, with the reason |
 
-Planify розглядає нотатки як контекст для планування. Нотатка може існувати окремо або бути прив'язаною до конкретної календарної події.
-
-- `calendar_events` зберігає і синхронізовані Google-події, і внутрішні Planify-події.
-- `note_events` прив'язує нотатки до подій: одна нотатка може мати кілька подій.
-- Одна подія може мати кілька прив'язаних нотаток.
-- Нотатку можна створити окремо на сторінці Notes і прив'язати до події.
-- Нотатку також можна створити одразу під час створення нової події.
-- У деталях події відображаються пов'язані нотатки.
-
-Цей зв'язок робить застосунок не просто календарем: події відповідають на питання "коли", а нотатки — "що важливо пам'ятати".
-
-## Сторінки
-
-| Маршрут | Сторінка | Призначення |
-| --- | --- | --- |
-| `/` | Landing | Коротко представляє Planify і веде до app та legal pages. |
-| `/login` | Login | Вхід через email і пароль. |
-| `/signup` | Sign Up | Створення акаунта через Supabase Auth. |
-| `/confirm` | Confirm Email | Обробка посилання підтвердження email. |
-| `/forgot-password` | Forgot Password | Відправка листа для скидання пароля. |
-| `/reset-password` | Reset Password | Маршрут для завершення reset flow. |
-| `/app` | Dashboard | Захищена стартова сторінка застосунку. |
-| `/app/calendar` | Calendar | Основна сторінка: єдиний календар із Google-подіями та внутрішніми подіями. |
-| `/app/notes` | Notes | Створення і перегляд нотаток, включно з нотатками, прив'язаними до подій. |
-| `/app/settings` | Settings | Підключення Google-акаунтів і кольори календарних джерел. |
-| `/privacy-policy` | Privacy Policy | Опис використання і зберігання даних Google Calendar. |
-| `/terms-of-service` | Terms | Умови використання сервісу. |
-| `/ui` | UI Playground | Внутрішня сторінка для перевірки shared UI components. |
-
-## Технічний стек
-
-| Область | Технології |
-| --- | --- |
-| Frontend | Nuxt 4, Vue 3, TypeScript |
-| State | Pinia, VueUse |
-| UI | Tailwind CSS, Reka UI, Nuxt Icon, shared components |
-| Calendar | ScheduleX, Temporal polyfill |
-| Backend | Supabase Auth, Supabase Postgres, Edge Functions |
-| Integrations | Google OAuth, Google Calendar API |
-| Validation | Zod, custom validation helpers |
-| Deployment | Netlify |
-
-## Структура застосунку
-
-```text
-app/
-  widgets/       Блоки, що поєднують кілька features: calendar, app-sidebar, dashboard, settings
-  features/      User-facing features: auth, notes, settings, integrations, demo-tour, landing
-  entities/      Domain-level модулі: calendar, user, google-account, sidebar, charts
-  shared/        Reusable UI, toast, validation, constants, variants, API types, shared types
-  pages/         Nuxt routes для landing, auth, legal pages та app
-supabase/
-  functions/     Edge Functions для Google OAuth і calendar syncing
-```
-
-## Модель даних
-
-Planify використовує Supabase tables:
-
-- `profiles`: профіль користувача.
-- `google_accounts`: підключені Google-акаунти, metadata та OAuth tokens.
-- `google_calendars`: календарі, знайдені в підключених Google-акаунтах.
-- `calendar_events`: синхронізовані Google-події та внутрішні Planify-події, розділені через поля на кшталт `is_internal` і `google_account_id`.
-- `notes`: нотатки користувача.
-- `note_events`: зв'язки між нотатками та подіями.
-- `settings`: користувацькі preferences, включно з кольорами джерел подій.
-- `feedback`: відгуки користувачів із форми в Settings і рідкісного опитування на дашборді. Користувач може лише додати власний рядок (не більше 5 на добу); читати таблицю з браузера не можна.
-
-## Напрям розвитку
-
-Планування продукту визначило Planify як застосунок, який починається з надійного unified calendar, а з часом може вирости у smart planning assistant.
-
-Поточний MVP:
-
-- Підключення кількох Google Calendar акаунтів.
-- Єдиний календарний інтерфейс.
-- Створення і керування внутрішніми подіями.
-- Нотатки, прив'язані до подій.
-- Кольорові preferences для календарних джерел.
-
-Майбутні ідеї:
-
-- RSVP actions для Google invitations, якщо це дозволяють permissions.
-- Hide/ignore external events усередині Planify без змін у Google Calendar.
-- Email viewer для підключених Google-акаунтів.
-- AI-assisted email parsing для виявлення дедлайнів і створення draft events.
-- User-confirmed "add to calendar" flow для AI-detected deadlines.
-- Conflict detection і smarter planning suggestions.
-
-## Запуск через Docker
-
-Потрібні лише Docker і Git. Одна команда піднімає застосунок, власну базу даних і приклади даних:
+Ask it from the terminal. No packages have to be installed:
 
 ```bash
+node knowledge/kb.mjs find "why does an assistant never change google events"
+```
+
+Or build the map above as a page you can click through:
+
+```bash
+node knowledge/kb.mjs site
+```
+
+Each text names the code it is about. When that code changes, the text asks to be checked. We also measured it: AI agents with the knowledge base gave better answers and used [fewer tokens](knowledge/README.md#what-it-costs-agents) than without it.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  person([You]) --> site[Site and app<br/>Nuxt, Vue, on Netlify]
+  site -->|only your rows| db[(Postgres<br/>Supabase)]
+  site --> fn[Server functions<br/>Deno]
+  google[Google Calendar] -->|read only| fn
+  fn --> db
+  db -->|jobs| fn
+  fn --> telegram[Telegram]
+  assistant[AI assistant] -->|MCP| fn
+```
+
+| Part | Technology |
+|---|---|
+| App | Nuxt 4, Vue 3, TypeScript, Pinia, Tailwind CSS 4, Reka UI |
+| Calendar and notes | Schedule-X, Temporal, Tiptap |
+| Data | Supabase: Postgres with row rules, sign-in, live notifications |
+| Server functions | Deno: Google, Telegram, MCP |
+| Tests | Vitest, Playwright, Deno. More than 1,300 tests run before every merge |
+| Publishing | GitHub Actions and Netlify |
+
+The code follows [Feature-Sliced Design](knowledge/areas/platform/layers.md), and a test checks its rules. [What we build with](knowledge/areas/tech/map.md) says what each library is for.
+
+## Start it on your computer
+
+You need Docker and Git, and no keys:
+
+```bash
+git clone https://github.com/fgdgre/planify.git
+cd planify
 docker compose up
 ```
 
-- Застосунок: `http://localhost:3000`, вхід `demo@planify.local` / `planify-demo-1`.
-- Ключі не потрібні, і нічого не звертається до справжньої системи.
-- Зайнятий порт 3000: `PLANIFY_PORT=3010 docker compose up`.
-- Усі тести: `docker compose run --rm tests`. Готовий сайт як на Netlify: `docker compose up site` (`http://localhost:4173`).
-- Почати з чистої бази: `docker compose down --volumes`.
+Open `http://localhost:3000` and sign in as `demo@planify.local` with `planify-demo-1`. You get the app, a database of its own and example data. Nothing touches the live system.
 
-Докладніше: `pnpm kb read tech.docker`.
+| | |
+|---|---|
+| Another port | `PLANIFY_PORT=3010 docker compose up` |
+| All tests | `docker compose run --rm tests` |
+| The site as visitors get it | `docker compose up site`, then `http://localhost:4173` |
+| Start again with an empty database | `docker compose down --volumes` |
 
-## Запуск локально
+More about it: [Starting the project with Docker](knowledge/areas/tech/docker.md).
 
-Встановити залежності:
+<details>
+<summary><b>Without Docker</b></summary>
+
+You need Node (the version is in `.nvmrc`), pnpm and a Supabase project of your own.
 
 ```bash
 pnpm install
-```
-
-Запустити development server:
-
-```bash
 pnpm dev
 ```
 
-Відкрити локальний застосунок:
+Settings for the app, in `.env`:
 
-```text
-http://localhost:3000
-```
+| Name | |
+|---|---|
+| `NUXT_PUBLIC_SUPABASE_URL` | Address of your Supabase project |
+| `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Its public key |
+| `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional: the captcha |
+| `NUXT_PUBLIC_AMPLITUDE_API_KEY`, `NUXT_PUBLIC_SENTRY_DSN` | Optional: usage and errors, off when empty |
 
-Запустити type-check:
+Settings for the server functions, with `supabase secrets set`:
 
-```bash
-pnpm typecheck
-```
+| Name | |
+|---|---|
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | A Google project of your own |
+| `OAUTH_STATE_SECRET` | A random value, for example from `openssl rand -hex 32` |
+| `APP_BASE_URL` | Address of the app |
+| `APP_ALLOWED_ORIGINS` | Optional: more addresses that may call the functions |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | Optional: a Telegram bot of your own |
 
-Зібрати production build:
+`SUPABASE_SERVICE_ROLE_KEY` belongs only to the server functions. Never put it into the app.
 
-```bash
-pnpm build
-```
+</details>
 
-## Змінні середовища
+<details>
+<summary><b>Useful commands</b></summary>
 
-Client-side змінні Nuxt:
+| Command | |
+|---|---|
+| `pnpm dev` | The app while you work on it |
+| `pnpm test` | Unit tests |
+| `pnpm test:e2e:prod` | Browser tests on the finished site |
+| `pnpm typecheck` | Checks the types |
+| `pnpm kb check` | Mistakes in the knowledge base, and texts to check again |
+| `pnpm db:push` | Applies new migrations to the live database and updates the types. Read [Changing the database](knowledge/areas/platform/database-changes.md) first |
 
-```env
-NUXT_PUBLIC_SUPABASE_URL=
-NUXT_PUBLIC_SUPABASE_ANON_KEY=
-NUXT_PUBLIC_AMPLITUDE_API_KEY=       # опційно: без ключа аналітика вимкнена
-NUXT_PUBLIC_AMPLITUDE_SERVER_ZONE=   # опційно: US (типово) або EU, має збігатися з регіоном проєкту Amplitude
-NUXT_PUBLIC_SENTRY_DSN=              # опційно: без DSN звіти про помилки вимкнені
-NUXT_PUBLIC_TURNSTILE_SITE_KEY=      # опційно: публічний ключ Cloudflare Turnstile, без нього капча вимкнена
-```
+</details>
 
-### Аналітика і звіти про помилки
+## Privacy and security
 
-Увесь трекінг описаний в одному файлі: `app/shared/lib/analytics/config.ts`. Там перелічені дозволені події, їхні властивості, властивості користувача, сторінки, секції та елементи, кліки на які відстежуються. Назва, якої немає в конфігурації, не пройде typecheck, а зайва властивість відкидається перед надсиланням.
+- Google passwords never reach Planify. People sign in on Google's own page.
+- Rules in the database let every person reach only their own rows.
+- The keys Google gives us stay on the server.
+- No ads, no tracking cookies. Removing a Google account deletes its events and keys.
 
-- **Клік:** додайте назву елемента в `TRACKED_ELEMENTS` і поставте на кнопку чи посилання `v-bind="trackClick('hero_signup')"`. Один обробник на весь сайт надсилає подію сам. Посилання без позначки теж відстежуються, за адресою призначення.
-- **Секція:** додайте назву в `TRACKED_SECTIONS` і поставте на кореневий елемент `v-bind="trackSection('hero')"`. Подія `section_view` надсилається один раз, коли секція зʼявляється на екрані, а кліки всередині отримують цю секцію автоматично.
-- **Сторінки** (`page_view`) і **запити до Supabase** відстежуються автоматично: кожна помилка і кожен запис ідуть окремою подією зі статусом і текстом помилки, успішні читання рахуються й надсилаються одним підсумком на сторінку.
-- **Джерело візиту** (UTM-мітки, рекламна платформа, домен, з якого прийшли, перша сторінка) додається до кожної події та зберігається з акаунтом під час реєстрації поштою.
+Details: [Keys to Google accounts](knowledge/areas/accounts/google-tokens.md), [Text from strangers](knowledge/areas/platform/text-safety.md), and the [privacy policy](https://planiifyy.netlify.app/privacy-policy/).
 
-Приватність: Amplitude працює без cookies і нічого не зберігає в браузері, тож анонімний відвідувач після перезавантаження сторінки рахується як новий. Назви подій календаря, текст нотаток, імена та email не надсилаються. Sentry отримує лише помилки, без запису сесій і трасування. У режимі `pnpm dev` події друкуються в консоль і нікуди не надсилаються; у демо, для ботів і на `localhost` трекінг вимкнений.
+## Who makes it
 
-Власні візити команди не рахуються: ID акаунтів команди перелічені в `INTERNAL_ACCOUNT_IDS` у тому самому конфігу. Щойно такий акаунт входить, браузер перестає надсилати події та звіти про помилки і запамʼятовує це в `localStorage` (`planify:internal-browser`), тож лендинг і сторінка входу з цього браузера теж не рахуються, навіть після виходу. На новому пристрої кілька подій до першого входу ще потраплять у статистику.
-
-Ключі додаються як секрети GitHub Actions з тими самими назвами; збірка сама дописує потрібні хости до `connect-src` у CSP.
-
-Секрети для Supabase Edge Functions (`supabase secrets set ...`):
-
-```env
-SUPABASE_URL=
-SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-GOOGLE_REDIRECT_URI=
-APP_BASE_URL=            # origin production-застосунку, напр. https://planiifyy.netlify.app
-APP_ALLOWED_ORIGINS=     # опційно: додаткові origin через кому (preview deploys, http://localhost:3000 на час локальної розробки)
-OAUTH_STATE_SECRET=      # випадковий секрет для підпису OAuth state, напр. `openssl rand -hex 32`
-```
-
-`SUPABASE_SERVICE_ROLE_KEY` має використовуватися тільки на server-side у Supabase Edge Functions. Його не можна передавати в Nuxt client.
-
-`APP_BASE_URL` і `APP_ALLOWED_ORIGINS` формують allow-list origin-ів: тільки вони можуть викликати Edge Functions з браузера (CORS) і бути ціллю редиректу після Google OAuth.
-
-`http://localhost:3000` не входить в allow-list за замовчуванням. Щоб локальний застосунок міг викликати Edge Functions (підключення Google, синхронізація), додайте його на час роботи і приберіть після; функції читають новий секрет одразу, без redeploy:
-
-```bash
-supabase secrets set APP_ALLOWED_ORIGINS=http://localhost:3000
-supabase secrets unset APP_ALLOWED_ORIGINS
-```
-
-## Скрипти
-
-| Команда | Опис |
-| --- | --- |
-| `pnpm dev` | Запускає Nuxt development server. |
-| `pnpm build` | Збирає production build. |
-| `pnpm typecheck` | Запускає Nuxt TypeScript checks. |
-| `pnpm prepare` | Генерує Nuxt project artifacts. |
-| `pnpm kb` | База знань: `find`, `read`, `related`, `check`, `site`. |
-| `pnpm db:push` | Застосовує нові міграції до живої бази й одразу оновлює `database.ts`. Після цього закомітьте файл. |
-| `pnpm db:types` | Лише оновлює `database.ts` з живої бази. Перед кожним push файл звіряється з базою, і якщо він застарів, у терміналі буде попередження. |
-| `pnpm feedback:read` | Записує нові відгуки в `docs/feedback-<дата>.md` (файл не потрапляє в git) і позначає їх прочитаними. Потрібні `SUPABASE_ACCESS_TOKEN` і `NUXT_PUBLIC_SUPABASE_URL` у shell або в `.env`. З `--peek` лише показує, не позначаючи. |
-| `deno test --no-lock --node-modules-dir=none supabase/functions/_shared/` | Юніт-тести спільних модулів Edge Functions (підпис OAuth state, allow-list origin-ів, CORS). |
-
-## Безпека
-
-Що гарантує застосунок:
-
-- **Google OAuth.** Параметр `state` підписаний HMAC-SHA256 (`OAUTH_STATE_SECRET`) і дійсний 10 хвилин. Callback (`google-oauth-callback`) нічого не записує в базу: він лише перевіряє підпис і повертає браузер на `/app/settings`. Підключення завершує `google-oauth-complete` з JWT користувача, і `user_id` у `state` має збігатися з користувачем сесії. Тому чужий consent-link не може прив'язати Google-акаунт жертви до акаунта атакуючого.
-- **Ownership.** `google-list-calendars` і `google-sync-events` перевіряють, що `googleAccountId` належить користувачу (через RLS user-клієнт і повторно в `ensureFreshAccessToken`).
-- **Токени не потрапляють у браузер.** `authenticated` має SELECT лише на не-секретні колонки `google_accounts` (міграція `supabase/migrations/20261013000000_google_accounts_token_column_grants.sql`); клієнт завжди запитує явний список колонок (`app/shared/constants/google-accounts.ts`).
-- **Права на нові таблиці.** Нові таблиці та послідовності у схемі `public` не отримують жодних прав для `anon` і `authenticated` (міграція `supabase/migrations/20261217130000_no_default_client_privileges.sql`), тож кожна міграція з новою таблицею має сама видати потрібні права через `grant` і додати політики RLS. `service_role` права за замовчуванням зберігає.
-- **Редиректи.** Усі origin-и для редиректу та CORS беруться з allow-list (`APP_BASE_URL`, `APP_ALLOWED_ORIGINS`); localhost дозволено лише тоді, коли його явно додано в `APP_ALLOWED_ORIGINS`. Wildcard CORS не використовується.
-- **Помилки.** Edge Functions повертають лише короткі коди (`{ "error": "google_account_not_found" }`); деталі (відповіді Google, назви env) лишаються в логах функцій.
-- **HTTP headers.** `public/_headers` додає на Netlify HSTS, `X-Frame-Options: SAMEORIGIN` разом із `frame-ancestors 'self'` (лендинг вбудовує `/demo` в iframe), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` і Content-Security-Policy зі `script-src 'self'` плюс хеш inline-скрипта, `form-action 'self'` та `connect-src`, обмеженим origin-ом Supabase-проєкту (підставляється під час збірки з `NUXT_PUBLIC_SUPABASE_URL`).
-- **Рендеринг HTML.** `v-html` використовується лише через DOMPurify з allow-list тегів (`app/shared/lib/html/sanitize.ts`); дозволені лише посилання `http(s)`, `mailto` і `tel`, і кожне отримує `target="_blank"` та `rel="noopener noreferrer nofollow"`, зокрема в описах подій із Google.
-- **Сесії.** Об'єкти сесії/користувача, заголовки та тіла запитів не логуються в консоль (у разі мережевої помилки логуються лише метод і шлях); reset-password редирект будується з `window.location.origin`, а сторінка `/reset-password` показує форму лише тоді, коли сесію створено recovery-посиланням не більше години тому (claim `amr` в access token). Параметр `redirectTo` після входу приймає лише шляхи цього ж сайту.
-
-Чеклист деплою після змін у безпеці:
-
-1. `supabase secrets set OAUTH_STATE_SECRET=$(openssl rand -hex 32) APP_BASE_URL=https://planiifyy.netlify.app`
-2. `supabase functions deploy google-oauth-start google-oauth-callback google-oauth-complete google-list-calendars google-sync-events`
-3. Виконати SQL з `supabase/migrations/20261013000000_google_accounts_token_column_grants.sql` (SQL Editor або `supabase db push`).
-4. Supabase Auth → URL Configuration → Redirect URLs: додати `https://planiifyy.netlify.app/reset-password` і `http://localhost:3000/reset-password` (а також `/confirm` і `/app`, якщо їх ще немає).
-5. Після деплою перевірити заголовки: `curl -sI https://planiifyy.netlify.app | grep -i -E 'strict-transport|content-security|x-frame'`.
-
-## Приватність
-
-Planify використовує дані Google Calendar тільки для відображення, синхронізації та керування календарними подіями авторизованого користувача. Застосунок зберігає лише дані, необхідні для роботи сервісу: metadata підключених акаунтів, календарі, синхронізовані події, нотатки та preferences користувача.
-
-## Статус
-
-Planify — активний productivity-застосунок, сфокусований на об'єднанні календарів, плануванні подій і контексті через нотатки.
+Planify is a joint diploma project by [fgdgre](https://github.com/fgdgre) and [ann-karpenko-fitm23](https://github.com/ann-karpenko-fitm23). What comes next is in the [issues](https://github.com/fgdgre/planify/issues).
