@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
-import { parseDemoMessage, toLandingMessage, type TourStep } from '@shared/api/demo/director-protocol'
+import { parseDemoMessage, toLandingMessage, type DemoAccount, type TourStep } from '@shared/api/demo/director-protocol'
 
 /** How long the demo gets to report `ready` before the landing gives up and keeps the poster. */
 export const READY_TIMEOUT_MS = 8000
@@ -10,8 +10,8 @@ export const READY_TIMEOUT_MS = 8000
  */
 export const STEP_DEBOUNCE_MS = 350
 
-/** The iframe is only requested when it is within this many viewports of the section. */
 const LOAD_MARGIN = '100% 0px'
+const LOAD_MARGIN_PHONE = '0px'
 
 type Status = 'poster' | 'loading' | 'ready' | 'fallback'
 
@@ -47,6 +47,7 @@ export function useDemoFrame({ section, frame, enabled, tour, demoUrl }: DemoFra
   const status = ref<Status>('poster')
   const iframeSrc = ref<string | null>(null)
   const controlled = ref(false)
+  const hiddenAccounts = ref<DemoAccount[]>([])
   let currentStep: TourStep = 1
   /** The step the demo was last asked to play; asking again would restart a step that is already on screen. */
   let sentStep: TourStep | null = null
@@ -102,6 +103,9 @@ export function useDemoFrame({ section, frame, enabled, tour, demoUrl }: DemoFra
         status.value = 'ready'
         sendStep(currentStep)
         break
+      case 'accounts':
+        hiddenAccounts.value = message.hidden
+        break
       case 'user-took-control':
         if (status.value === 'ready') controlled.value = true
         clearTimeout(stepTimer)
@@ -136,6 +140,12 @@ export function useDemoFrame({ section, frame, enabled, tour, demoUrl }: DemoFra
     post({ type: 'take-control' })
   }
 
+  function showAccount(name: DemoAccount, visible: boolean) {
+    if (status.value !== 'ready') return
+    takeControl()
+    post({ type: 'account', name, visible })
+  }
+
   function resume() {
     if (status.value !== 'ready') return
     controlled.value = false
@@ -156,7 +166,7 @@ export function useDemoFrame({ section, frame, enabled, tour, demoUrl }: DemoFra
         if (!isEnabled || status.value !== 'poster' || !section.value) return
         observer = new IntersectionObserver(
           (entries) => entries.some((entry) => entry.isIntersecting) && onSectionNear(),
-          { rootMargin: LOAD_MARGIN },
+          { rootMargin: tour.value ? LOAD_MARGIN : LOAD_MARGIN_PHONE },
         )
         observer.observe(section.value)
       },
@@ -169,5 +179,5 @@ export function useDemoFrame({ section, frame, enabled, tour, demoUrl }: DemoFra
     stopWaiting()
   })
 
-  return { status, iframeSrc, controlled, goToStep, takeControl, resume }
+  return { status, iframeSrc, controlled, hiddenAccounts, goToStep, takeControl, showAccount, resume }
 }

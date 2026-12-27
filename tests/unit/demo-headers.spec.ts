@@ -16,7 +16,7 @@ describe('public/_headers', () => {
 
   it('lets the sandboxed (opaque origin) iframe load scripts, styles and fonts', () => {
     expect(headersFor(rules, '/_nuxt/entry.abc.js')['Access-Control-Allow-Origin']).toBe('*')
-    expect(headersFor(rules, '/fonts/inter-latin-var.woff2')['Access-Control-Allow-Origin']).toBe('*')
+    expect(headersFor(rules, '/fonts/onest-latin-var.woff2')['Access-Control-Allow-Origin']).toBe('*')
   })
 
   it('does not open CORS for pages or anything else', () => {

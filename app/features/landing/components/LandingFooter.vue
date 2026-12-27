@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { trackClick, trackSection } from '@shared/lib/analytics'
 import { ROUTES } from '@shared/constants/routes'
-import { useReveal } from '../composables/useReveal'
 import { MARKETING_PAGES } from '../pages'
 
 const groups = (['Features', 'Use cases', 'Guides'] as const).map((name) => ({
@@ -9,29 +8,23 @@ const groups = (['Features', 'Use cases', 'Guides'] as const).map((name) => ({
   pages: MARKETING_PAGES.filter((page) => page.group === name),
 }))
 
-const cta = ref<HTMLElement | null>(null)
-const ctaShown = useReveal(cta)
 </script>
 
 <template>
   <div v-bind="trackSection('footer')">
-    <section
-      ref="cta"
-      class="mx-5 mb-10 rounded-[28px] bg-primary-deep px-5 py-16 text-center text-white tablet:mx-10 tablet:px-10 tablet:py-20 transition-[opacity,translate] duration-800 ease-[cubic-bezier(.2,.8,.2,1)]"
-      :class="ctaShown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
-    >
-      <h2 class="text-3xl font-semibold tracking-[-0.035em] tablet:text-5xl">Stop juggling calendars.</h2>
-      <p class="mt-3.5 mb-7 text-[17px] text-[#ece9f7]">Bring every account into one calm place.</p>
+    <section class="bg-[#efebfb] px-5 py-16 text-center tablet:py-24">
+      <h2 class="text-[29px] leading-[1.08] font-bold tracking-[-0.03em] tablet:text-[46px]">See your real day</h2>
       <NuxtLink
         :to="ROUTES.SIGNUP"
         v-bind="trackClick('footer_signup')"
-        class="inline-block rounded-[9px] bg-white px-[18px] py-[11px] text-sm font-semibold text-primary-deep"
+        class="mt-6 inline-flex min-h-[50px] items-center rounded-[13px] bg-primary-deep px-6 font-semibold text-white transition-colors hover:bg-[#503f9f]"
       >
         Connect Google Calendar
       </NuxtLink>
+      <p class="mt-3.5 text-[15px] text-[#5c5573]">Free, in the browser, nothing to install.</p>
     </section>
 
-    <nav aria-label="Planify pages" class="grid gap-8 px-5 pb-10 text-sm tablet:grid-cols-3 tablet:px-10">
+    <nav aria-label="Planify pages" class="pt-12 grid gap-8 px-5 pb-10 text-sm tablet:grid-cols-3 tablet:px-10">
       <div v-for="group in groups" :key="group.name">
         <h2 class="text-[13px] font-semibold text-foreground">{{ group.name }}</h2>
         <ul class="mt-3 space-y-2 text-placeholder">

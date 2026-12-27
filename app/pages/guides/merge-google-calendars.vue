@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LandingArticle, LandingFaq, LandingPageShell, LandingRelated } from '@features/landing'
+import { LandingArticle, LandingComparison, LandingFaq, LandingPageShell, LandingRelated } from '@features/landing'
 import { ORGANIZATION_ID, absoluteUrl, breadcrumbJsonLd, faqJsonLd, pageUrl, useMarketingSeo } from '@shared/lib/seo'
 import { ROUTES } from '@shared/constants/routes'
 
@@ -173,6 +173,8 @@ useMarketingSeo({
         </div>
       </div>
     </LandingArticle>
+
+    <LandingComparison />
 
     <LandingRelated :current="path" />
   </LandingPageShell>

@@ -1,63 +1,76 @@
 <script setup lang="ts">
 import { trackSection } from '@shared/lib/analytics'
 import { TOUR_STEPS, type TourStep } from '@shared/api/demo/director-protocol'
-import { useReveal } from '../composables/useReveal'
+import { demoSteps } from '../demo-steps'
 import LandingDemoFrame from './LandingDemoFrame.vue'
-import LandingDemoStepper from './LandingDemoStepper.vue'
 
-const header = ref<HTMLElement | null>(null)
-const headerShown = useReveal(header)
-
-const sentinels = ref<HTMLElement[]>([])
+const sentinels = useTemplateRef<HTMLElement[]>('sentinels')
 const activeStep = ref<TourStep>(1)
+const copy = computed(() => demoSteps.find(({ step }) => step === activeStep.value)!)
+const lastCopy = demoSteps.at(-1)!
 
-let sentinelObserver: IntersectionObserver | undefined
+useIntersectionObserver(
+  sentinels as Ref<HTMLElement[] | null>,
+  (entries) => entries.forEach(({ target, isIntersecting }) => {
+    const step = TOUR_STEPS[sentinels.value?.indexOf(target as HTMLElement) ?? -1]
+    if (isIntersecting && step) activeStep.value = step
+  }),
+  { rootMargin: '-45% 0px -45% 0px' },
+)
 
-onMounted(() => {
-  // A sentinel is "active" while it crosses a thin band in the middle of the viewport.
-  sentinelObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        const index = sentinels.value.indexOf(entry.target as HTMLElement)
-        const step = TOUR_STEPS[index]
-        if (step) activeStep.value = step
-      })
-    },
-    { rootMargin: '-45% 0px -45% 0px' },
-  )
-  sentinels.value.forEach((sentinel) => sentinelObserver?.observe(sentinel))
-})
-
-onBeforeUnmount(() => sentinelObserver?.disconnect())
+const skip = () => {
+  const next = document.getElementById('free-time')
+  next?.scrollIntoView({ behavior: 'instant' })
+  next?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
-  <section id="demo" v-bind="trackSection('demo')" class="mx-auto max-w-[1560px] scroll-mt-20 px-5 pt-5 pb-16 tablet:px-10 desk:pb-[120px]">
-    <!-- On desktop the heading, the step text and the demo are one pinned screen under the nav (h-16) while the scroll sentinels play the tour behind it. -->
-    <div class="relative desk:min-h-[700vh]">
-      <div class="desk:sticky desk:top-16 desk:flex desk:h-[calc(100dvh-4rem)] desk:flex-col desk:pt-4 desk:pb-5">
-        <div ref="header" class="mx-auto max-w-[680px] text-center transition-[opacity,translate] duration-800 ease-[cubic-bezier(.2,.8,.2,1)]" :class="headerShown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'">
-          <span class="text-[13px] font-semibold text-primary-deep">How Planify helps</span>
-          <h2 class="mt-2 mb-3.5 text-3xl leading-[1.08] font-semibold tracking-[-0.035em] tablet:text-5xl desk:mb-0 desk:text-[clamp(1.75rem,4.2vh,2.75rem)]">
-            One grid. Every account.<br>
-            <em class="bg-linear-to-r from-primary-deep to-primary bg-clip-text text-transparent not-italic">Context inside.</em>
-          </h2>
-        </div>
-
-        <div class="mt-11 desk:mt-[clamp(0.75rem,2.5vh,1.75rem)] desk:grid desk:min-h-0 desk:flex-1 desk:grid-cols-[minmax(260px,.62fr)_1.9fr] desk:gap-12">
-          <div class="relative max-desk:hidden">
-            <LandingDemoStepper :active="activeStep" />
+  <section id="demo" v-bind="trackSection('demo')" class="scroll-mt-16 bg-[#efebfb]">
+    <div class="relative desk:min-h-[500vh]">
+      <div class="mx-auto grid max-w-[1560px] gap-7 px-5 pt-6 pb-12 tablet:px-10 desk:sticky desk:top-16 desk:h-[calc(100dvh-4rem)] desk:grid-cols-[minmax(230px,0.5fr)_minmax(0,1.9fr)] desk:gap-12 desk:py-5">
+        <div class="desk:self-center" aria-live="polite">
+          <div class="desk:hidden">
+            <h2 class="text-3xl leading-[1.08] font-bold tracking-[-0.03em]">{{ lastCopy.title }}</h2>
+            <p class="mt-3 text-[17px] leading-[1.55] text-[#5c5573]">{{ lastCopy.text }}</p>
           </div>
-          <div class="desk:min-h-0 desk:min-w-0">
-            <LandingDemoFrame :step="activeStep" />
+          <div :key="copy.step" class="copy max-desk:hidden" data-testid="demo-copy">
+            <h2 class="text-[clamp(27px,2.7vw,40px)] leading-[1.08] font-bold tracking-[-0.03em] text-balance">{{ copy.title }}</h2>
+            <p class="mt-3.5 text-lg leading-[1.55] text-[#5c5573]">{{ copy.text }}</p>
           </div>
         </div>
+        <LandingDemoFrame :step="activeStep" @skip="skip" />
       </div>
 
       <div class="pointer-events-none absolute inset-0 flex flex-col max-desk:hidden" aria-hidden="true">
-        <div v-for="step in TOUR_STEPS" :key="step" ref="sentinels" data-testid="demo-step-sentinel" class="h-screen shrink-0" />
+        <div
+          v-for="step in TOUR_STEPS"
+          :key="step"
+          ref="sentinels"
+          v-bind="trackSection(`demo_step_${step}`)"
+          data-testid="demo-step-sentinel"
+          class="flex-1"
+        />
       </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.copy {
+  animation: rise 0.45s both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy {
+    animation: none;
+  }
+}
+</style>

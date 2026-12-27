@@ -303,4 +303,20 @@ describe('useDemoFrame', () => {
       expect(posted).toMatchObject([{ type: 'step', step: 1 }])
     })
   })
+
+  it('shows and hides an account in the app, which stops the tour', async () => {
+    const { api, nearAndIdle, fromFrame, spyOnFrame, posted } = setup()
+    await nearAndIdle()
+    spyOnFrame()
+    api().showAccount('studio.io', false)
+    expect(posted).toEqual([])
+
+    await fromFrame({ type: 'ready' })
+    api().showAccount('studio.io', false)
+    expect(posted.slice(-2)).toMatchObject([{ type: 'take-control' }, { type: 'account', name: 'studio.io', visible: false }])
+    expect(api().controlled.value).toBe(true)
+
+    await fromFrame({ type: 'accounts', hidden: ['studio.io'] })
+    expect(api().hiddenAccounts.value).toEqual(['studio.io'])
+  })
 })
