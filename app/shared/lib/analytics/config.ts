@@ -176,6 +176,7 @@ export const TRACKED_ELEMENTS = {
   sidebar_connect_google: 'cta_click',
   sidebar_calendar_toggle: 'button_click',
   dashboard_new_event: 'cta_click',
+  dashboard_join_meeting: 'link_click',
   dashboard_new_note: 'cta_click',
   dashboard_connect_google: 'cta_click',
   dashboard_open_calendar: 'link_click',

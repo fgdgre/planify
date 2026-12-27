@@ -1,21 +1,23 @@
+import { useIntervalFn } from '@vueuse/core'
 import { useDb } from '@shared/api/supabase'
-import { resolveAppPath } from '@shared/api/demo'
 import { API } from '@shared/constants/api'
-import { ROUTES } from '@shared/constants/routes'
 import type { AppNotification } from '@shared/types/notification'
 import { useUserStore } from '@entities/user'
 import { useUnreadNotifications } from '@entities/notification'
 import { notificationsResponseSchema } from '../schemas/notification'
-import { opensEvent, toNotificationToast } from '../helpers/to-toast'
+import { toChange } from '../helpers/to-change'
+import { opensEvent } from '../helpers/to-toast'
 
-export const RECENT_NOTIFICATIONS_LIMIT = 3
+export const RECENT_NOTIFICATIONS_LIMIT = 6
+
+const SHOWN_ELSEWHERE = '(event_reminder,account_reconnect)'
 
 export const useRecentNotifications = (limit = RECENT_NOTIFICATIONS_LIMIT) => {
   const supabase = useDb()
   const route = useRoute()
   const router = useRouter()
   const { user } = storeToRefs(useUserStore())
-  const { latest, unreadCount, markAsRead } = useUnreadNotifications()
+  const { latest, unreadCount, markAsRead, markAllAsRead } = useUnreadNotifications()
 
   const items = ref<AppNotification[]>([])
   const loading = ref(false)
@@ -30,6 +32,7 @@ export const useRecentNotifications = (limit = RECENT_NOTIFICATIONS_LIMIT) => {
       .from(API.TABLES.NOTIFICATIONS)
       .select('*')
       .eq('user_id', user.value.id)
+      .not('type', 'in', SHOWN_ELSEWHERE)
       .order('created_at', { ascending: false })
       .range(0, limit - 1)
 
@@ -50,32 +53,40 @@ export const useRecentNotifications = (limit = RECENT_NOTIFICATIONS_LIMIT) => {
   }
 
   watch(latest, (notification) => {
-    if (!notification || items.value.some((item) => item.id === notification.id)) return
+    if (!notification || SHOWN_ELSEWHERE.includes(notification.type) || items.value.some((item) => item.id === notification.id)) return
     items.value = [notification, ...items.value].slice(0, limit)
   })
+
+  const setReadAt = (readAt: string | null, id?: string) => {
+    if (!readAt) return
+    items.value = items.value.map((item) => (item.read_at || (id && item.id !== id) ? item : { ...item, read_at: readAt }))
+  }
+
+  const read = async (id: string) => {
+    if (items.value.some((item) => item.id === id && !item.read_at)) setReadAt(await markAsRead([id]), id)
+  }
+
+  const readAll = async () => {
+    if (user.value) setReadAt(await markAllAsRead(user.value.id))
+  }
 
   const open = async (id: string) => {
     const notification = items.value.find((item) => item.id === id)
     if (!notification) return
 
-    if (!notification.read_at) {
-      const readAt = await markAsRead([id])
-      if (readAt) {
-        items.value = items.value.map((item) => (item.id === id ? { ...item, read_at: readAt } : item))
-      }
-    }
-
-    if (notification.type === 'account_reconnect') {
-      await router.push(resolveAppPath(ROUTES.SETTINGS))
-      return
-    }
+    await read(id)
 
     if (opensEvent(notification)) {
       await router.replace({ query: { ...route.query, eventId: notification.calendar_event_id } })
     }
   }
 
-  const toasts = computed(() => items.value.map(toNotificationToast))
+  const now = ref(new Date())
+  useIntervalFn(() => {
+    now.value = new Date()
+  }, 60_000)
 
-  return { items, toasts, loading, error, unreadCount, load, open }
+  const changes = computed(() => items.value.map((item) => toChange(item, now.value)))
+
+  return { changes, loading, error, unreadCount, load, open, read, readAll }
 }

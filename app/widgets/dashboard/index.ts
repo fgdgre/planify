@@ -1,2 +1,5 @@
-export { useDashboard } from './composables/useDashboard'
 export { useDay } from './composables/useDay'
+export { timeOf, timesOf } from './helpers/labels'
+export { default as DayEvent } from './components/DayEvent.vue'
+export { default as NextEvent } from './components/NextEvent.vue'
+export { default as WeekStrip } from './components/WeekStrip.vue'

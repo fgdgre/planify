@@ -36,7 +36,7 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
   const sent: DemoMessageBody[] = []
   const typedTitles: string[] = []
   const targetElements = Object.fromEntries(
-    ['calendarGrid', 'searchBox', 'searchResults', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'statsRow', 'notificationsNav', 'notificationsList', 'settingsNav', 'settingsPage', 'pageContent'].map((name) => [name, fakeElement(name)]),
+    ['calendarGrid', 'searchBox', 'searchResults', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'dayPlan', 'notificationsNav', 'notificationsList', 'settingsNav', 'settingsPage', 'pageContent'].map((name) => [name, fakeElement(name)]),
   )
   const searchQueries: string[] = []
   const viewRange = { start: new Date(2026, 9, 19).toISOString(), end: new Date(2026, 9, 26).toISOString() }
@@ -440,7 +440,7 @@ describe('choreography', () => {
       'fade:pageContent:out',
       'navigate:/demo',
       'fade:pageContent:in',
-      'glow:statsRow',
+      'glow:dayPlan',
       'fade:pageContent:in',
     ])
   })

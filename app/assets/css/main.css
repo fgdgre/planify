@@ -42,6 +42,7 @@ html {
     --primary: #9688CF;
     --primary-deep: #6f5fb8;
     --primary-soft: #f3f1fb;
+    --warning-deep: #8a4b00;
     --primary-light: #facc15;
     --primary-text: rgb(147, 99, 22);
     --primary-dark: #a9a02d;
@@ -107,6 +108,7 @@ html {
     --color-primary: var(--primary);
     --color-primary-deep: var(--primary-deep);
     --color-primary-soft: var(--primary-soft);
+    --color-warning-deep: var(--warning-deep);
     --color-primary-light: var(--primary-light);
     --color-error: var(--error);
     --color-background: var(--background);

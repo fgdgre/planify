@@ -90,17 +90,17 @@ describe('seed', () => {
     expect(seed.google_accounts.every((a) => a.user_id === DEMO_USER_ID)).toBe(true)
   })
 
-  it('puts about fifteen events inside Monday to Friday of the current week, 9:00-17:00', () => {
+  it('puts about fifteen events inside Monday to Friday of the current week and one on the next Monday, 9:00-17:00', () => {
     expect(seed.calendar_events.length).toBeGreaterThanOrEqual(14)
     expect(seed.calendar_events.length).toBeLessThanOrEqual(17)
+    expect(seed.calendar_events.filter((event) => new Date(event.start_at).getDate() === 26)).toHaveLength(1)
 
     for (const event of seed.calendar_events) {
       const start = new Date(event.start_at)
       const end = new Date(event.end_at)
       expect(start.getFullYear()).toBe(2026)
       expect(start.getMonth()).toBe(9)
-      expect(start.getDate()).toBeGreaterThanOrEqual(19) // Mon 19th
-      expect(start.getDate()).toBeLessThanOrEqual(23) // Fri 23rd
+      expect([19, 20, 21, 22, 23, 26]).toContain(start.getDate()) // Mon 19th - Fri 23rd, Mon 26th
       expect(start.getHours()).toBeGreaterThanOrEqual(9)
       expect(end.getHours() + end.getMinutes() / 60).toBeLessThanOrEqual(17)
       expect(end.getTime()).toBeGreaterThan(start.getTime())
@@ -155,6 +155,6 @@ describe('seed', () => {
     const sunday = createSeed(new Date('2026-10-25T12:00:00'))
     const days = new Set(sunday.calendar_events.map((e) => new Date(e.start_at).getDate()))
     expect(Math.min(...days)).toBe(19)
-    expect(Math.max(...days)).toBe(23)
+    expect(Math.max(...days)).toBe(26)
   })
 })
