@@ -16,8 +16,9 @@ class FakeIntersectionObserver {
   disconnect() {}
 }
 
-function setup({ enabled = true } = {}) {
+function setup({ enabled = true, tour = true } = {}) {
   const enabledRef = ref(enabled)
+  const tourRef = ref(tour)
   let api!: ReturnType<typeof useDemoFrame>
   const posted: unknown[] = []
 
@@ -25,7 +26,7 @@ function setup({ enabled = true } = {}) {
     setup() {
       const section = ref<HTMLElement | null>(null)
       const frame = ref<HTMLIFrameElement | null>(null)
-      api = useDemoFrame({ section, frame, enabled: enabledRef, demoUrl: '/demo/calendar' })
+      api = useDemoFrame({ section, frame, enabled: enabledRef, tour: tourRef, demoUrl: () => (tourRef.value ? '/demo/calendar' : '/demo/') })
       return () => h('div', { ref: section }, api.iframeSrc.value ? [h('iframe', { ref: frame, src: api.iframeSrc.value })] : [])
     },
   })
@@ -43,7 +44,7 @@ function setup({ enabled = true } = {}) {
   }
   const spyOnFrame = () => vi.spyOn(iframe().contentWindow!, 'postMessage').mockImplementation((message) => void posted.push(message))
 
-  return { api: () => api, wrapper, enabledRef, posted, fromFrame, nearAndIdle, spyOnFrame }
+  return { api: () => api, wrapper, enabledRef, tourRef, posted, fromFrame, nearAndIdle, spyOnFrame }
 }
 
 describe('useDemoFrame', () => {
@@ -262,5 +263,44 @@ describe('useDemoFrame', () => {
       { source: 'planify-landing', version: 1, type: 'resume' },
       { source: 'planify-landing', version: 1, type: 'step', step: 4 },
     ])
+  })
+
+  describe('without the tour (phones and tablets)', () => {
+    const openOnPhone = async () => {
+      const demo = setup({ tour: false })
+      await demo.nearAndIdle()
+      demo.spyOnFrame()
+      await demo.fromFrame({ type: 'ready' })
+      return demo
+    }
+
+    it('opens its own page and leaves the app alone', async () => {
+      const { api, wrapper, posted } = await openOnPhone()
+      api().goToStep(3)
+      await vi.advanceTimersByTimeAsync(STEP_DEBOUNCE_MS)
+
+      expect(wrapper.find('iframe').attributes('src')).toBe('/demo/')
+      expect(api().status.value).toBe('ready')
+      expect(posted).toEqual([])
+    })
+
+    it('gives control and takes it back without playing a step', async () => {
+      const { api, posted } = await openOnPhone()
+
+      api().takeControl()
+      expect(api().controlled.value).toBe(true)
+      api().resume()
+      expect(api().controlled.value).toBe(false)
+      expect(posted.map((message) => (message as { type: string }).type)).toEqual(['take-control', 'resume'])
+    })
+
+    it('starts the tour when the window grows to desktop size', async () => {
+      const { tourRef, posted } = await openOnPhone()
+      tourRef.value = true
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(STEP_DEBOUNCE_MS)
+
+      expect(posted).toMatchObject([{ type: 'step', step: 1 }])
+    })
   })
 })
