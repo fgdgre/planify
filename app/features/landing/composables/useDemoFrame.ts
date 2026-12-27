@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 import { parseDemoMessage, toLandingMessage, type TourStep } from '@shared/api/demo/director-protocol'
 
 /** How long the demo gets to report `ready` before the landing gives up and keeps the poster. */
@@ -19,9 +19,10 @@ interface DemoFrameOptions {
   /** Element whose proximity to the viewport triggers loading. */
   section: Ref<HTMLElement | null>
   frame: Ref<HTMLIFrameElement | null>
-  /** False on small screens or when the visitor asked to save data: the poster stays. */
+  /** False when the visitor asked to save data: the poster stays. */
   enabled: Ref<boolean>
-  demoUrl: string
+  tour: Ref<boolean>
+  demoUrl: MaybeRefOrGetter<string>
 }
 
 /** Runs `callback` once the browser is idle, so the iframe never competes with first paint. */
@@ -42,7 +43,7 @@ function whenIdle(callback: () => void): () => void {
  * the static poster for the rest of the visit when anything goes wrong (`error`,
  * `step-failed`, no `ready` in time) so the demo can never break silently.
  */
-export function useDemoFrame({ section, frame, enabled, demoUrl }: DemoFrameOptions) {
+export function useDemoFrame({ section, frame, enabled, tour, demoUrl }: DemoFrameOptions) {
   const status = ref<Status>('poster')
   const iframeSrc = ref<string | null>(null)
   const controlled = ref(false)
@@ -58,6 +59,7 @@ export function useDemoFrame({ section, frame, enabled, demoUrl }: DemoFrameOpti
     frame.value?.contentWindow?.postMessage(toLandingMessage(body), '*')
 
   const sendStep = (step: TourStep) => {
+    if (!tour.value) return
     sentStep = step
     post({ type: 'step', step })
   }
@@ -79,7 +81,7 @@ export function useDemoFrame({ section, frame, enabled, demoUrl }: DemoFrameOpti
   function load() {
     if (status.value !== 'poster') return
     status.value = 'loading'
-    iframeSrc.value = demoUrl
+    iframeSrc.value = toValue(demoUrl)
     readyTimer = setTimeout(fallBack, READY_TIMEOUT_MS)
   }
 
@@ -141,6 +143,8 @@ export function useDemoFrame({ section, frame, enabled, demoUrl }: DemoFrameOpti
     post({ type: 'resume' })
     sendStep(currentStep)
   }
+
+  watch(tour, () => goToStep(currentStep))
 
   onMounted(() => {
     window.addEventListener('message', onMessage)

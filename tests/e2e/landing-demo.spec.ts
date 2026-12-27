@@ -250,6 +250,41 @@ test.describe('Landing demo', () => {
     // READY_TIMEOUT_MS is 8s; allow headroom.
     await expect(page.getByRole('link', { name: 'Open the live demo' })).toBeVisible({ timeout: 20_000 })
     await expect(page.locator('iframe[title="Interactive Planify demo"]')).toHaveCount(0)
-    await expect(page.getByAltText(/Planify calendar showing the week/)).toBeVisible()
+    await expect(page.getByAltText(/Planify with events from several accounts/)).toBeVisible()
   })
 })
+
+for (const device of [{ name: 'phone', width: 390, height: 844 }, { name: 'small phone', width: 320, height: 568 }, { name: 'tablet', width: 768, height: 1024 }]) {
+  test.describe(`Landing demo on a ${device.name}`, () => {
+    test.use({ viewport: { width: device.width, height: device.height }, hasTouch: true })
+
+    test('shows the app in the size of the frame and is usable after a tap', async ({ page }) => {
+      await recordDemoMessages(page)
+      await page.goto('/')
+      await page.locator('#demo').scrollIntoViewIfNeeded()
+      await waitForMessage(page, 'ready')
+
+      const iframe = page.locator('iframe[title="Interactive Planify demo"]')
+      const demo = page.frameLocator('iframe[title="Interactive Planify demo"]')
+      const box = (await iframe.boundingBox())!
+      const inside = await demo.locator('body').evaluate(() => ({ width: window.innerWidth, sideways: document.documentElement.scrollWidth - window.innerWidth }))
+
+      expect(Math.abs(inside.width - box.width)).toBeLessThanOrEqual(1)
+      expect(inside.sideways).toBeLessThanOrEqual(0)
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(device.width)
+      expect(box.height + 64 + 44).toBeLessThanOrEqual(device.height)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+      await expect(demo.getByTestId('home-date')).toBeVisible()
+
+      await page.getByRole('button', { name: 'Tap to try it' }).tap()
+      await demo.getByRole('button', { name: 'Open menu' }).tap()
+      await demo.getByRole('complementary').getByRole('button', { name: 'Calendar', exact: true }).tap()
+      await expect(demo.getByRole('heading', { name: 'Calendar' })).toBeVisible()
+
+      await page.getByRole('button', { name: 'Done' }).tap()
+      await expect(page.getByRole('button', { name: 'Tap to try it' })).toBeVisible()
+      expect((await demoMessages(page)).filter((m) => m.type.startsWith('step') || m.type === 'error')).toEqual([])
+    })
+  })
+}
