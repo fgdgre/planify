@@ -1,7 +1,7 @@
 {
   const COLORS = {
     product: ['#6f5fb8', '#b3a6ee'], calendar: ['#2374d6', '#7db4ff'], notes: ['#c47a00', '#ffc061'], assistants: ['#c23d8f', '#ff8fcb'],
-    notifications: ['#d94a3d', '#ff958a'], accounts: ['#0c8f7c', '#5fd9c4'], settings: ['#5c6f8c', '#a9bddb'], landing: ['#4b9a2f', '#9bdc80'], platform: ['#8a5a3b', '#dcae8e'],
+    notifications: ['#d94a3d', '#ff958a'], accounts: ['#0c8f7c', '#5fd9c4'], settings: ['#5c6f8c', '#a9bddb'], landing: ['#4b9a2f', '#9bdc80'], platform: ['#8a5a3b', '#dcae8e'], tech: ['#0a83a8', '#67cdee'],
     widgets: ['#6f5fb8', '#b3a6ee'], features: ['#2374d6', '#7db4ff'], entities: ['#0c8f7c', '#5fd9c4'], functions: ['#c23d8f', '#ff8fcb'], tables: ['#c47a00', '#ffc061'],
   }
   const STATES = { draft: 'Draft, nobody confirmed it yet', current: 'Confirmed for the code as it is now', needs_check: 'Needs a check, the code changed after it was confirmed', replaced: 'Replaced by a newer text' }
