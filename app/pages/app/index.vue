@@ -135,7 +135,7 @@ await load()
               @add-note="addNoteTo(planned)"
             />
             <template v-for="planned in day.events" :key="planned.event.id">
-              <li v-if="freeBefore(planned.event.id)" class="border-t border-black/8 py-2 pl-[80px] text-sm @2xl:pl-[84px] text-black/60" data-testid="home-free">
+              <li v-if="freeBefore(planned.event.id)" class="border-t border-black/8 py-2 pl-[92px] text-sm text-black/60" data-testid="home-free">
                 Free {{ timesOf(freeBefore(planned.event.id)!.from, freeBefore(planned.event.id)!.to) }}
               </li>
               <li v-if="day.nowBefore === planned.event.id" class="flex items-center gap-2 text-xs leading-4 font-semibold text-red-700" data-testid="home-now">

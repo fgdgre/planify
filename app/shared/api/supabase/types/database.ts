@@ -864,7 +864,7 @@ export type Database = {
           user_id: string
         }[]
       }
-      event_filter_options: { Args: never; Returns: Json }
+      event_filter_options: { Args: Record<PropertyKey, never>; Returns: Json }
       feedback_check_in_due: {
         Args: Record<PropertyKey, never>
         Returns: boolean

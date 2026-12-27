@@ -144,3 +144,32 @@ test('the clock changes everywhere at once', async ({ page }) => {
   await page.getByTestId('supa-app-sidebar').getByText('Calendar', { exact: true }).click()
   await expect(page.locator('.sx__week-grid__hour-text').filter({ hasText: /AM/ }).first()).toBeAttached()
 })
+
+test('the start times on Home follow the clock and stay on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/demo/settings')
+  await page.getByTestId('clock-12h').click()
+  await expect(page.getByTestId('clock-example')).toHaveText('2:30 PM')
+
+  await page.goto('/demo')
+  const starts = page.getByTestId('home-event-start').filter({ hasText: /^\d{1,2}:\d{2} [AP]M$/ })
+  await expect(starts.first()).toBeVisible()
+  await expect(page.getByTestId('home-event-start').filter({ hasText: /^\d{2}:\d{2}$/ })).toHaveCount(0)
+
+  const textLeft = (el: Element) => {
+    const text = document.createRange()
+    text.selectNodeContents(el)
+    return Math.round(text.getBoundingClientRect().left)
+  }
+  const title = await page.getByTestId('home-event').first().getByRole('button').first().evaluate(textLeft)
+  expect(await page.getByTestId('home-free').first().evaluate(textLeft)).toBe(title)
+
+  const longest = await starts.first().evaluate((el) => {
+    el.textContent = '12:58 AM'
+    const text = document.createRange()
+    text.selectNodeContents(el)
+    return { lines: text.getClientRects().length, spare: el.clientWidth - text.getBoundingClientRect().width }
+  })
+  expect(longest.lines).toBe(1)
+  expect(longest.spare).toBeGreaterThanOrEqual(0)
+})

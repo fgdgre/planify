@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { setClock } from '@shared/lib/clock'
 import { mount } from '@vue/test-utils'
 import 'temporal-polyfill/global'
 
@@ -192,5 +193,9 @@ describe.each(ZONES)('stored days in %s', (zone) => {
     expect(timeOnDay(timed([21, 22], [22, 6]), day)).toBe('Until 06:00')
     expect(timeOnDay(timed([21, 22], [23, 6]), day)).toBe('All day')
     expect(timeOnDay(GOOGLE_TRIP, day)).toBe('All day')
+
+    setClock('12h')
+    expect(timeOnDay(timed([22, 16], [22, 17]), day)).toBe('4:00 PM')
+    expect(timeOnDay(timed([21, 22], [22, 6]), day)).toBe('Until 6:00 AM')
   })
 })
