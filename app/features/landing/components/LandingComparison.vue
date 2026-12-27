@@ -63,8 +63,8 @@ const goodFit = [
     </div>
 
     <div class="mt-12 overflow-x-auto rounded-[18px] border border-border">
-      <table class="w-full min-w-[760px] border-collapse text-left text-sm">
-        <thead>
+      <table class="w-full border-collapse text-left text-sm max-tablet:block">
+        <thead class="max-tablet:hidden">
           <tr class="bg-zinc-50">
             <th scope="col" class="w-[150px] p-4 font-semibold text-placeholder">&nbsp;</th>
             <th
@@ -78,15 +78,16 @@ const goodFit = [
             </th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="row in rows" :key="row.label" class="border-t border-border align-top">
-            <th scope="row" class="p-4 font-semibold">{{ row.label }}</th>
+        <tbody class="max-tablet:block">
+          <tr v-for="row in rows" :key="row.label" class="border-t border-border align-top max-tablet:block max-tablet:first:border-t-0">
+            <th scope="row" class="p-4 font-semibold max-tablet:block max-tablet:pb-2 max-tablet:text-base">{{ row.label }}</th>
             <td
               v-for="(value, index) in row.values"
               :key="products[index]"
-              class="p-4 leading-[1.5]"
+              class="p-4 leading-[1.5] max-tablet:block max-tablet:py-3"
               :class="index === 0 ? 'bg-primary-soft font-medium text-foreground' : 'text-placeholder'"
             >
+              <span class="mb-0.5 block text-[13px] font-semibold tablet:hidden" :class="index === 0 ? 'text-primary-deep' : 'text-foreground'">{{ products[index] }}</span>
               {{ value }}
             </td>
           </tr>

@@ -107,7 +107,7 @@ useMarketingSeo({
 </script>
 
 <template>
-  <div class="landing font-['Inter'] bg-white text-foreground">
+  <div class="landing font-['Inter','Inter_fallback',sans-serif] bg-white text-foreground">
     <LandingNav />
     <main>
       <LandingHero />

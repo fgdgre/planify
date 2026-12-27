@@ -2,11 +2,12 @@
 import { trackClick, trackSection } from '@shared/lib/analytics'
 import { ROUTES } from '@shared/constants/routes'
 import { landingEffects } from '../effects'
+import { useCalmMotion } from '../composables/useCalmMotion'
 import LandingHeroStage from './LandingHeroStage.vue'
 
-const words = ['client', 'work', 'personal', 'Google']
-const reducedMotion = usePreferredReducedMotion()
-const rotatingOn = computed(() => landingEffects.rotatingWord && reducedMotion.value !== 'reduce')
+const words = ['Google', 'client', 'work', 'personal']
+const isCalm = useCalmMotion()
+const rotatingOn = computed(() => landingEffects.rotatingWord && !isCalm.value)
 
 const activeWord = ref(0)
 const leavingWord = ref(-1)
@@ -60,22 +61,23 @@ onBeforeUnmount(() => {
         Connect your own AI assistant
       </span>
 
-      <h1 class="mx-auto mt-5 max-w-[820px] text-4xl leading-[1.05] font-semibold tracking-[-0.035em] tablet:text-6xl">
+      <h1 class="mx-auto mt-5 max-w-[820px] text-4xl leading-[1.05] font-semibold tracking-[-0.035em] tablet:text-5xl desk:text-6xl">
         All your
+        <span class="sr-only">Google</span>
         <span
-          v-if="rotatingOn"
           ref="wordBox"
-          class="inline-grid h-[calc(1lh+.22em)] justify-items-start overflow-hidden align-top -mb-[.22em] transition-[width] duration-600 ease-[cubic-bezier(.2,.8,.2,1)]"
+          aria-hidden="true"
+          class="relative inline-block h-[calc(1lh+.22em)] overflow-hidden align-top -mb-[.22em] transition-[width] duration-600 ease-[cubic-bezier(.2,.8,.2,1)]"
           :style="{ width: wordWidth || undefined }"
         >
           <b
             v-for="(word, index) in words"
             :key="word"
-            class="col-start-1 row-start-1 font-semibold whitespace-nowrap transition-[transform,opacity] duration-600 ease-[cubic-bezier(.2,.8,.2,1)]"
-            :class="index === activeWord ? 'opacity-100' : index === leavingWord ? '-translate-y-[150%] opacity-0' : 'translate-y-[150%] opacity-0'"
-          >{{ word }}</b>
+            :data-word="word"
+            class="inline-block font-semibold whitespace-nowrap transition-[transform,opacity] duration-600 ease-[cubic-bezier(.2,.8,.2,1)] before:content-[attr(data-word)]"
+            :class="[index > 0 && 'absolute top-0 left-0', index === activeWord ? 'opacity-100' : index === leavingWord ? '-translate-y-[150%] opacity-0' : 'translate-y-[150%] opacity-0']"
+          />
         </span>
-        <b v-else class="font-semibold">Google</b>
         calendars.<br>
         <em class="bg-linear-to-r from-primary-deep to-primary bg-clip-text text-transparent not-italic">One calm place.</em>
       </h1>
@@ -118,5 +120,9 @@ onBeforeUnmount(() => {
 .aurora span:nth-child(3) { width: 360px; height: 300px; left: 36%; top: 180px; background: #d9eefc; animation-duration: 26s; }
 @keyframes drift {
   to { transform: translate(60px, 40px) scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora span { animation: none; }
 }
 </style>

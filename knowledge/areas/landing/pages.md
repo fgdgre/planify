@@ -16,3 +16,9 @@ The home page explains the problem, shows the real app in a demo, compares Plani
 - No invented numbers of users and no made-up praise.
 - Facts about other products are read on their own pages, with the date. They change, so they need a new look from time to time.
 - When a feature changes, the home page, the questions, `llms.txt` and the privacy policy change with it.
+
+## Rules for motion
+
+Motion is an extra and never a condition for reading. Somebody who switched on "reduce motion" sees every text at once and nothing moves. The ready-made page can't know this setting, so the browser applies it after the page has loaded (`useCalmMotion`). An earlier version decided too early, and most texts stayed invisible for these people.
+
+The headline keeps its height while its word changes. The page keeps room for text before the font arrives, so nothing jumps.

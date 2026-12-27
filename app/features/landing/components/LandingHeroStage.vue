@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { landingEffects } from '../effects'
+import { useCalmMotion } from '../composables/useCalmMotion'
 
 const sources = [
   { name: 'acme.com', info: 'Client calendar', icon: 'lucide:calendar', color: '#e5484d', x: 9, y: 14 },
@@ -33,8 +34,8 @@ const day = [
   { color: '#e2a336', width: 10 },
 ]
 
-const reducedMotion = usePreferredReducedMotion()
-const isMoving = computed(() => landingEffects.merge && reducedMotion.value !== 'reduce')
+const isCalm = useCalmMotion()
+const isMoving = computed(() => landingEffects.merge && !isCalm.value)
 </script>
 
 <template>

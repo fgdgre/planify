@@ -3,6 +3,15 @@
 
 /* Self-hosted Inter (variable, latin subset). The browser only downloads it on pages that use it. */
 @font-face {
+    font-family: 'Inter fallback';
+    src: local('Arial'), local('Roboto');
+    ascent-override: 90.49%;
+    descent-override: 22.56%;
+    line-gap-override: 0%;
+    size-adjust: 107.06%;
+}
+
+@font-face {
     font-family: 'Inter';
     font-style: normal;
     font-weight: 400 700;
