@@ -1,3 +1,4 @@
+import { setClock } from '@shared/lib/clock'
 import type { UserPreferences } from "@features/settings/types";
 
 export const useSettingsStore = defineStore('settings', () => {
@@ -9,6 +10,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
   const setUserPreferences = (value: UserPreferences | null) => {
     preferences.value = value
+    setClock(value?.clock)
   }
 
   return {

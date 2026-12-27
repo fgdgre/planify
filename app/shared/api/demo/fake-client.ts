@@ -2,6 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../supabase/types/database'
 import { FakeQueryBuilder, type FakeTable } from './fake-query'
+import { runFakeFilter } from './fake-filters'
 import { createSeed, DEMO_USER, DEMO_USER_ID, type DemoSeed } from './seed'
 import { API } from '@shared/constants/api'
 
@@ -51,10 +52,16 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
       onDelete: (removed) => {
         const ids = removed.map((event) => event.id)
         tables.note_events!.rows = tables.note_events!.rows.filter((link) => !ids.includes(link.calendar_event_id))
+        tables.event_guests!.rows = tables.event_guests!.rows.filter((guest) => !ids.includes(guest.event_id))
         tables.notifications!.rows.forEach((notification) => {
           if (ids.includes(notification.calendar_event_id)) notification.calendar_event_id = null
         })
       },
+    },
+    event_guests: {
+      primaryKey: 'email',
+      rows: seed.event_guests ?? [],
+      defaults: () => ({ user_id: DEMO_USER_ID, name: null, response: null }) satisfies Omit<Tables['event_guests']['Row'], 'event_id' | 'email'>,
     },
     notes: {
       primaryKey: 'id',
@@ -282,6 +289,8 @@ export function createFakeClient(seed: DemoSeed = createSeed(new Date())): DbCli
     auth: createFakeAuth(),
     functions: createFakeFunctions(),
     rpc: async (name: string, args: Record<string, unknown>) => {
+      const filtered = runFakeFilter(tables, name, args)
+      if (filtered) return filtered
       if (name !== 'dismiss_cancelled_event') return { data: null, error: { message: `Fake database: unknown function "${name}"` } }
       const events = tables.calendar_events!
       const target = events.rows.find((event) => event.id === args.target_event_id && event.status === 'cancelled')

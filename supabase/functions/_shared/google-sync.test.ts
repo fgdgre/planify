@@ -150,3 +150,23 @@ Deno.test('without keys for Google nothing is asked and no account is marked', q
   await assertRejects(() => Promise.reject(result.failure), Error, 'google_not_set_up')
   assertEquals(result.writes, [])
 })
+
+Deno.test('guests are stored after their events, and a hidden guest list changes nothing', quiet, async () => {
+  const guest = { email: 'priya@partner.example', displayName: 'Priya', responseStatus: 'accepted' }
+  const result = await sync({
+    stored: [],
+    listed: [googleEvent('open', 1, { attendees: [guest] }), googleEvent('alone', 2), googleEvent('hidden', 3, { attendeesOmitted: true })],
+  })
+
+  const names = result.writes.map((write) => write.table)
+  const [guests] = result.writes.filter((write) => write.table === 'replace_event_guests')
+
+  assertEquals(names.indexOf('calendar_events') < names.indexOf('replace_event_guests'), true)
+  assertEquals(guests!.body, {
+    account: 'acc',
+    events: [
+      { calendar_id: 'main', external_event_id: 'open', guests: [{ email: 'priya@partner.example', name: 'Priya', response: 'accepted' }] },
+      { calendar_id: 'main', external_event_id: 'alone', guests: [] },
+    ],
+  })
+})

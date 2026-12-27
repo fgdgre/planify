@@ -90,10 +90,10 @@ describe('seed', () => {
     expect(seed.google_accounts.every((a) => a.user_id === DEMO_USER_ID)).toBe(true)
   })
 
-  it('puts about fifteen events inside Monday to Friday of the current week and one on the next Monday, 9:00-17:00', () => {
+  it('puts about fifteen events inside Monday to Friday of the current week and two on the next Monday, 9:00-17:00', () => {
     expect(seed.calendar_events.length).toBeGreaterThanOrEqual(14)
-    expect(seed.calendar_events.length).toBeLessThanOrEqual(17)
-    expect(seed.calendar_events.filter((event) => new Date(event.start_at).getDate() === 26)).toHaveLength(1)
+    expect(seed.calendar_events.length).toBeLessThanOrEqual(18)
+    expect(seed.calendar_events.filter((event) => new Date(event.start_at).getDate() === 26)).toHaveLength(2)
 
     for (const event of seed.calendar_events) {
       const start = new Date(event.start_at)

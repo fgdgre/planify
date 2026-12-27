@@ -4,7 +4,7 @@ import type { Database } from '../supabase/types/database'
 type Tables = Database['public']['Tables']
 
 export type DemoSeed = {
-  [Table in 'calendar_events' | 'google_accounts' | 'note_events' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
+  [Table in 'calendar_events' | 'event_guests' | 'google_accounts' | 'note_events' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
 }
 
 export const DEMO_USER_ID = '00000000-0000-4000-8000-00000000d3a0'
@@ -29,6 +29,12 @@ const ACCOUNT_IDS = {
   personal: seedId('c', 3),
 } as const
 
+const ACCOUNT_EMAILS = {
+  acme: 'alex@acme.com',
+  studio: 'alex@studio.io',
+  personal: 'alex.morgan@gmail.com',
+} as const
+
 /** Same shape the settings page stores; mirrors the preset colours of the real app. */
 const color = (colorName: string, [r, g, b]: [number, number, number]) => ({
   colorName,
@@ -50,26 +56,43 @@ type EventSpec = {
   location?: string
   description?: string
   cancelled?: boolean
+  organizer?: DemoPerson
+  guests?: DemoPerson[]
+  answer?: 'accepted' | 'declined' | 'needsAction' | 'tentative'
+  call?: string
+  repeats?: string
 }
 
+const PEOPLE = {
+  priya: ['Priya Shah', 'priya@acme.com'],
+  jordan: ['Jordan Lee', 'jordan@studio.io'],
+  sam: ['Sam Rivera', 'sam.rivera@gmail.com'],
+  clinic: ['Smile Clinic', 'bookings@smileclinic.com'],
+  yoga: ['Studio Flow', 'hello@studioflow.com'],
+} as const
+type DemoPerson = keyof typeof PEOPLE
+
+const ACME_CALL = 'https://meet.google.com/pln-demo-q4s'
+
 const EVENT_SPECS: EventSpec[] = [
-  { key: 'standup-mon', title: 'Acme standup', day: 0, start: [9, 0], end: [9, 30], account: 'acme', description: 'Daily sync with the Acme product team.' },
+  { key: 'standup-mon', title: 'Acme standup', day: 0, start: [9, 0], end: [9, 30], account: 'acme', description: 'Daily sync with the Acme product team.', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
   { key: 'deep-work-mon', title: 'Deep work', day: 0, start: [10, 0], end: [12, 30], account: null, description: 'No meetings. Roadmap draft.' },
-  { key: 'studio-review', title: 'Studio review', day: 0, start: [14, 0], end: [15, 0], account: 'studio', location: 'Zoom' },
-  { key: 'standup-tue', title: 'Acme standup', day: 1, start: [9, 0], end: [9, 30], account: 'acme' },
-  { key: 'client-call', title: 'Client call', day: 1, start: [11, 0], end: [12, 0], account: 'acme', location: 'https://meet.google.com/pln-demo-q4s', description: 'Walk through the Q4 scope and open questions.' },
-  { key: 'design-sync', title: 'Design sync', day: 1, start: [11, 30], end: [12, 30], account: 'studio' },
-  { key: 'dentist', title: 'Dentist', day: 1, start: [16, 0], end: [17, 0], account: 'personal', location: 'Smile Clinic' },
-  { key: 'standup-wed', title: 'Acme standup', day: 2, start: [9, 0], end: [9, 30], account: 'acme' },
+  { key: 'studio-review', title: 'Studio review', day: 0, start: [14, 0], end: [15, 0], account: 'studio', location: 'Zoom', organizer: 'jordan', guests: ['jordan'], answer: 'accepted' },
+  { key: 'standup-tue', title: 'Acme standup', day: 1, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
+  { key: 'client-call', title: 'Client call', day: 1, start: [11, 0], end: [12, 0], account: 'acme', location: 'https://meet.google.com/pln-demo-q4s', description: 'Walk through the Q4 scope and open questions.', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted' },
+  { key: 'design-sync', title: 'Design sync', day: 1, start: [11, 30], end: [12, 30], account: 'studio', organizer: 'jordan', guests: ['jordan', 'sam'], answer: 'tentative' },
+  { key: 'dentist', title: 'Dentist', day: 1, start: [16, 0], end: [17, 0], account: 'personal', location: 'Smile Clinic', organizer: 'clinic' },
+  { key: 'standup-wed', title: 'Acme standup', day: 2, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
   { key: 'deep-work-wed', title: 'Deep work', day: 2, start: [13, 0], end: [16, 0], account: null },
-  { key: 'planning', title: 'Sprint planning', day: 3, start: [10, 0], end: [11, 30], account: 'acme', location: 'Office, room 2' },
-  { key: 'lunch', title: 'Lunch with Sam', day: 3, start: [12, 30], end: [13, 30], account: 'personal' },
+  { key: 'planning', title: 'Sprint planning', day: 3, start: [10, 0], end: [11, 30], account: 'acme', location: 'Office, room 2', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'needsAction' },
+  { key: 'lunch', title: 'Lunch with Sam', day: 3, start: [12, 30], end: [13, 30], account: 'personal', organizer: 'sam', guests: ['sam'], answer: 'accepted' },
   { key: 'prep', title: 'Prepare demo for Studio', day: 3, start: [15, 0], end: [16, 0], account: null, description: 'Slides and a click-through of the new flow.' },
-  { key: 'standup-fri', title: 'Acme standup', day: 4, start: [9, 0], end: [9, 30], account: 'acme' },
-  { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom', description: 'Join: https://zoom.us/j/5550100200' },
+  { key: 'standup-fri', title: 'Acme standup', day: 4, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
+  { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom', description: 'Join: https://zoom.us/j/5550100200', organizer: 'jordan', guests: ['jordan', 'priya'], answer: 'needsAction', call: 'https://zoom.us/j/5550100200' },
   { key: 'retro', title: 'Weekly retro', day: 4, start: [16, 0], end: [17, 0], account: null },
-  { key: 'standup-next', title: 'Acme standup', day: 7, start: [9, 0], end: [9, 30], account: 'acme' },
-  { key: 'yoga', title: 'Yoga class', day: 2, start: [16, 0], end: [17, 0], account: 'personal', location: 'Studio Flow', cancelled: true },
+  { key: 'standup-next', title: 'Acme standup', day: 7, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
+  { key: 'workshop', title: 'Studio workshop', day: 7, start: [13, 0], end: [15, 0], account: 'studio', location: 'Studio, big room', organizer: 'jordan', guests: ['jordan', 'sam'], answer: 'needsAction' },
+  { key: 'yoga', title: 'Yoga class', day: 2, start: [16, 0], end: [17, 0], account: 'personal', location: 'Studio Flow', cancelled: true, organizer: 'yoga', answer: 'accepted' },
 ]
 
 const FULL_DAY = 1
@@ -99,9 +122,9 @@ export function createSeed(now: Date): DemoSeed {
     new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + day, hour, minute).toISOString()
 
   const google_accounts: DemoSeed['google_accounts'] = [
-    { email: 'alex@acme.com', name: 'Alex Morgan (Acme)', id: ACCOUNT_IDS.acme, googleUserId: 'g-acme' },
-    { email: 'alex@studio.io', name: 'Alex Morgan (Studio)', id: ACCOUNT_IDS.studio, googleUserId: 'g-studio' },
-    { email: 'alex.morgan@gmail.com', name: 'Alex Morgan', id: ACCOUNT_IDS.personal, googleUserId: 'g-personal' },
+    { email: ACCOUNT_EMAILS.acme, name: 'Alex Morgan (Acme)', id: ACCOUNT_IDS.acme, googleUserId: 'g-acme' },
+    { email: ACCOUNT_EMAILS.studio, name: 'Alex Morgan (Studio)', id: ACCOUNT_IDS.studio, googleUserId: 'g-studio' },
+    { email: ACCOUNT_EMAILS.personal, name: 'Alex Morgan', id: ACCOUNT_IDS.personal, googleUserId: 'g-personal' },
   ].map(({ email, name, id, googleUserId }, index) => ({
     id,
     user_id: DEMO_USER_ID,
@@ -134,18 +157,27 @@ export function createSeed(now: Date): DemoSeed {
     end_at: at(dayOf(spec.day), spec.end),
     all_day: false,
     status: spec.cancelled ? 'cancelled' : 'confirmed',
-    response_status: null,
+    response_status: spec.answer ?? null,
     ical_uid: null,
-    creator_email: null,
-    organizer_email: null,
-    organizer_name: null,
+    creator_email: spec.organizer ? PEOPLE[spec.organizer][1] : null,
+    organizer_email: spec.organizer ? PEOPLE[spec.organizer][1] : spec.account ? ACCOUNT_EMAILS[spec.account] : null,
+    organizer_name: spec.organizer ? PEOPLE[spec.organizer][0] : null,
     html_link: null,
-    meeting_url: null,
-    recurring_event_id: null,
+    meeting_url: spec.call ?? null,
+    recurring_event_id: spec.repeats ?? null,
     etag: null,
     updated_at_google: null,
     synced_at: stamp,
   }))
+
+  const event_guests: DemoSeed['event_guests'] = EVENT_SPECS.flatMap((spec) => {
+    const guest = (email: string, name: string, response: string) => ({ event_id: eventId(spec.key), user_id: DEMO_USER_ID, email, name, response })
+    if (!spec.guests) return []
+    return [
+      ...spec.guests.map((person) => guest(PEOPLE[person][1], PEOPLE[person][0], 'accepted')),
+      ...(spec.account && spec.answer ? [guest(ACCOUNT_EMAILS[spec.account], 'Alex Morgan', spec.answer)] : []),
+    ]
+  })
 
   const note_events: DemoSeed['note_events'] = []
 
@@ -260,14 +292,13 @@ export function createSeed(now: Date): DemoSeed {
     }
   }
 
-  const jordan: [string, string] = ['Jordan Lee', 'jordan@studio.io']
-  const priya: [string, string] = ['Priya Shah', 'priya@acme.com']
+  const jordan: [string, string] = [...PEOPLE.jordan]
   const alex: [string, string] = ['Alex Morgan', 'alex@acme.com']
 
   const notifications: DemoSeed['notifications'] = [
     eventNotification(1, 'event_invited', 'studio-demo', jordan, 25, false),
     { ...eventNotification(2, 'event_invited', 'yoga', ['Studio Flow', 'hello@studioflow.com'], 70, false), type: 'event_cancelled' },
-    eventNotification(3, 'event_invited', 'planning', priya, 130, false),
+    eventNotification(3, 'event_invited', 'workshop', jordan, 130, false),
     eventNotification(4, 'event_created', 'client-call', alex, 60 * 26, true),
     otherNotification(5, {
       type: 'account_connected',
@@ -318,5 +349,5 @@ export function createSeed(now: Date): DemoSeed {
     activity(6, 'note_deleted', 'Old draft', null, 60 * 48),
   ]
 
-  return { google_accounts, calendar_events, note_events, notes, notifications, notification_preferences: [], activity_log, settings }
+  return { google_accounts, calendar_events, event_guests, note_events, notes, notifications, notification_preferences: [], activity_log, settings }
 }

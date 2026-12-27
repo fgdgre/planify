@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useUserStore } from '@entities/user'
 import { getSafeStorage } from '@shared/lib/safe-storage'
+import type { CalendarEventDisplay, EventFilter, EventFilterOptions } from '../types'
 
 const storageKey = (userId: string) => `planify:calendar-filters:${userId}`
 
@@ -19,6 +20,15 @@ export const useCalendarFiltersStore = defineStore('calendar-filters', () => {
 
   const hiddenSources = ref<string[]>([])
   const searchQuery = ref('')
+  const filter = ref<EventFilter>({})
+  const asList = ref(false)
+  const finding = ref(false)
+  const matchedIds = shallowRef<Set<string> | null>(null)
+  const found = shallowRef<CalendarEventDisplay[]>([])
+  const options = shallowRef<EventFilterOptions | null>(null)
+
+  const activeFilters = computed(() => (Object.keys(filter.value) as (keyof EventFilter)[]).filter((name) => filter.value[name]))
+  const isFiltering = computed(() => searchQuery.value.trim().length > 0 || activeFilters.value.length > 0)
 
   const save = () => {
     const userId = userStore.user?.id
@@ -54,9 +64,43 @@ export const useCalendarFiltersStore = defineStore('calendar-filters', () => {
     searchQuery.value = ''
   }
 
+  const setFilter = (change: Partial<EventFilter>) => {
+    filter.value = { ...filter.value, ...change }
+  }
+
+  const setAsList = (value: boolean) => {
+    asList.value = value
+  }
+
+  const setFinding = (value: boolean) => {
+    finding.value = value
+  }
+
+  const setMatches = (ids: Set<string> | null) => {
+    matchedIds.value = ids
+    if (!ids) finding.value = false
+  }
+
+  const setFound = (events: CalendarEventDisplay[]) => {
+    found.value = events
+  }
+
+  const setOptions = (value: EventFilterOptions) => {
+    options.value = value
+  }
+
+  const clearFilters = () => {
+    searchQuery.value = ''
+    filter.value = {}
+    asList.value = false
+    found.value = []
+    setMatches(null)
+  }
+
   const reset = () => {
     hiddenSources.value = []
-    searchQuery.value = ''
+    options.value = null
+    clearFilters()
   }
 
   watch(
@@ -70,11 +114,26 @@ export const useCalendarFiltersStore = defineStore('calendar-filters', () => {
   return {
     hiddenSources,
     searchQuery,
+    filter,
+    asList,
+    finding,
+    matchedIds,
+    found,
+    options,
+    activeFilters,
+    isFiltering,
     toggleSource,
     setSourceVisible,
     setGroupVisible,
     setSearchQuery,
     clearSearch,
+    setFilter,
+    setAsList,
+    setFinding,
+    setMatches,
+    setFound,
+    setOptions,
+    clearFilters,
     reset,
   }
 })
