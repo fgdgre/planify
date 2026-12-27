@@ -8,15 +8,15 @@ relates: [notifications.feed, calendar.google-sync]
 sources: [79, 84, 90]
 ---
 
-A person can connect a Telegram chat and get a message before each event with the time, the place, the meeting link and the first note.
+A person can connect a Telegram chat and get a message before each event with the title and the time. The place, the meeting link, the first note, the organizer and the account can be shown or left out.
 
 ## When a reminder is sent
 
-One to three times before the event: 5, 10, 15, 30 or 60 minutes, 15 by default. A job looks for due reminders every 5 minutes, so a message can come up to 5 minutes later than chosen. With the choice "5 minutes before" it can arrive just as the event starts. Each reminder is sent once; only after a crash it may come twice. All-day and cancelled events get none.
+One to three times before the event: 5, 10, 15, 30 or 60 minutes, 15 by default. A job looks for due reminders every 5 minutes, so a message can come up to 5 minutes later than chosen. With the choice "5 minutes before" it can arrive just as the event starts. Each reminder is sent once; only after a crash it may come twice. All-day, cancelled and declined events get none.
 
 ## News in Telegram
 
-What appears under Notifications can also come to Telegram, for each kind separately. New events, invitations and cancellations are on by default. Several changes at once come as one list. What was already read in the app is not sent, and neither is anything older than an hour.
+What appears under Notifications can also come to Telegram, for each kind separately. New events, invitations, moved and cancelled events and broken connections are on by default. Several changes at once come as one list. What was already read in the app is not sent, and neither is anything older than an hour.
 
 ## Connecting a chat
 
@@ -24,7 +24,7 @@ Settings gives a link with a one-time key that works for 15 minutes. Only a mixe
 
 ## Commands
 
-`/today` and `/tomorrow` show the day, `/settings` shows the choices, `/stop` disconnects.
+`/today` and `/tomorrow` show the day, with events that began earlier and still run, `/settings` shows the choices, `/stop` disconnects.
 
 ## Time zone
 

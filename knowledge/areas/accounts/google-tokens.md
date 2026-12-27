@@ -14,5 +14,5 @@ To load events, Planify holds a key for each connected Google account. This is t
 
 - The keys never reach the browser. The database gives the app every column of an account except the keys, even for its owner.
 - Assistants cannot read them.
-- Only server functions use them, and each checks first that the account belongs to the person who asks.
+- Only server functions use them. A function called by a person checks first that the account is theirs. The sync in the background has no person, so it needs a secret and uses the owner stored with the account.
 - Disconnecting an account in Settings deletes its key and its events from Planify.

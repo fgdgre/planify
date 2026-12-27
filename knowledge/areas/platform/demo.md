@@ -12,7 +12,7 @@ Visitors can try the real app on the landing page without an account. It is the 
 
 ## How it works
 
-The demo uses a small database in the memory of the browser that answers like the real one. It runs in a closed frame and never talks to our server. Closing the page deletes everything.
+The demo uses a small database in the memory of the browser that answers like the real one. It runs in a closed frame, on a phone as a page of its own, and never talks to our server. Closing the page deletes everything.
 
 ## Why not screenshots or a test account
 

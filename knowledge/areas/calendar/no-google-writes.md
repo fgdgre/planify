@@ -20,7 +20,9 @@ Planify only reads from Google Calendar. People edit Google events in Google, an
 
 The database lets a signed-in person add, change or delete only own events: rows with `is_internal` and without a Google account. Functions for assistants check the same and refuse Google events with an explanation.
 
-One exception touches only our copy: a person can take a cancelled Google event out of Planify. Google does not notice it.
+One exception touches only our copy: a person, or an assistant that may make changes, can take a cancelled Google event out of Planify. Google does not notice it.
+
+When an account is connected, Google also asks for permission to change events. Planify does not use it today. It is meant for a later feature that writes events to Google when the person asks for it.
 
 ## What is possible instead
 

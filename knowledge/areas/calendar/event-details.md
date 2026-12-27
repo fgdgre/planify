@@ -17,3 +17,7 @@ First the video link that Google keeps for the event. If there is none, a known 
 ## Why links open in the right Google account
 
 With several Google accounts in one browser, a plain link opens in the first one, and the person has to ask to be let in. Links to Google events and Google Meet therefore name the account the event came from. Links to other services stay as they are.
+
+## Declined meetings
+
+Planify keeps the answer the person gave in Google. A declined meeting stays in the calendar, dimmed, because hiding it could look like missing data. It gives no reminders and no notifications, and Telegram leaves it out of the day.

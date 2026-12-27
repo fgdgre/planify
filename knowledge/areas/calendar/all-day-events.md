@@ -13,7 +13,7 @@ An all-day event is a day, not a moment. If it is treated as a moment, people we
 ## The rule
 
 - Google stores the day after the last one as the end. Own events store the last day itself.
-- One helper reads both kinds and returns plain days. Everything that shows or saves an all-day event uses it, also the date pickers.
+- One helper of the app reads both kinds and returns plain days. Everything in the app that shows or saves an all-day event uses it, also the date pickers. The server functions have their own version of the same rule.
 - Never turn an all-day date into a local time.
 
 ## Why the two kinds are not stored the same way

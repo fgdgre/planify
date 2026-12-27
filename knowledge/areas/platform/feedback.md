@@ -8,7 +8,7 @@ relates: [platform.analytics]
 sources: [74]
 ---
 
-People can send an idea or a problem from Settings. A week after a Google account was connected, the dashboard also asks how it goes, at most once in 60 days.
+People can send an idea or a problem from Settings. A week after a Google account was connected, the dashboard also asks how it goes, at most once in 60 days after an answer or a dismissal.
 
 ## Rules
 
