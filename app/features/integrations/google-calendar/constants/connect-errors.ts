@@ -10,6 +10,7 @@ const GOOGLE_CONNECT_ERROR_MESSAGES: Record<string, string> = {
   invalid_state: 'This Google connection link is not valid. Please start again.',
   state_user_mismatch: 'This Google connection was started from a different Planify account.',
   no_refresh_token: 'Google did not grant offline access. Remove Planify from your Google account permissions and try again.',
+  google_not_set_up: 'Google is not set up here. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to connect accounts.',
   origin_not_allowed: 'This site is not allowed to connect Google accounts.',
 }
 

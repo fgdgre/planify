@@ -1,0 +1,207 @@
+name: planify
+
+x-local-keys:
+  jwt-secret: &jwt-secret planify-local-only-314a85bb8472bb35e40c35eb90fb56432a57
+  anon-key: &anon-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwbGFuaWZ5LWxvY2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMjk2MDAsImV4cCI6MjExNDM4MDgwMH0._ak7cWcm-iE51uUG8mPMq_9HlyYvVd-bxr1LTvxttO4
+  service-key: &service-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwbGFuaWZ5LWxvY2FsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5ODMyOTYwMCwiZXhwIjoyMTE0MzgwODAwfQ.qlauVc4ExdEbDBONMVkOi9qXX2owKLgtzBUyCabXP0Q
+  realtime-secret: &realtime-secret 82ee8d7805b9eb22142179969990ca2900a3617cc9158517d67784258906451bf1411b8483b57c7a1f75f7968fba4cd5
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-site: &site
+  NUXT_PUBLIC_SUPABASE_URL: http://localhost:${PLANIFY_API_PORT:-54321}
+  NUXT_PUBLIC_SUPABASE_ANON_KEY: *anon-key
+
+services:
+  app:
+    <<: *restart
+    build:
+      context: .
+      target: development
+    environment:
+      <<: *site
+      PLANIFY_IN_DOCKER: 1
+    ports:
+      - 127.0.0.1:${PLANIFY_PORT:-3000}:3000
+    volumes:
+      - .:/app
+      - packages:/app/node_modules
+      - nuxt:/app/.nuxt
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:3000/login/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+  db:
+    <<: *restart
+    image: public.ecr.aws/supabase/postgres:17.12.0.009
+    environment:
+      POSTGRES_PASSWORD: planify-local
+      PGPASSWORD: planify-local
+      JWT_SECRET: *jwt-secret
+      JWT_EXP: 3600
+    ports:
+      - 127.0.0.1:${PLANIFY_DB_PORT:-54322}:5432
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./docker/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-planify.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, 127.0.0.1]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  migrate:
+    image: public.ecr.aws/supabase/postgres:17.12.0.009
+    entrypoint: [sh, /migrate.sh]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: planify-local
+    volumes:
+      - ./docker/db/migrate.sh:/migrate.sh:ro
+      - ./docker/db/seed.sql:/seed.sql:ro
+      - ./supabase/migrations:/migrations:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+
+  auth:
+    <<: *restart
+    image: public.ecr.aws/supabase/gotrue:v2.199.0
+    environment:
+      API_EXTERNAL_URL: http://localhost:${PLANIFY_API_PORT:-54321}/auth/v1
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:planify-local@db:5432/postgres
+      GOTRUE_SITE_URL: http://localhost:${PLANIFY_PORT:-3000}
+      GOTRUE_URI_ALLOW_LIST: http://localhost:${PLANIFY_PORT:-3000}/**
+      GOTRUE_JWT_SECRET: *jwt-secret
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: true
+      GOTRUE_MAILER_AUTOCONFIRM: true
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_OAUTH_SERVER_ENABLED: true
+      GOTRUE_OAUTH_SERVER_AUTHORIZATION_PATH: /oauth/consent
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, http://127.0.0.1:9999/health]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  rest:
+    <<: *restart
+    image: public.ecr.aws/supabase/postgrest:v16.8
+    environment:
+      PGRST_DB_URI: postgres://authenticator:planify-local@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: *jwt-secret
+    depends_on:
+      db:
+        condition: service_healthy
+
+  realtime:
+    <<: *restart
+    image: public.ecr.aws/supabase/realtime:v2.190.20
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: planify-local
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
+      DB_ENC_KEY: planify-realtime
+      API_JWT_SECRET: *jwt-secret
+      METRICS_JWT_SECRET: *jwt-secret
+      SECRET_KEY_BASE: *realtime-secret
+      SELF_HOST_TENANT_NAME: planify
+      SEED_SELF_HOST: 'true'
+      RUN_JANITOR: 'true'
+      APP_NAME: realtime
+      ERL_AFLAGS: -proto_dist inet_tcp
+      DNS_NODES: "''"
+      RLIMIT_NOFILE: '10000'
+      DISABLE_HEALTHCHECK_LOGGING: 'true'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  functions:
+    <<: *restart
+    image: public.ecr.aws/supabase/edge-runtime:v1.82.0
+    command: [start, --main-service, /home/deno/main]
+    environment:
+      SUPABASE_URL: http://gateway:8000
+      SUPABASE_ANON_KEY: *anon-key
+      SUPABASE_SERVICE_ROLE_KEY: *service-key
+      APP_BASE_URL: http://localhost:${PLANIFY_PORT:-3000}
+      APP_ALLOWED_ORIGINS: http://localhost:${PLANIFY_SITE_PORT:-4173}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: http://localhost:${PLANIFY_API_PORT:-54321}/functions/v1/google-oauth-callback
+      OAUTH_STATE_SECRET: *jwt-secret
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    volumes:
+      - ./supabase/functions:/home/deno/functions:ro
+      - ./docker/functions:/home/deno/main:ro
+      - functions-cache:/root/.cache/deno
+
+  gateway:
+    <<: *restart
+    image: nginx:1.29-alpine
+    ports:
+      - 127.0.0.1:${PLANIFY_API_PORT:-54321}:8000
+    volumes:
+      - ./docker/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [auth, functions, realtime, rest]
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, http://127.0.0.1:8000/health]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  site:
+    profiles: [site]
+    build:
+      context: .
+      target: site
+      args: *site
+    ports:
+      - 127.0.0.1:${PLANIFY_SITE_PORT:-4173}:4173
+
+  tests:
+    profiles: [tests]
+    init: true
+    ipc: host
+    build:
+      context: .
+      target: tests
+      args: *site
+
+volumes:
+  database:
+  functions-cache:
+  nuxt:
+  packages:

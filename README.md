@@ -139,6 +139,22 @@ Planify використовує Supabase tables:
 - User-confirmed "add to calendar" flow для AI-detected deadlines.
 - Conflict detection і smarter planning suggestions.
 
+## Запуск через Docker
+
+Потрібні лише Docker і Git. Одна команда піднімає застосунок, власну базу даних і приклади даних:
+
+```bash
+docker compose up
+```
+
+- Застосунок: `http://localhost:3000`, вхід `demo@planify.local` / `planify-demo-1`.
+- Ключі не потрібні, і нічого не звертається до справжньої системи.
+- Зайнятий порт 3000: `PLANIFY_PORT=3010 docker compose up`.
+- Усі тести: `docker compose run --rm tests`. Готовий сайт як на Netlify: `docker compose up site` (`http://localhost:4173`).
+- Почати з чистої бази: `docker compose down --volumes`.
+
+Докладніше: `pnpm kb read tech.docker`.
+
 ## Запуск локально
 
 Встановити залежності:

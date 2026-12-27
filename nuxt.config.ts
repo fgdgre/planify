@@ -12,7 +12,7 @@ const alias = {
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true },
+  devtools: { enabled: !process.env.PLANIFY_IN_DOCKER },
   ssr: true,
   experimental: { payloadExtraction: false },
   routeRules: {

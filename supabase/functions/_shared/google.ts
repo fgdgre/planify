@@ -55,6 +55,12 @@ export async function requireUser(authHeader: string | null) {
   return { user: data.user, supabase }
 }
 
+export const GOOGLE_NOT_SET_UP = 'google_not_set_up'
+
+export function requireGoogleSetup() {
+  if (!Deno.env.get('GOOGLE_CLIENT_ID') || !Deno.env.get('GOOGLE_CLIENT_SECRET')) throw new HttpError(503, GOOGLE_NOT_SET_UP)
+}
+
 export function buildGoogleAuthUrl(state: string) {
   const clientId = getEnv('GOOGLE_CLIENT_ID')
   const redirectUri = getEnv('GOOGLE_REDIRECT_URI')
@@ -183,6 +189,7 @@ export async function getGoogleProfile(accessToken: string) {
  * first (RLS), this is the second line of defence.
  */
 export async function ensureFreshAccessToken(googleAccountId: string, ownerUserId: string) {
+  requireGoogleSetup()
   const supabase = createAdminClient()
 
   const { data: account, error } = await supabase

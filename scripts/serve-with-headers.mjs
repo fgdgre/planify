@@ -108,7 +108,7 @@ export async function startServer({ dir = '.output/public', port = 0 } = {}) {
     createReadStream(file).pipe(res)
   })
 
-  await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve))
+  await new Promise((resolve) => server.listen(port, process.env.HOST ?? '127.0.0.1', resolve))
   return { server, url: `http://127.0.0.1:${server.address().port}` }
 }
 

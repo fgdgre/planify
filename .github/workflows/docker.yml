@@ -1,0 +1,32 @@
+name: Docker
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/docker.yml
+      - .nvmrc
+      - Dockerfile
+      - compose.yaml
+      - docker/**
+      - package.json
+      - pnpm-lock.yaml
+      - supabase/migrations/**
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Start from zero
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Start the app with an empty database
+        run: docker compose up --detach --build --wait app
+      - name: Sign in as the example person and read the example events
+        run: sh docker/check.sh
+      - name: Show what happened
+        if: failure()
+        run: docker compose logs --no-color --tail 80

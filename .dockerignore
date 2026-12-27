@@ -1,0 +1,16 @@
+**/.DS_Store
+**/*.log
+.claude
+.env
+.env.*
+.git
+.idea
+.nuxt
+.output
+dist
+docs
+knowledge/.site
+node_modules
+playwright-report
+supabase/.temp
+test-results
