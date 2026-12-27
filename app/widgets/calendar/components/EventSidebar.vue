@@ -55,11 +55,11 @@ const openInCalendar = () => {
 
 const { sourceOf } = useSources()
 const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
-const { meetingLinkOf, originalLinkOf } = useEventLinks()
+const { joinLinkOf, originalLinkOf } = useEventLinks()
 const showsActions = computed(() => {
   const event = selectedEvent.value
   if (!event || isEditable.value || isNotePanelOpen.value || loading.value) return false
-  return event.source === 'internal' || event.cancelled || !eventNotes.value.length || !isOnCalendar.value || Boolean(originalLinkOf(event) ?? meetingLinkOf(event))
+  return event.source === 'internal' || event.cancelled || !eventNotes.value.length || !isOnCalendar.value || Boolean(originalLinkOf(event) ?? joinLinkOf(event))
 })
 
 const filtersStore = useCalendarFiltersStore()
@@ -109,6 +109,8 @@ const handleNoteAction = (action: unknown) => {
     v-model="isOpen"
     :expanded="isNotePanelOpen"
     :title="sidebarTitle"
+    main-title="Note"
+    :main-subtitle="`For ${eventPreviewTitle}`"
     :loading
     loading-text="Loading event..."
     :show-footer="showFooter"
@@ -119,26 +121,19 @@ const handleNoteAction = (action: unknown) => {
     @submit="handleSubmit"
     @cancel="handleCancel"
   >
+    <template #main-actions>
+      <SupaDropdown
+        :items="noteActionItems"
+        :ui="{ trigger: 'w-9 h-9 min-w-9 pointer-coarse:size-11 pointer-coarse:min-w-11 p-0 justify-center border-none shadow-none!', menuContent: 'z-1000' }"
+        @update:model-value="handleNoteAction"
+      >
+        <template #menuTrigger>
+          <SupaIcon size="sm" name="pepicons-pencil:dots-y" />
+        </template>
+      </SupaDropdown>
+    </template>
+
     <template #main>
-      <div class="flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p class="text-sm font-medium text-foreground">Note</p>
-          <p class="truncate text-xs text-placeholder">
-            For {{ eventPreviewTitle }}
-          </p>
-        </div>
-
-        <SupaDropdown
-          :items="noteActionItems"
-          :ui="{ trigger: 'w-9 h-9 min-w-9 pointer-coarse:size-11 pointer-coarse:min-w-11 p-0 justify-center border-none shadow-none!', menuContent: 'z-1000' }"
-          @update:model-value="handleNoteAction"
-        >
-          <template #menuTrigger>
-            <SupaIcon size="sm" name="pepicons-pencil:dots-y" />
-          </template>
-        </SupaDropdown>
-      </div>
-
       <TabDetails
         v-model:title="formData.noteTitle"
         v-model:content="formData.noteContent"

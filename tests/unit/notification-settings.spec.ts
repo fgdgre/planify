@@ -8,7 +8,10 @@ const link = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock('@features/integrations/telegram/composables/telegram-link', () => ({ useTelegramLink: () => link.current }))
 
 const preferences = vi.hoisted(() => ({ current: null as unknown }))
-vi.mock('@entities/notification', () => ({ useNotificationPreferences: () => preferences.current }))
+vi.mock('@entities/notification', async () => ({
+  ...(await import('@entities/notification/constants/types')),
+  useNotificationPreferences: () => preferences.current,
+}))
 vi.mock('@entities/user', async () => {
   const { defineStore } = await import('pinia')
   const { ref } = await import('vue')
@@ -53,7 +56,7 @@ const SupaCheckbox = defineComponent({
 })
 
 const useLink = (overrides: Record<string, unknown> = {}) => {
-  const actions = { load: vi.fn(), connect: vi.fn(), toggleLead: vi.fn(), toggleDetail: vi.fn(), toggleNotification: vi.fn(), disconnect: vi.fn() }
+  const actions = { load: vi.fn(), connect: vi.fn(), toggleLead: vi.fn(), toggleDetail: vi.fn(), setNotifications: vi.fn(), disconnect: vi.fn() }
   link.current = {
     status: ref({ linked: false, username: null, leadMinutes: [15] }),
     connectUrl: ref(null),
@@ -69,21 +72,14 @@ const useLink = (overrides: Record<string, unknown> = {}) => {
   return actions
 }
 
-const SupaSwitch = defineComponent({
-  props: { modelValue: Boolean, disabled: Boolean },
-  emits: ['update:modelValue'],
-  setup: (props, { emit }) => () =>
-    h('button', { type: 'button', role: 'switch', 'aria-checked': props.modelValue, disabled: props.disabled, onClick: () => emit('update:modelValue', !props.modelValue) }),
-})
-
 const useSwitches = (overrides: Record<string, boolean> = {}) => {
-  const setSwitch = vi.fn()
-  const switches = ref({ event_created: true, event_invited: true, event_cancelled: true, event_deleted: true, account_connected: true, account_disconnected: true, preferences_updated: true, ...overrides })
-  preferences.current = { switches, loading: ref(false), error: ref(null), load: vi.fn(), setSwitch }
-  return { setSwitch }
+  const setSwitches = vi.fn()
+  const switches = ref({ event_created: true, event_invited: true, event_moved: true, event_cancelled: true, event_deleted: true, account_connected: true, account_disconnected: true, account_reconnect: true, preferences_updated: true, ...overrides })
+  preferences.current = { switches, loading: ref(false), error: ref(null), load: vi.fn(), setSwitches }
+  return { setSwitches }
 }
 
-const mountCard = () => mount(NotificationSettings, { global: { stubs: { ...formStubs, SupaCheckbox, SupaSwitch } } })
+const mountCard = () => mount(NotificationSettings, { global: { stubs: { ...formStubs, SupaCheckbox } } })
 
 describe('NotificationSettings', () => {
   beforeEach(() => {
@@ -196,17 +192,17 @@ describe('NotificationSettings', () => {
   })
 
   it('switches a notification type when its box is clicked', async () => {
-    const { toggleNotification } = useLink()
+    const { setNotifications } = useLink()
 
     await mountCard().find('[data-testid="telegram-notification-event_cancelled"]').setValue(true)
 
-    expect(toggleNotification).toHaveBeenCalledWith('event_cancelled')
+    expect(setNotifications).toHaveBeenCalledWith(['event_cancelled'], true)
   })
 
   it('lists the channels below what they send', () => {
     useLink()
 
-    expect(mountCard().findAll('h3').map((heading) => heading.text())).toEqual(['What you hear about', 'Notification channels'])
+    expect(mountCard().findAll('h3').map((heading) => heading.text())).toEqual(['Reminders', 'Changes', 'Notification channels'])
   })
 
   it('does not offer Telegram for a type that is off', () => {
@@ -220,10 +216,38 @@ describe('NotificationSettings', () => {
 
   it('switches a type for the signed-in user', async () => {
     useLink()
-    const { setSwitch } = useSwitches()
-    await mountCard().find('[data-testid="notification-event_invited"] [role="switch"]').trigger('click')
+    const { setSwitches } = useSwitches()
+    await mountCard().find('[data-testid="notification-event_invited"]').setValue(false)
 
-    expect(setSwitch).toHaveBeenCalledWith('user-1', 'event_invited', false)
+    expect(setSwitches).toHaveBeenCalledWith('user-1', { event_invited: false })
+  })
+
+  it('opens a group of types on demand and says how much of it is on', async () => {
+    useLink()
+    useSwitches({ account_connected: false })
+    const card = mountCard()
+    const accounts = card.get('[data-testid="notification-group-accounts"]')
+
+    expect(accounts.text()).toContain('2 of 3')
+    expect(card.find('[data-testid="notification-account_connected"]').exists()).toBe(false)
+
+    await accounts.get('button').trigger('click')
+    expect(card.find('[data-testid="notification-account_connected"]').exists()).toBe(true)
+  })
+
+  it('turns a whole group on, or off when all of it is on', async () => {
+    const { setNotifications } = useLink()
+    const { setSwitches } = useSwitches({ account_connected: false })
+    const card = mountCard()
+
+    await card.get('[data-testid="notification-all-accounts"]').trigger('change')
+    expect(setSwitches).toHaveBeenCalledWith('user-1', { account_connected: true, account_disconnected: true, account_reconnect: true })
+
+    await card.get('[data-testid="notification-all-settings"]').setValue(false)
+    expect(setSwitches).toHaveBeenLastCalledWith('user-1', { preferences_updated: false })
+
+    await card.get('[data-testid="telegram-all-events"]').trigger('change')
+    expect(setNotifications).toHaveBeenCalledWith(['event_created', 'event_cancelled'], true)
   })
 
   it('shows Loading until the status has loaded and keeps Connect off', () => {

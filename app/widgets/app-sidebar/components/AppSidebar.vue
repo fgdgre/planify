@@ -125,7 +125,7 @@ const sidebarFooterWrapper = computed(() =>
       :class="[
         sidebarTitle({
           open: isSidebarCollapsed && (!isSidebarHovered || !showOnHover),
-          class: 'pl-2 overflow-hidden',
+          class: 'pl-2 overflow-hidden border-b border-white/10',
         }),
       ]"
     >

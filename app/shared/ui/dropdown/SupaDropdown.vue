@@ -10,10 +10,19 @@ import {
   DropdownMenuTrigger,
 } from 'reka-ui'
 
+interface DropdownItem {
+  label: string
+  value: string
+  icon?: string
+  hint?: string
+  color?: string
+  count?: number
+}
+
 const props = withDefaults(
   defineProps<{
     label?: string
-    items?: { label: string; value: string; icon?: string }[]
+    items?: DropdownItem[]
     size?: 'sm' | 'md' | 'lg' | 'xl'
     menuAlign?: 'start' | 'center' | 'end'
     placeholder?: string
@@ -66,7 +75,7 @@ const currentItem = computed(() => props.items?.find((i) => i.value === selected
 
 const isDropdownOpen = ref(false)
 
-const selectItem = (item: { label: string; value: string; icon?: string }) => {
+const selectItem = (item: DropdownItem) => {
   isDropdownOpen.value = false
   selected.value = item.value
 }
@@ -137,14 +146,17 @@ watchEffect(() => {
               size="xs"
               :ui="{ icon: ui?.selectedItemIcon }"
             />
+            <span v-if="currentItem?.color" class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: currentItem.color }" />
             <p class="truncate">
-              {{ currentItem?.label }}
+              {{ currentItem?.label ?? selected }}
             </p>
             <!-- </template> -->
 
             <SupaButton
               v-if="clearable"
               icon="heroicons:x-mark"
+              :aria-label="`Clear ${placeholder ?? label ?? ''}`"
+              @pointerdown.stop
               @click.stop="clearSelectedItem"
               variant="transparent"
               :ui="{ button: 'w-min h-min p-[2px] ml-auto', icon: 'size-[14px] text-placeholder ' }"
@@ -188,21 +200,26 @@ watchEffect(() => {
           <div v-if="!(isEmpty || loading)" :class="[dropdownVariants.itemsList({ class: ui?.itemsList })]">
             <DropdownMenuItem
               v-for="(item, i) in items"
-              :key="item.label"
+              :key="item.value"
               :data-testid="'dropdown-menu-item' + '-' + i"
               :class="[dropdownVariants.menuContentItem({ color, disabled, class: ui?.menuItem })]"
               @click="selectItem(item)"
             >
               <slot name="menuItem" :item>
-                <div class="flex items-center gap-3">
+                <div class="flex min-w-0 items-center gap-3">
                   <SupaIcon v-if="item.icon" :name="item.icon" size="xs" />
-                  <p>
-                    {{ item.label }}
-                  </p>
+                  <span v-if="item.color" class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: item.color }" />
+                  <div class="min-w-0">
+                    <p class="truncate">
+                      {{ item.label }}
+                    </p>
+                    <p v-if="item.hint" class="truncate text-xs text-placeholder">{{ item.hint }}</p>
+                  </div>
                 </div>
               </slot>
 
-              <div class="flex items-center justify-center min-w-4 ml-auto">
+              <span v-if="item.count !== undefined" class="ml-auto shrink-0 pl-3 text-xs tabular-nums text-placeholder">{{ item.count }}</span>
+              <div class="flex items-center justify-center min-w-4" :class="item.count === undefined && 'ml-auto'">
                 <SupaIcon v-if="selected && item.value === selected" name="heroicons:check" size="xs" />
               </div>
             </DropdownMenuItem>

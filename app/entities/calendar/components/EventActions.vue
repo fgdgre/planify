@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { mainActionOf } from '../helpers/event-action'
 import { useEventLinks } from '../composables/event-links'
-import { endOf } from '../helpers/event-days'
 import type { CalendarEventDisplay } from '../types'
 
 const props = defineProps<{
@@ -21,10 +20,10 @@ const emit = defineEmits<{
   showInCalendar: []
 }>()
 
-const { meetingLinkOf, originalLinkOf } = useEventLinks()
+const { joinLinkOf, originalLinkOf } = useEventLinks()
 
 const isOwn = computed(() => props.event.source === 'internal')
-const meeting = computed(() => (props.event.cancelled || endOf(props.event).getTime() < Date.now() ? null : meetingLinkOf(props.event)))
+const meeting = computed(() => joinLinkOf(props.event))
 const original = computed(() => originalLinkOf(props.event))
 const main = computed(() => mainActionOf(props.event, meeting.value, Boolean(props.hasNotes)))
 

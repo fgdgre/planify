@@ -39,6 +39,14 @@ const notes = computed(() => [
 ])
 const kinds = computed(() => KINDS.map((kind) => ({ ...kind, count: options.value?.[kind.value] })))
 
+const fields = computed(() => [
+  { name: 'person' as const, label: 'Person', items: people.value },
+  { name: 'account' as const, label: 'Account', items: accounts.value },
+  { name: 'answer' as const, label: 'My answer', items: answers.value },
+  { name: 'note' as const, label: 'Notes', items: notes.value },
+  { name: 'kind' as const, label: 'More', items: kinds.value },
+])
+
 const isFocused = ref(false)
 const wrapper = useTemplateRef('wrapper')
 onClickOutside(wrapper, () => {
@@ -82,12 +90,12 @@ registerControls(calendarSearchControls, { setQuery: store.setSearchQuery })
         @update:model-value="search"
         @focus="isFocused = true"
       />
-      <div v-if="suggestions.length" class="absolute inset-x-0 top-full z-40 mt-1 rounded-lg border border-border bg-background p-1.5 shadow-lg" data-testid="search-suggestions">
+      <div v-if="suggestions.length" class="absolute inset-x-0 top-full z-40 mt-1 rounded-md border border-border bg-modal p-1 shadow-sm" data-testid="search-suggestions">
         <button
           v-for="suggestion in suggestions"
           :key="`${suggestion.field}-${suggestion.value}`"
           type="button"
-          class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-primary-soft pointer-coarse:min-h-11"
+          class="flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-foreground/5 pointer-coarse:min-h-11"
           @click="pick(suggestion)"
         >
           <span v-if="suggestion.color" class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: suggestion.color }" />
@@ -99,14 +107,23 @@ registerControls(calendarSearchControls, { setQuery: store.setSearchQuery })
     </div>
 
     <div class="flex items-center gap-2 max-tablet:-mx-3 max-tablet:overflow-x-auto max-tablet:px-3 max-tablet:[scrollbar-width:none] tablet:flex-wrap" v-bind="trackClick('calendar_filter')">
-      <SupaFilterChip :model-value="filter.person" label="Person" :options="people" empty-text="People appear here after the next sync with Google." test-id="filter-person" @update:model-value="store.setFilter({ person: $event })" />
-      <SupaFilterChip :model-value="filter.account" label="Account" :options="accounts" test-id="filter-account" @update:model-value="store.setFilter({ account: $event })" />
-      <SupaFilterChip :model-value="filter.answer" label="My answer" :options="answers" test-id="filter-answer" @update:model-value="store.setFilter({ answer: $event })" />
-      <SupaFilterChip :model-value="filter.note" label="Notes" :options="notes" test-id="filter-notes" @update:model-value="store.setFilter({ note: $event })" />
-      <SupaFilterChip :model-value="filter.kind" label="More" :options="kinds" test-id="filter-more" @update:model-value="store.setFilter({ kind: $event })" />
-      <button v-if="isFiltering" type="button" class="h-9 shrink-0 cursor-pointer px-2 text-sm font-medium text-primary-deep hover:underline" data-testid="filters-clear" @click="store.clearFilters()">
+      <SupaDropdown
+        v-for="field in fields"
+        :key="field.name"
+        :model-value="filter[field.name] ?? ''"
+        :items="field.items"
+        :placeholder="field.label"
+        clearable
+        menu-align="start"
+        :is-empty="!field.items.length"
+        empty-message="People appear here after the next sync with Google."
+        :ui="{ wrapper: 'shrink-0', trigger: 'max-w-52', menuContent: 'z-50 max-w-72', itemsList: 'max-h-72' }"
+        :test-id="`filter-${field.name}`"
+        @update:model-value="store.setFilter({ [field.name]: $event || undefined })"
+      />
+      <SupaButton v-if="isFiltering" variant="transparent" class="shrink-0" data-testid="filters-clear" @click="store.clearFilters()">
         Clear all
-      </button>
+      </SupaButton>
     </div>
   </div>
 </template>

@@ -22,8 +22,8 @@ test.describe('finding things by person', () => {
     await page.goto('/demo/calendar')
     await page.getByTestId('calendar-search').fill('dentist')
     await page.getByTestId('results-list').click()
-    await page.getByTestId('filter-more').click()
-    await page.getByRole('button', { name: /^Cancelled/ }).click()
+    await page.getByTestId('filter-kind').click()
+    await page.getByRole('menuitem', { name: /^Cancelled/ }).click()
 
     const results = page.getByTestId('calendar-results')
     await expect(results).toContainText('No event matches all of this.')
@@ -78,13 +78,59 @@ test('notes have groups, and filters find them by person', async ({ page }) => {
   await expect(page.getByTestId('note-card').filter({ hasText: 'Client call: Q4 scope' })).toBeVisible()
 })
 
-test('an invitation without an answer stands first', async ({ page }) => {
+test('notifications show their type, what waits for me, and can be filtered', async ({ page }) => {
   await page.goto('/demo/notifications')
-  await expect(page.getByTestId('notifications-needs-you').getByTestId('notification-row')).toContainText('Studio workshop')
+  const rows = page.getByTestId('notification-row')
+  const workshop = rows.filter({ hasText: 'Studio workshop' })
+  await expect(workshop).toHaveCount(1)
+  await expect(workshop.getByTestId('notification-type')).toHaveText('Invitation')
+  await expect(workshop.getByTestId('notification-needed')).toHaveText('Not answered')
 
-  await page.getByTestId('notifications-filter-changes').click()
-  await expect(page.getByTestId('notification-row')).toHaveCount(1)
-  await expect(page.getByTestId('notification-row')).toContainText('Yoga class')
+  await page.getByTestId('notifications-type').click()
+  await page.getByRole('menuitem', { name: 'Cancelled events' }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('Yoga class')
+
+  await page.getByRole('button', { name: 'Clear Type', exact: true }).click()
+  await expect(page.getByRole('menuitem')).toHaveCount(0)
+  await expect(workshop).toHaveCount(1)
+
+  await page.getByTestId('notifications-status').click()
+  await page.getByRole('menuitem', { name: /^Waiting for you/ }).click()
+  await expect(rows.getByTestId('notification-needed')).toHaveCount(await rows.count())
+  await expect(workshop).toHaveCount(1)
+})
+
+for (const width of [1440, 768, 390]) {
+  test(`only the page content scrolls, and the header is one line with the logo, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of ['', '/calendar', '/notes', '/notifications', '/settings']) {
+      await page.goto(`/demo${path}`)
+      await expect(page.getByTestId('page-header')).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      expect(await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]), path).toEqual([0, 0])
+      expect((await page.getByTestId('page-header').boundingBox())!.height, path).toBe(64)
+      expect((await page.locator('[data-testid="supa-app-sidebar"] > div').first().boundingBox())!.height, path).toBe(64)
+    }
+  })
+}
+
+test('the buttons for changed colors move nothing', async ({ page }) => {
+  await page.goto('/demo/settings')
+  const next = page.locator('#date-and-time')
+  const colors = page.locator('[data-testid^="color-source-"]').first()
+  await expect(colors).toBeVisible()
+  const top = () => next.evaluate((node) => (node as HTMLElement).offsetTop)
+  const before = await top()
+
+  await colors.locator('input[type="radio"]').last().check({ force: true })
+  await expect(page.getByTestId('colors-save')).toBeVisible()
+  await expect(page.getByTestId('colors-alike')).toBeVisible()
+  expect(await top()).toBe(before)
+
+  await page.getByTestId('colors-discard').click()
+  await expect(page.getByTestId('colors-save')).toHaveCount(0)
+  expect(await top()).toBe(before)
 })
 
 test('the clock changes everywhere at once', async ({ page }) => {

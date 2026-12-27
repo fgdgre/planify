@@ -47,8 +47,9 @@ const {
   <SupaSplitSidebar
     v-model="isOpen"
     expanded
-    :title="sidebarTitle"
-    :subtitle="lastActivityText"
+    :title="linkedEvents.length > 1 ? `Events (${linkedEvents.length})` : 'Event'"
+    :main-title="sidebarTitle"
+    :main-subtitle="lastActivityText"
     :loading
     loading-text="Loading note..."
     show-footer
@@ -69,8 +70,6 @@ const {
         auto-focus
       />
 
-      <div class="border-t border-border" />
-
       <SupaRichTextarea
         v-model="formData.content"
         label="Description"
@@ -80,33 +79,29 @@ const {
       />
     </template>
 
+    <template #context-actions>
+      <SupaButton
+        v-if="eventPickerOpen"
+        size="sm"
+        variant="transparent"
+        @click="discardEventPicker"
+      >
+        Discard
+      </SupaButton>
+
+      <SupaButton
+        v-else-if="linkedEvents.length && isEditable"
+        size="sm"
+        variant="transparent"
+        data-testid="note-add-event"
+        @click="openEventPicker()"
+        v-bind="trackClick('note_link_event')"
+      >
+        Add event
+      </SupaButton>
+    </template>
+
     <template #context>
-      <div class="flex items-center justify-between gap-2">
-        <p class="text-sm font-medium text-foreground">
-          {{ linkedEvents.length > 1 ? `Events (${linkedEvents.length})` : 'Event' }}
-        </p>
-
-        <SupaButton
-          v-if="eventPickerOpen"
-          size="sm"
-          variant="transparent"
-          @click="discardEventPicker"
-        >
-          Discard
-        </SupaButton>
-
-        <SupaButton
-          v-else-if="linkedEvents.length && isEditable"
-          size="sm"
-          variant="transparent"
-          data-testid="note-add-event"
-          @click="openEventPicker()"
-          v-bind="trackClick('note_link_event')"
-        >
-          Add event
-        </SupaButton>
-      </div>
-
       <div v-if="linkedEventLoading" class="text-sm text-placeholder">
         Loading events...
       </div>

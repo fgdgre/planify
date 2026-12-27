@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { groupByDay } from '@features/notification-center/helpers/by-day'
-import { typesOf } from '@features/notification-center/helpers/kinds'
+import { NOTIFICATION_PREFERENCE_KEYS, NOTIFICATION_TYPES } from '@entities/notification/constants/types'
+import { notificationLook } from '@features/notification-center/helpers/look'
 
 const now = new Date(2026, 11, 22, 10)
 const at = (day: number, hour: number) => ({ created_at: new Date(2026, 11, day, hour).toISOString() })
@@ -16,10 +17,11 @@ describe('notifications by day', () => {
     expect(groupByDay([], now)).toEqual([])
   })
 
-  it('every kind of notification has its filter, reminders only show under all', () => {
-    expect(typesOf('invitations')).toEqual(['event_invited', 'event_created'])
-    expect(typesOf('changes')).toContain('event_moved')
-    expect(typesOf('accounts')).toContain('account_reconnect')
-    expect(typesOf('all')).toBeNull()
+  it('every kind that can be turned off has a name, a group and its own look', () => {
+    expect(NOTIFICATION_TYPES.map(({ key }) => key)).toEqual([...NOTIFICATION_PREFERENCE_KEYS])
+    const looks = NOTIFICATION_TYPES.map(({ key }) => notificationLook({ type: key }))
+
+    expect(new Set(looks.map(({ label }) => label)).size).toBe(NOTIFICATION_TYPES.length)
+    expect(looks.every(({ icon }) => icon !== 'lucide:bell')).toBe(true)
   })
 })

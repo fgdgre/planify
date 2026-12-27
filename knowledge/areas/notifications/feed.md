@@ -2,7 +2,7 @@
 kind: feature
 state: draft
 title: Notifications in the app
-words: [needs you, filter, log, alerts, inbox, invited, new meeting, changes, bell, unread, repeating meeting, spam, too many]
+words: [not answered, waiting for you, type, needs you, filter, log, alerts, inbox, invited, new meeting, changes, bell, unread, repeating meeting, spam, too many]
 covers: [app/features/notification-center/**, app/entities/notification/**, supabase/migrations/20261215120000_recurring_event_notifications.sql, supabase/migrations/20261205120000_notification_types.sql, app/pages/app/notifications.vue]
 relates: [notifications.telegram, calendar.cancelled-events]
 sources: [67, 134]
@@ -10,9 +10,17 @@ sources: [67, 134]
 
 One page lists what changed in all connected calendars: new events, invitations, moved and cancelled meetings. It also lists changes of accounts and settings, own events that were created or deleted, and reminders sent to Telegram. Each kind except the reminders can be turned off in Settings.
 
-## What needs the person comes first
+## Each line names its type
 
-Invitations without an answer and accounts that must be connected again stand at the top as "Needs you", until they are answered or the meeting is over. Everything else is one quiet line, by day. Big cards looked empty and hid how little really needs attention.
+The type stands in its own column with its own color, so the list can be read by type or by day. The filter and the switches in Settings use the same types: a new type is one more entry in one list.
+
+## What waits for the person
+
+Invitations without an answer are marked "Not answered", and lost accounts "Connect again". The mark stays on the line itself, and a filter shows only these lines. A separate section on top was tried and removed: it took events out of their day and looked like a second list.
+
+## Switches
+
+Types are in groups that open and close, with one column for each channel. A new channel is one more column, and a whole group can be switched at once.
 
 ## Moved meetings
 

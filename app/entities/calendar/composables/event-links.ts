@@ -1,3 +1,4 @@
+import { endOf } from '../helpers/event-days'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { isDemoMode } from '@shared/api/demo'
 import { isHttpsUrl } from '@shared/lib/html/sanitize'
@@ -23,5 +24,7 @@ export const useEventLinks = () => {
     return link && isHttpsUrl(link) ? withGoogleAccount(link, accountEmailOf(event)) : null
   }
 
-  return { meetingLinkOf, originalLinkOf }
+  const joinLinkOf = (event: CalendarEventDisplay) => (event.cancelled || endOf(event).getTime() < Date.now() ? null : meetingLinkOf(event))
+
+  return { joinLinkOf, meetingLinkOf, originalLinkOf }
 }

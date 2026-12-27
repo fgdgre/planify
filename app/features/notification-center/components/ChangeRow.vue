@@ -3,8 +3,6 @@ import type { Change } from '../helpers/to-change'
 
 defineProps<{
   change: Change
-  source?: { label: string; color: string }
-  showAuthor?: boolean
 }>()
 
 defineEmits<{ open: []; read: [] }>()
@@ -24,13 +22,10 @@ const TONES = { info: 'text-primary-deep', gone: 'text-red-700', new: 'text-emer
         <span class="block text-sm leading-5 text-black/60">
           <template v-if="change.before"><s>{{ change.before }}</s>{{ ' ' }}</template>
           <template v-if="change.when">{{ change.when }}, </template>
-          <template v-if="showAuthor && change.repeats">{{ change.repeats }}, </template>
-          <template v-if="showAuthor && change.author">{{ change.author }}, </template>
-          <template v-if="source"><span class="mr-1 inline-block size-2 rounded-full" :style="{ backgroundColor: source.color }" />{{ source.label }}, </template>{{ change.ago }}
+          {{ change.ago }}
         </span>
       </span>
     </button>
-    <slot />
     <button
       v-if="change.isUnread"
       type="button"

@@ -1,31 +1,9 @@
 <script setup lang="ts">
+import { trackClick } from '@shared/lib/analytics'
 import { timesOf } from '@shared/lib/clock'
 import { useEventColorSettings } from '@features/settings/composables/useEventColorSettings'
 
-const props = defineProps<{
-  saveSignal?: number
-  discardSignal?: number
-}>()
-
-const emit = defineEmits<{
-  'update:dirty': [boolean]
-  'update:saving': [boolean]
-}>()
-
 const { palette, sources, draft, isDirty, isLoading, isSaving, hexOf, isChosen, isOwnColor, isTaken, setColor, alike, save, discard } = useEventColorSettings()
-
-watch(isDirty, (value) => emit('update:dirty', value), { immediate: true })
-watch(isSaving, (value) => emit('update:saving', value), { immediate: true })
-
-watch(() => props.saveSignal, (value, prev) => {
-  if (value === undefined || value === prev) return
-  save()
-})
-
-watch(() => props.discardSignal, (value, prev) => {
-  if (value === undefined || value === prev) return
-  discard()
-})
 
 const PREVIEW = [
   { title: 'Weekly planning', start: 9, end: 10 },
@@ -82,12 +60,17 @@ const preview = computed(() => sources.value.map((source, index) => ({ ...source
         </fieldset>
       </div>
 
-      <p v-if="alike" class="rounded-md bg-amber-50 px-3.5 py-2.5 text-sm text-warning-deep" role="status" data-testid="colors-alike">
-        {{ alike[0] }} and {{ alike[1] }} look almost the same. Pick another color for one of them.
-      </p>
-
       <div>
-        <p class="mb-2 text-sm font-medium text-black/60">How it looks</p>
+        <div class="mb-2 flex h-9 items-center justify-between gap-3" data-testid="colors-actions">
+          <p v-if="alike" class="line-clamp-2 min-w-0 text-xs font-medium text-warning-deep tablet:text-sm" role="status" data-testid="colors-alike">
+            {{ alike[0] }} and {{ alike[1] }} look almost the same.
+          </p>
+          <p v-else class="truncate text-sm font-medium text-black/60">{{ isDirty ? 'Not saved yet' : 'How it looks' }}</p>
+          <div v-if="isDirty" class="flex shrink-0 items-center gap-1">
+            <SupaButton variant="transparent" :disabled="isSaving" data-testid="colors-discard" @click="discard">Discard</SupaButton>
+            <SupaButton color="primary" :loading="isSaving" data-testid="colors-save" v-bind="trackClick('settings_save')" @click="save">Save</SupaButton>
+          </div>
+        </div>
         <div class="grid gap-2 tablet:grid-cols-2">
           <div
             v-for="event in preview"

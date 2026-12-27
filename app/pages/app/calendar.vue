@@ -61,7 +61,7 @@ const RESULT_VIEWS = [
 
   <CalendarFilters />
 
-  <div ref="gridRef" class="planify-calendar min-h-0 overflow-hidden" :class="isList ? 'is-list shrink-0' : 'flex-1'">
+  <div ref="gridRef" class="planify-calendar relative min-h-0 overflow-hidden" :class="isList ? 'is-list shrink-0' : 'flex-1'">
     <ScheduleXCalendar :calendar-app="calendarApp">
       <template #headerContentRightPrepend>
         <div v-show="isFiltering" class="flex items-center gap-3 whitespace-nowrap">

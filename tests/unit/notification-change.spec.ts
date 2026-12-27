@@ -14,14 +14,14 @@ const notification = (over: Partial<AppNotification>): AppNotification => ({
 describe('toChange', () => {
   it('shows a moved meeting with its old and new time', () => {
     expect(toChange(notification({ type: 'event_moved', previous_start_at: local(24, 10) }), NOW)).toMatchObject({
-      title: 'Sprint planning', isGone: false, action: 'moved', before: 'Thu 24 Dec, 10:00', when: '11:00', ago: '2h ago', tone: 'info', isUnread: true,
+      title: 'Sprint planning', isGone: false, action: 'moved', before: 'Thu 24 Dec, 10:00', when: '11:00', ago: '2h ago', label: 'Moved', isUnread: true,
     })
     expect(toChange(notification({ type: 'event_moved', previous_start_at: local(23, 11) }), NOW)).toMatchObject({ before: 'Wed 23 Dec, 11:00', when: 'Thu 24 Dec, 11:00' })
   })
 
   it('crosses out what is gone, in a calm way', () => {
-    expect(toChange(notification({ type: 'event_cancelled' }), NOW)).toMatchObject({ isGone: true, action: 'cancelled', when: 'Thu 24 Dec, 11:00', tone: 'gone' })
-    expect(toChange(notification({ type: 'event_cancelled', recurring_event_id: 's', occurrence_count: 4 }), NOW).action).toBe('cancelled, 4 dates')
+    expect(toChange(notification({ type: 'event_cancelled' }), NOW)).toMatchObject({ isGone: true, action: 'cancelled', when: 'Thu 24 Dec, 11:00', label: 'Cancelled' })
+    expect(toChange(notification({ type: 'event_cancelled', recurring_event_id: 's', occurrence_count: 4 }), NOW).dates).toBe('4 dates')
   })
 
   it('keeps an all-day date free of times', () => {
@@ -30,8 +30,8 @@ describe('toChange', () => {
 
   it('says who did it and how it repeats', () => {
     const daily = { recurring_event_id: 's', recurrence_rule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', occurrence_count: 12 }
-    expect(toChange(notification({ ...daily, author_name: 'Priya' }), NOW)).toMatchObject({ author: 'Priya', repeats: 'Repeats weekly on Mon, Wed', action: 'added, 12 dates' })
-    expect(toChange(notification({}), NOW)).toMatchObject({ author: null, repeats: null, action: 'added' })
+    expect(toChange(notification({ ...daily, author_name: 'Priya' }), NOW)).toMatchObject({ author: 'Priya', repeats: 'Repeats weekly on Mon, Wed', dates: '12 dates' })
+    expect(toChange(notification({}), NOW)).toMatchObject({ author: null, repeats: null, dates: null, action: 'added' })
   })
 
   it('works for news without an event', () => {

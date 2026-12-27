@@ -34,7 +34,11 @@ const TABS: { value: NotesTab; label: string }[] = [
   { value: 'past', label: 'Past' },
   { value: 'alone', label: 'On their own' },
 ]
-const countOf = (value: NotesTab) => (value === 'all' ? totalOfAll.value : totals.value[value])
+const tabs = computed(() => TABS.map(({ value, label }) => ({ value, label: `${label} (${value === 'all' ? totalOfAll.value : totals.value[value]})` })))
+const fields = computed(() => [
+  { name: 'person' as const, label: 'Person', items: people.value },
+  { name: 'account' as const, label: 'Account', items: accounts.value },
+])
 
 const colorOf = (note: NoteCard) => (note.event_id ? sourceOf(note.event_account_id)?.color : undefined)
 
@@ -42,6 +46,7 @@ const refreshSoon = useDebounceFn(refresh, 300)
 watch(search, refreshSoon)
 watch(filter, refresh)
 watch(changes, refresh)
+watch([search, filter, tab], () => scrollContainer.value?.scrollTo({ top: 0 }))
 
 void loadOptions()
 await refresh()
@@ -56,42 +61,38 @@ const openCreateNote = () => router.replace({ query: { ...route.query, noteId: u
     </SupaButton>
   </Teleport>
 
-  <div ref="scrollContainer" class="flex flex-1 flex-col overflow-auto" data-testid="notes-scroll">
-    <div class="flex gap-2 px-3 pt-3 max-tablet:flex-col tablet:flex-wrap tablet:items-center tablet:px-4">
-      <SupaInput
-        :model-value="search"
-        placeholder="Search notes and people"
-        leading-icon="lucide:search"
-        test-id="notes-search"
-        :ui="{ wrapper: 'w-full tablet:w-72' }"
-        @update:model-value="store.setSearch($event)"
+  <div class="flex shrink-0 items-center gap-2 border-b border-border px-3 py-3 max-tablet:flex-col max-tablet:items-stretch tablet:flex-wrap tablet:px-4" data-testid="notes-toolbar">
+    <div class="max-tablet:-mx-3 max-tablet:overflow-x-auto max-tablet:px-3 max-tablet:[scrollbar-width:none]">
+      <SupaSegmented :model-value="tab" :options="tabs" test-id-prefix="notes-tab" class="w-max whitespace-nowrap" @update:model-value="show" />
+    </div>
+    <SupaInput
+      :model-value="search"
+      placeholder="Search notes and people"
+      leading-icon="lucide:search"
+      test-id="notes-search"
+      :ui="{ wrapper: 'w-full tablet:w-72' }"
+      @update:model-value="store.setSearch($event)"
+    />
+    <div class="flex items-center gap-2">
+      <SupaDropdown
+        v-for="field in fields"
+        :key="field.name"
+        :model-value="filter[field.name] ?? ''"
+        :items="field.items"
+        :placeholder="field.label"
+        clearable
+        menu-align="start"
+        :is-empty="!field.items.length"
+        empty-message="People appear here after the next sync with Google."
+        :ui="{ trigger: 'max-w-52', menuContent: 'z-50 max-w-72', itemsList: 'max-h-72' }"
+        :test-id="`notes-${field.name}`"
+        @update:model-value="store.setFilter({ [field.name]: $event || undefined })"
       />
-      <div class="flex items-center gap-2">
-        <SupaFilterChip :model-value="filter.person" label="Person" :options="people" empty-text="People appear here after the next sync with Google." test-id="notes-person" @update:model-value="store.setFilter({ person: $event })" />
-        <SupaFilterChip :model-value="filter.account" label="Account" :options="accounts" test-id="notes-account" @update:model-value="store.setFilter({ account: $event })" />
-        <button v-if="isFiltering" type="button" class="h-9 shrink-0 cursor-pointer px-2 text-sm font-medium text-primary-deep hover:underline" @click="store.clearFilters()">
-          Clear all
-        </button>
-      </div>
+      <SupaButton v-if="isFiltering" variant="transparent" @click="store.clearFilters()">Clear all</SupaButton>
     </div>
+  </div>
 
-    <div class="sticky top-0 z-10 flex shrink-0 gap-5 overflow-x-auto border-b border-border bg-background px-3 pt-1 [scrollbar-width:none] tablet:px-4" role="tablist" aria-label="Notes">
-      <button
-        v-for="option in TABS"
-        :key="option.value"
-        type="button"
-        role="tab"
-        class="flex h-11 min-w-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 text-sm font-medium transition-colors"
-        :class="tab === option.value ? 'border-primary-deep text-primary-deep' : 'border-transparent text-black/60 hover:text-black'"
-        :aria-selected="tab === option.value"
-        :data-testid="`notes-tab-${option.value}`"
-        @click="show(option.value)"
-      >
-        {{ option.label }}
-        <span class="text-xs font-normal tabular-nums opacity-80">{{ countOf(option.value) }}</span>
-      </button>
-    </div>
-
+  <div ref="scrollContainer" class="relative flex min-h-0 flex-1 flex-col overflow-auto" data-testid="notes-scroll">
     <div class="flex flex-1 flex-col px-3 pb-12 tablet:px-4">
       <NotesList :color-of="colorOf" />
     </div>

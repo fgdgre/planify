@@ -1,24 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useNotificationPreferences, type NotificationPreferenceKey } from '@entities/notification'
+import { useNotificationPreferences } from '@entities/notification'
+import type { NotificationPreferenceKey } from '@entities/notification'
 import { useUserStore } from '@entities/user'
 import { TELEGRAM_MAX_REMINDERS, TelegramChannel, useTelegramLink } from '@features/integrations/telegram'
-
-const OPTIONS: { key: NotificationPreferenceKey; label: string; hint: string }[] = [
-  { key: 'event_created', label: 'New events', hint: 'Events added to your calendars, including ones you create.' },
-  { key: 'event_invited', label: 'Invitations', hint: 'Google events organized by someone else.' },
-  { key: 'event_moved', label: 'Moved events', hint: 'Google events that someone else moved to another time.' },
-  { key: 'event_cancelled', label: 'Cancelled events', hint: 'Google events removed by their organizer.' },
-  { key: 'event_deleted', label: 'Deleted events', hint: 'Events deleted in Planify.' },
-  { key: 'account_connected', label: 'Account connected', hint: 'A Google account added to Planify.' },
-  { key: 'account_disconnected', label: 'Account disconnected', hint: 'A Google account removed from Planify.' },
-  { key: 'account_reconnect', label: 'Broken connections', hint: 'A Google account Planify can no longer read.' },
-  { key: 'preferences_updated', label: 'Settings changed', hint: 'Colors and other preferences saved.' },
-]
+import NotificationTypes from './NotificationTypes.vue'
 
 const { user } = storeToRefs(useUserStore())
-const { switches, loading, error, load, setSwitch } = useNotificationPreferences()
+const { switches, loading, error, load, setSwitches } = useNotificationPreferences()
 const {
   status,
   connectUrl,
@@ -32,20 +22,12 @@ const {
   connect,
   toggleLead,
   toggleDetail,
-  toggleNotification,
+  setNotifications,
   disconnect,
 } = useTelegramLink()
 
-const changes = computed(() =>
-  OPTIONS.map((option) => ({
-    ...option,
-    isOn: switches.value[option.key],
-    telegram: notificationOptions.value.find(({ value }) => value === option.key),
-  })),
-)
-
-const toggle = (key: NotificationPreferenceKey, value: boolean) => {
-  if (user.value) setSwitch(user.value.id, key, value)
+const setInApp = (keys: NotificationPreferenceKey[], isOn: boolean) => {
+  if (user.value) setSwitches(user.value.id, Object.fromEntries(keys.map((key) => [key, isOn])))
 }
 
 watch(() => user.value?.id, (id) => id && load(id), { immediate: true })
@@ -56,13 +38,9 @@ onMounted(loadTelegram)
   <div class="space-y-8">
     <div class="space-y-4">
       <div>
-        <h3 class="text-base font-medium">What you hear about</h3>
-        <p class="mt-1 text-sm text-muted-foreground">
-          Choose the reminders and the news. They are sent to the channels connected below.
-        </p>
+        <h3 class="text-base font-medium">Reminders</h3>
+        <p class="mt-1 text-sm text-muted-foreground">Sent to the channels connected below.</p>
       </div>
-
-      <SupaInlineAlert v-if="error" color="error" icon="lucide:triangle-alert" :message="error" />
 
       <div class="divide-y divide-border rounded-md border border-border">
         <div class="space-y-3 p-4">
@@ -108,46 +86,20 @@ onMounted(loadTelegram)
             />
           </div>
         </div>
-
-        <div class="p-4">
-          <p class="text-sm font-medium">Tell me about changes</p>
-          <p class="text-xs text-muted-foreground">
-            The switch shows a change on the Notifications page. Tick a channel to get it there too. Your own actions always stay in the Log.
-          </p>
-        </div>
-
-        <div
-          v-for="change in changes"
-          :key="change.key"
-          class="flex items-center justify-between gap-4 p-4"
-          :data-testid="`notification-${change.key}`"
-        >
-          <div class="min-w-0">
-            <p class="text-sm font-medium">{{ change.label }}</p>
-            <p class="text-xs text-muted-foreground">{{ change.hint }}</p>
-          </div>
-
-          <div class="flex shrink-0 items-center gap-4">
-            <SupaCheckbox
-              v-if="change.telegram"
-              :model-value="change.telegram.checked && change.isOn"
-              label="Telegram"
-              :disabled="change.telegram.disabled || !change.isOn"
-              size="sm"
-              :test-id="`telegram-notification-${change.key}`"
-              @update:model-value="toggleNotification(change.key)"
-            />
-
-            <SupaSwitch
-              :model-value="change.isOn"
-              :disabled="loading"
-              color="primary"
-              :aria-label="change.label"
-              @update:model-value="(value) => toggle(change.key, Boolean(value))"
-            />
-          </div>
-        </div>
       </div>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <h3 class="text-base font-medium">Changes</h3>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Choose where you hear about each change. Your own actions always stay in the Log.
+        </p>
+      </div>
+
+      <SupaInlineAlert v-if="error" color="error" icon="lucide:triangle-alert" :message="error" />
+
+      <NotificationTypes :switches="switches" :loading="loading" :telegram="notificationOptions" @app="setInApp" @telegram="setNotifications" />
     </div>
 
     <div class="space-y-4">

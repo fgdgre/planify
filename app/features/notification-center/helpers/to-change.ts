@@ -7,6 +7,8 @@ export interface Change {
   id: string
   icon: string
   tone: 'info' | 'gone' | 'new'
+  label: string
+  tint: string
   title: string
   isGone: boolean
   action: string
@@ -16,6 +18,7 @@ export interface Change {
   isUnread: boolean
   author: string | null
   repeats: string | null
+  dates: string | null
 }
 
 const ACTIONS: Record<string, string> = {
@@ -53,20 +56,24 @@ const agoOf = (iso: string, now: Date) => {
 export const toChange = (notification: AppNotification, now: Date): Change => {
   const { type, event_start_at: start, previous_start_at: previous, all_day: allDay, occurrence_count: count } = notification
   const isSameDay = Boolean(start && previous && !allDay && dayOf(start, false) === dayOf(previous, false))
-  const dates = (count ?? 0) > 1 ? `, ${count} dates` : ''
+  const { icon, label, tint } = notificationLook(notification)
+  const dates = (count ?? 0) > 1 ? `${count} dates` : null
 
   return {
     id: notification.id,
-    icon: notificationLook(notification).icon,
+    icon,
+    label,
+    tint,
     tone: GONE.includes(type) ? 'gone' : NEW.includes(type) ? 'new' : 'info',
     title: notification.title,
     isGone: GONE.includes(type),
-    action: ACTIONS[type] ? `${ACTIONS[type]}${dates}` : '',
+    action: ACTIONS[type] ? [ACTIONS[type], dates].filter(Boolean).join(', ') : '',
     before: previous ? momentOf(previous, allDay) : null,
     when: start ? (isSameDay ? timeOf(new Date(start)) : momentOf(start, allDay)) : notification.description ?? '',
     ago: agoOf(notification.created_at, now),
     isUnread: !notification.read_at,
     author: notification.author_name,
     repeats: notification.recurring_event_id ? describeRecurrence(notification.recurrence_rule) : null,
+    dates,
   }
 }
