@@ -3,7 +3,7 @@ kind: guard
 state: draft
 title: Signing in
 words: [captcha, turnstile, bot, robot, verify you are human, brute force, login, password, hacker steals account, reset, forgot, google sign-in, session, account takeover, redirect, do not remember password, locked out, email exists, enumeration]
-covers: [app/features/auth/**, app/shared/lib/safe-redirect.ts, supabase/functions/_shared/oauth-state.ts]
+covers: [app/features/auth/**, app/shared/lib/safe-redirect.ts, supabase/functions/_shared/oauth-state.ts, app/pages/login.vue, app/pages/signup.vue, app/pages/confirm.vue, app/pages/forgot-password.vue, app/pages/reset-password.vue]
 relates: [platform.text-safety, accounts.google-tokens]
 sources: [65, 113]
 ---
