@@ -62,6 +62,7 @@ export function normalizeGoogleEvent(event: any) {
     organizer_email: event.organizer?.email ?? null,
     organizer_name: event.organizer?.displayName ?? event.creator?.displayName ?? null,
     creator_email: event.creator?.email ?? null,
+    ical_uid: typeof event.iCalUID === 'string' && event.iCalUID ? event.iCalUID : null,
     html_link: event.htmlLink ?? null,
     meeting_url: googleMeetingUrl(event),
     etag: event.etag ?? null,

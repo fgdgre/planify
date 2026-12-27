@@ -95,3 +95,8 @@ Deno.test('normalizeGoogleEvent keeps the answer of the calendar owner', () => {
   assertEquals(normalizeGoogleEvent({ ...baseEvent, attendees: attendees.slice(0, 1) }).response_status, null)
   assertEquals(normalizeGoogleEvent(baseEvent).response_status, null)
 })
+
+Deno.test('normalizeGoogleEvent keeps the id a meeting has in every calendar', () => {
+  assertEquals(normalizeGoogleEvent({ ...baseEvent, iCalUID: 'abc@google.com' }).ical_uid, 'abc@google.com')
+  assertEquals(normalizeGoogleEvent(baseEvent).ical_uid, null)
+})

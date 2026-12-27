@@ -130,6 +130,7 @@ export function createSeed(now: Date): DemoSeed {
     all_day: false,
     status: spec.cancelled ? 'cancelled' : 'confirmed',
     response_status: null,
+    ical_uid: null,
     creator_email: null,
     organizer_email: null,
     organizer_name: null,

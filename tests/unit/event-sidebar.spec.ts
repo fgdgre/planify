@@ -116,4 +116,14 @@ describe('the event form', () => {
     expect(createNote).toHaveBeenCalledTimes(1)
     expect(linkNoteToEvents).toHaveBeenLastCalledWith('n1', ['e1'])
   })
+
+  it('opens an empty note when Home asks for one', async () => {
+    route.query = { eventId: 'e1', eventNoteId: 'new' }
+    const { formData, isNotePanelOpen } = effectScope().run(() => useEventSidebar())!
+    await settle()
+
+    expect(isNotePanelOpen.value).toBe(true)
+    expect(formData.value.noteId).toBe('')
+    expect(route.query).toEqual({ eventId: 'e1' })
+  })
 })

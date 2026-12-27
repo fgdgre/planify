@@ -21,6 +21,7 @@ import {
 } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import { API } from '@shared/constants/api'
+import { NEW_NOTE } from '@shared/constants/note-panel'
 import { eventFormErrors, moveEndWithStart } from '../helpers/event-form'
 import { applyTime, dateToTimeStr } from '../helpers/event-time'
 import { useSuggestedNoteTitle } from './note-title'
@@ -798,6 +799,11 @@ export const useEventSidebar = () => {
       }
 
       const notes = await fetchEventNotes(event.id)
+      if (queryValue('eventNoteId') === NEW_NOTE) {
+        await openNotePanel()
+        return
+      }
+
       const selectedNoteId = queryValue('eventNoteId') || formData.value.noteId
       const selectedNote = selectedNoteId ? notes.find((note) => note.id === selectedNoteId) : null
 
