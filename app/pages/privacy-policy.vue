@@ -23,6 +23,11 @@ const isCaptchaOn = Boolean(useRuntimeConfig().public.turnstileSiteKey)
     <p class="mt-4">
       We store only the data necessary to provide the service, such as
       connected Google account metadata, selected calendars, and synced events.
+      For each event we also store who organizes it and up to 100 guests: their
+      name, address and answer. You see them in the event and can find your
+      events by person. Only you can see them, AI assistants cannot, and we
+      never write to these people. They are deleted together with the event or
+      when you disconnect the Google account.
     </p>
 
     <p class="mt-4">

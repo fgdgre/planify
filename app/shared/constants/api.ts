@@ -2,6 +2,7 @@ export const API = {
   TABLES: {
     CALENDAR_EVENTS: 'calendar_events',
     GOOGLE_ACCOUNTS: 'google_accounts',
+    EVENT_GUESTS: 'event_guests',
     NOTES: 'notes',
     NOTE_EVENTS: 'note_events',
     NOTIFICATIONS: 'notifications',
@@ -12,6 +13,10 @@ export const API = {
   },
   RPC: {
     FEEDBACK_CHECK_IN_DUE: 'feedback_check_in_due',
+    FILTER_EVENTS: 'filter_events',
+    EVENT_FILTER_OPTIONS: 'event_filter_options',
+    NOTE_SECTIONS: 'note_sections',
+    FILTER_NOTES: 'filter_notes',
   },
   FUNCTIONS: {
     GOOGLE_OAUTH_START: 'google-oauth-start',

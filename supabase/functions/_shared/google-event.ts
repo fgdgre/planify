@@ -41,6 +41,33 @@ export function ownResponse(event: any): string | null {
   return typeof status === 'string' ? status : null
 }
 
+const GUESTS_PER_EVENT = 100
+const NAME_LENGTH = 200
+const EMAIL_LENGTH = 320
+const RESPONSES = ['needsAction', 'accepted', 'declined', 'tentative']
+
+export type Guest = { email: string; name: string | null; response: string | null }
+
+export function guestsOf(event: any): Guest[] | null {
+  if (event?.attendeesOmitted) return null
+  if (!Array.isArray(event?.attendees)) return []
+
+  const guests = new Map<string, Guest>()
+
+  for (const attendee of event.attendees) {
+    if (guests.size === GUESTS_PER_EVENT) break
+    if (typeof attendee?.email !== 'string' || attendee.resource) continue
+
+    const email = attendee.email.trim().toLowerCase()
+    if (email.length < 3 || email.length > EMAIL_LENGTH || guests.has(email)) continue
+
+    const name = typeof attendee.displayName === 'string' ? attendee.displayName.trim().slice(0, NAME_LENGTH) : ''
+    guests.set(email, { email, name: name || null, response: RESPONSES.includes(attendee.responseStatus) ? attendee.responseStatus : null })
+  }
+
+  return [...guests.values()]
+}
+
 export function normalizeGoogleEvent(event: any) {
   const startDateTime = event.start?.dateTime ?? null
   const endDateTime = event.end?.dateTime ?? null

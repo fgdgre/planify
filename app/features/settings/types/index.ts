@@ -1,3 +1,5 @@
+import type { ClockFormat } from '@shared/lib/clock'
+
 export type EventLightColors = {
   main: string
   container: string
@@ -14,5 +16,6 @@ export type EventsColorsMap = Record<string, EventColorConfig>
 export type UserPreferences = {
   eventsColors: EventsColorsMap
   timeZone?: string
+  clock?: ClockFormat
   accountNames?: Record<string, string>
 }

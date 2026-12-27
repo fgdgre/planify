@@ -1,3 +1,27 @@
+import type { Database } from '@shared/api/supabase/types/database'
+
+export type EventGuest = Database['public']['Tables']['event_guests']['Row']
+
+export type EventAnswer = 'needsAction' | 'accepted' | 'declined' | 'tentative'
+export type EventKind = 'call' | 'repeats' | 'all_day' | 'cancelled'
+
+export interface EventFilter {
+  person?: string
+  account?: string
+  answer?: EventAnswer
+  note?: 'with' | 'without'
+  kind?: EventKind
+}
+
+export type EventFilterOptions = {
+  people: { email: string; name: string | null; total: number }[]
+  accounts: Record<string, number>
+  answers: Partial<Record<EventAnswer, number>>
+  own: number
+  with_note: number
+  without_note: number
+} & Record<EventKind, number>
+
 export interface ViewDateRange {
   start: string // ISO string
   end: string   // ISO string
@@ -16,6 +40,10 @@ export interface CalendarEventDisplay {
   description?: string
   location?: string
   creator_email?: string
+  ical_uid?: string
+  organizer_email?: string
+  organizer_name?: string
+  answer?: EventAnswer
   html_link?: string
   meeting_url?: string
   /** Identifier used to assign per-account colors in ScheduleX */

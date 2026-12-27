@@ -1,6 +1,6 @@
 import { createAdminClient, ensureFreshAccessToken } from './google.ts'
 import { HttpError } from './http.ts'
-import { normalizeGoogleEvent, recurringEventIds } from './google-event.ts'
+import { type Guest, guestsOf, normalizeGoogleEvent, recurringEventIds } from './google-event.ts'
 import { type StoredOccurrence, checkMissingEvents, pairMovedOccurrences } from './google-reconcile.ts'
 import { rememberNewSeries } from './google-series.ts'
 
@@ -81,6 +81,7 @@ export async function syncAccountEvents(googleAccountId: string, ownerUserId: st
 
   const authorized = { headers: { Authorization: `Bearer ${accessToken}` } }
   const allRows: any[] = []
+  const guestLists: { calendar_id: string; external_event_id: string; guests: Guest[] }[] = []
   const cancelledRowIds: string[] = []
 
   for (const calendar of calendars ?? []) {
@@ -126,6 +127,9 @@ export async function syncAccountEvents(googleAccountId: string, ownerUserId: st
         ...normalized,
         synced_at: new Date().toISOString(),
       })
+
+      const guests = guestsOf(event)
+      if (guests) guestLists.push({ calendar_id: calendar.calendar_id, external_event_id: event.id, guests })
     }
   }
 
@@ -137,6 +141,15 @@ export async function syncAccountEvents(googleAccountId: string, ownerUserId: st
       })
 
     ensure(upsertError)
+  }
+
+  for (let start = 0; start < guestLists.length; start += UPDATE_CHUNK) {
+    const { error: guestsError } = await admin.rpc('replace_event_guests', {
+      account: account.id,
+      events: guestLists.slice(start, start + UPDATE_CHUNK),
+    })
+
+    ensure(guestsError)
   }
 
   for (let start = 0; start < cancelledRowIds.length; start += UPDATE_CHUNK) {
