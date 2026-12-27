@@ -3,6 +3,7 @@ import { trackClick } from '@shared/lib/analytics'
 import { ScheduleXCalendar } from '@schedule-x/vue'
 import { useCalendarApp, useCalendarSwipe } from '@widgets/calendar'
 import { CalendarSearch } from '@entities/calendar'
+import { useSyncOnReturn } from '@features/integrations/google-calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import { useTourTarget } from '@shared/api/demo'
 
@@ -17,6 +18,7 @@ const { calendarApp, goToDate, openEventView, refreshEvents, isRefreshing } = us
 const gridRef = useTemplateRef('gridRef')
 useTourTarget('calendarGrid', gridRef)
 useCalendarSwipe(gridRef, calendarApp)
+useSyncOnReturn()
 
 const route = useRoute()
 const router = useRouter()

@@ -23,7 +23,7 @@ watch(currentName, (value) => {
 </script>
 
 <template>
-  <form class="space-y-2" @submit.prevent="saveName">
+  <form class="flex items-end gap-2" @submit.prevent="saveName">
     <SupaInput
       v-model="name"
       label="Name in Planify"
@@ -32,7 +32,7 @@ watch(currentName, (value) => {
       :maxlength="ACCOUNT_NAME_MAX_LENGTH"
       :disabled="loading"
       :test-id="`account-name-${account.id}`"
-      :ui="{ label: 'text-xs' }"
+      :ui="{ wrapper: 'min-w-0 flex-1', label: 'text-xs font-normal text-placeholder' }"
     />
 
     <SupaButton
@@ -40,9 +40,11 @@ watch(currentName, (value) => {
       type="submit"
       size="sm"
       :loading="loading"
+      :ui="{ button: 'shrink-0 px-3' }"
+      aria-label="Save name"
       :test-id="`account-name-save-${account.id}`"
     >
-      Save name
+      Save
     </SupaButton>
   </form>
 </template>

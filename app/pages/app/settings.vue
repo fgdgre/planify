@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
 import { useTourTarget } from '@shared/api/demo'
-import { AccountNameField, EventColorSettings, TimeZoneSettings } from '@features/settings'
-import { NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
+import { EventColorSettings, TimeZoneSettings } from '@features/settings'
+import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
 
@@ -13,7 +13,9 @@ definePageMeta({
 
 const {
   accounts,
+  accountsStatus,
   isLoading,
+  isConnecting,
   connectGoogle,
   deleteAccount,
   isColorsDirty,
@@ -66,46 +68,15 @@ watch(() => route.hash, showFeedbackWhenAsked)
         <section id="integrations" class="scroll-mt-20 space-y-8 desk:scroll-mt-4">
           <h2 class="text-2xl font-semibold">Integrations</h2>
 
-          <div id="google-calendar" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
-            <div>
-              <h3 class="text-base font-medium">Google Calendar</h3>
-            </div>
-
-            <SupaButton
-              v-if="accounts.length < 3"
-              color="primary"
-              @click="connectGoogle"
-              v-bind="trackClick('settings_connect_google')"
-            >
-              Connect Google account
-            </SupaButton>
-
-            <p v-if="isLoading" class="text-sm text-muted-foreground">Loading...</p>
-
-            <div v-if="accounts.length" class="flex flex-col tablet:flex-row gap-4 w-full">
-              <div
-                v-for="account in accounts"
-                :key="account.id"
-                class="rounded-md border border-border p-4 space-y-2 flex-1"
-              >
-                <p class="font-semibold text-sm">{{ account.display_name || account.email }}</p>
-                <p class="text-xs text-muted-foreground">{{ account.email }}</p>
-                <AccountNameField :account="account" />
-                <SupaButton
-                  color="error"
-                  size="sm"
-                  :loading="isLoading"
-                  @click="deleteAccount(account.id)"
-                  v-bind="trackClick('settings_disconnect_google')"
-                >
-                  Delete account
-                </SupaButton>
-              </div>
-            </div>
-
-            <p v-else-if="!isLoading" class="text-sm text-muted-foreground">
-              No connected Google accounts yet.
-            </p>
+          <div id="google-calendar" class="scroll-mt-20 desk:scroll-mt-4">
+            <GoogleAccountSettings
+              :accounts="accounts"
+              :status="accountsStatus"
+              :is-busy="isLoading"
+              :is-connecting="isConnecting"
+              @connect="connectGoogle"
+              @disconnect="deleteAccount"
+            />
           </div>
 
           <div id="assistants" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">

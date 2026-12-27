@@ -1,22 +1,28 @@
-import { useGoogleCalendar, getGoogleConnectErrorMessage } from '@features/integrations/google-calendar'
+import { useConnectGoogle, useGoogleCalendar, getGoogleConnectErrorMessage } from '@features/integrations/google-calendar'
 import { EdgeFunctionError } from '@shared/api/edge-functions'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
 import { useSettings } from '@features/settings'
 import { useToast } from '@shared/lib/toast'
-import { isDemoMode } from '@shared/api/demo'
 
 const GOOGLE_QUERY_KEYS = ['google_code', 'google_state', 'google_error', 'google_connected'] as const
 
 export const useSettingsPage = () => {
   const route = useRoute()
   const router = useRouter()
-  const { connectGoogle: startGoogleConnection, completeGoogleConnection, fetchConnectedAccounts, deleteAccount, syncAllAccounts } = useGoogleCalendar()
+  const { completeGoogleConnection, fetchConnectedAccounts, deleteAccount, syncAllAccounts } = useGoogleCalendar()
+  const { connect: connectGoogle, isConnecting } = useConnectGoogle()
   const { getUserPreferences, syncAccountColors } = useSettings()
-  const { showToast, showSuccessToast, showErrorToast } = useToast()
+  const { showSuccessToast, showErrorToast } = useToast()
   const googleCalendarStore = useGoogleCalendarStore()
   const userStore = useUserStore()
-  const { accounts, isLoading } = storeToRefs(googleCalendarStore)
+  const { accounts, accountsLoaded, isLoading } = storeToRefs(googleCalendarStore)
+
+  const isAccountsRequestDone = ref(false)
+  const accountsStatus = computed(() => {
+    if (accountsLoaded.value) return 'ready'
+    return isAccountsRequestDone.value ? 'failed' : 'loading'
+  })
 
   const isColorsDirty = ref(false)
   const isColorsSaving = ref(false)
@@ -69,16 +75,6 @@ export const useSettingsPage = () => {
     }
   }
 
-  /** The demo has no real Google to send the visitor to, so say so instead of failing quietly. */
-  const connectGoogle = async () => {
-    if (isDemoMode()) {
-      showToast({ title: "Connecting accounts isn't available in the demo", color: 'primary', duration: 3000, showProgress: true })
-      return
-    }
-
-    await startGoogleConnection()
-  }
-
   onMounted(async () => {
     if (!userStore.user) return
 
@@ -87,6 +83,7 @@ export const useSettingsPage = () => {
     await getUserPreferences(userStore.user.id)
     // Settings is where accounts get connected and removed, so always show the fresh list here.
     await fetchConnectedAccounts({ force: true })
+    isAccountsRequestDone.value = true
     await syncAccountColors(userStore.user.id, googleCalendarStore.accounts)
 
     if (connected) {
@@ -97,7 +94,9 @@ export const useSettingsPage = () => {
 
   return {
     accounts,
+    accountsStatus,
     isLoading,
+    isConnecting,
     connectGoogle,
     deleteAccount,
     isColorsDirty,

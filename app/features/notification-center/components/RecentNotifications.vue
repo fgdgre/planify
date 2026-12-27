@@ -15,7 +15,7 @@ await load()
   <div ref="listRef" class="flex flex-col gap-4" data-testid="dashboard-notifications">
     <div class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <h2 class="text-2xl leading-8 tablet:text-3xl tablet:leading-9 font-medium text-black">
+        <h2 class="text-xl leading-7 tablet:text-2xl tablet:leading-8 font-medium text-black">
           Recent notifications
         </h2>
         <span

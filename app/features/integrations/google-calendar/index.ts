@@ -1,2 +1,5 @@
 export { useGoogleCalendar } from './composables/useGoogleCalendar'
 export { getGoogleConnectErrorMessage } from './constants/connect-errors'
+export { useConnectGoogle } from './composables/connect-google'
+export { useSyncOnReturn } from './composables/sync-on-return'
+export { default as ConnectGoogleBlock } from './components/ConnectGoogleBlock.vue'

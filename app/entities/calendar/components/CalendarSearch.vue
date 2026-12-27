@@ -115,7 +115,7 @@ registerControls(calendarSearchControls, {
         v-if="!matches.length"
         class="px-3 py-4 text-sm text-muted-foreground text-center"
       >
-        No events match "{{ query }}"
+        No events match "{{ query }}" in the days shown.
       </div>
       <button
         v-for="event in matches"
