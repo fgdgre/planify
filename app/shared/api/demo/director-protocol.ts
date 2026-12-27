@@ -10,8 +10,11 @@ export const PROTOCOL_VERSION = 1
 export const LANDING_SOURCE = 'planify-landing'
 export const DEMO_SOURCE = 'planify-demo'
 
-export const TOUR_STEPS = [1, 2, 3, 4, 5, 6, 7] as const
+export const TOUR_STEPS = [1, 2, 3, 4, 5] as const
 export type TourStep = (typeof TOUR_STEPS)[number]
+
+export const DEMO_ACCOUNTS = ['acme.com', 'studio.io', 'gmail.com'] as const
+export type DemoAccount = (typeof DEMO_ACCOUNTS)[number]
 
 interface Envelope<S extends string> {
   source: S
@@ -23,10 +26,12 @@ export type LandingMessage =
   | (Envelope<typeof LANDING_SOURCE> & { type: 'resume' })
   /** The visitor chose to use the demo themselves (the frame ignores the pointer until then, so the demo cannot see it). */
   | (Envelope<typeof LANDING_SOURCE> & { type: 'take-control' })
+  | (Envelope<typeof LANDING_SOURCE> & { type: 'account'; name: DemoAccount; visible: boolean })
 
 export type DemoMessage =
   | (Envelope<typeof DEMO_SOURCE> & { type: 'ready' })
   | (Envelope<typeof DEMO_SOURCE> & { type: 'user-took-control' })
+  | (Envelope<typeof DEMO_SOURCE> & { type: 'accounts'; hidden: DemoAccount[] })
   | (Envelope<typeof DEMO_SOURCE> & { type: 'step-done'; step: TourStep })
   | (Envelope<typeof DEMO_SOURCE> & { type: 'step-ignored'; step: TourStep })
   | (Envelope<typeof DEMO_SOURCE> & { type: 'step-failed'; step: TourStep; reason: string })
@@ -44,6 +49,8 @@ export type LandingMessageBody = LandingMessage extends infer M
 export const isTourStep = (value: unknown): value is TourStep =>
   typeof value === 'number' && (TOUR_STEPS as readonly number[]).includes(value)
 
+const isDemoAccount = (value: unknown): value is DemoAccount => (DEMO_ACCOUNTS as readonly unknown[]).includes(value)
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
@@ -56,6 +63,9 @@ export function parseLandingMessage(data: unknown): LandingMessage | null {
   }
   if (data.type === 'step' && isTourStep(data.step)) {
     return { source: LANDING_SOURCE, version: PROTOCOL_VERSION, type: 'step', step: data.step }
+  }
+  if (data.type === 'account' && isDemoAccount(data.name) && typeof data.visible === 'boolean') {
+    return { source: LANDING_SOURCE, version: PROTOCOL_VERSION, type: 'account', name: data.name, visible: data.visible }
   }
 
   return null
@@ -71,6 +81,8 @@ export function parseDemoMessage(data: unknown): DemoMessage | null {
     case 'ready':
     case 'user-took-control':
       return { ...base, type: data.type }
+    case 'accounts':
+      return Array.isArray(data.hidden) && data.hidden.every(isDemoAccount) ? { ...base, type: 'accounts', hidden: data.hidden } : null
     case 'step-done':
     case 'step-ignored':
       return isTourStep(data.step) ? { ...base, type: data.type, step: data.step } : null

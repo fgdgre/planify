@@ -136,42 +136,29 @@ test.describe('Landing demo', () => {
     const demo = await openDemo(page)
     await expect(page.locator('iframe[title="Interactive Planify demo"]')).toHaveAttribute('sandbox', 'allow-scripts')
 
-    // 1: the week grid with seeded events.
+    await waitForMessage(page, 'accounts')
     await waitForMessage(page, 'step-done', 1)
-    await expect(demo.getByText('Acme standup').first()).toBeVisible({ timeout: STEP_TIMEOUT })
-
-    // 2: the tour creates a "Client call" today at 14:00 and shows it.
-    await scrollToStep(page, 2)
-    await waitForMessage(page, 'step-done', 2)
-    // The seed already has a Tuesday "Client call", so the created one makes it at least two.
-    await expect
-      .poll(() => demo.getByText('Client call').count(), { timeout: STEP_TIMEOUT })
-      .toBeGreaterThanOrEqual(2)
-
-    // The ghost cursor guided the click and typing.
+    await expect(demo.locator('.sx__event', { hasText: 'Design sync' }).first()).toBeVisible({ timeout: STEP_TIMEOUT })
     await expect(demo.locator('.tour-cursor--visible')).toHaveCount(1)
 
-    // 3: the notes sidebar of the Acme standup, with its note open.
+    await scrollToStep(page, 2)
+    await waitForMessage(page, 'step-done', 2)
+    await expect(demo.getByText('Note Design sync', { exact: false }).first()).toBeVisible({ timeout: STEP_TIMEOUT })
+
     await scrollToStep(page, 3)
     await waitForMessage(page, 'step-done', 3)
-    await expect(demo.getByText('Acme standup notes').first()).toBeVisible({ timeout: STEP_TIMEOUT })
+    await expect(demo.getByTestId('home-next')).toContainText('25 min')
+    await expect(demo.getByTestId('home-overlap')).toBeVisible()
 
-    // 4: calendar search typed "acme" and lists matches.
     await scrollToStep(page, 4)
     await waitForMessage(page, 'step-done', 4)
-    await expect(demo.locator('input[value="acme" i]').first()).toBeVisible({ timeout: STEP_TIMEOUT })
-    // Search results list each match with its date, e.g. "Oct 23, 9:00 AM".
-    await expect(demo.getByText(/^[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/).first()).toBeVisible()
+    await expect(demo.getByRole('heading', { name: 'Notifications' })).toBeVisible()
 
-    // 5: Home with the plan of the day.
     await scrollToStep(page, 5)
     await waitForMessage(page, 'step-done', 5)
-    await expect(demo.getByTestId('dashboard-schedule')).toBeVisible({ timeout: STEP_TIMEOUT })
-    await expect(demo.getByTestId('home-next')).toBeVisible()
+    await expect(demo.getByTestId('home-date')).toBeVisible()
+    await expect(demo.locator('.tour-cursor--visible')).toHaveCount(0)
 
-    await scrollToStep(page, 7)
-    await waitForMessage(page, 'step-done', 7)
-    await expect(demo.locator('#feedback h2')).toBeInViewport()
 
     const messages = await demoMessages(page)
     expect(messages.some((m) => m.type === 'ready')).toBe(true)
@@ -199,25 +186,24 @@ test.describe('Landing demo', () => {
     await waitForMessage(page, 'step-done', 2)
   })
 
-  test('replaying step 2 clears what it did and plays it again from scratch', async ({ page }) => {
+  test('replaying step 2 deletes its note and writes it again', async ({ page }) => {
     test.setTimeout(120_000)
 
     const demo = await openDemo(page)
     const stepDoneCount = (step: number) =>
       page.evaluate((step) => window.__demoMessages.filter((m) => m.type === 'step-done' && m.step === step).length, step)
-    const clientCalls = demo.locator('.sx__event', { hasText: 'Client call' })
 
     await scrollToStep(page, 2)
     await waitForMessage(page, 'step-done', 2)
-    await expect(clientCalls).toHaveCount(2)
-
     await scrollToStep(page, 3)
     await waitForMessage(page, 'step-done', 3)
+    await expect(demo.getByTestId('home-event').filter({ hasText: 'Design sync' }).getByTestId('home-event-note')).toHaveCount(1)
 
     await scrollToStep(page, 2)
-    await expect(demo.locator('input[placeholder="Event title"]')).toHaveValue('Client call', { timeout: STEP_TIMEOUT })
     await expect.poll(() => stepDoneCount(2), { timeout: STEP_TIMEOUT }).toBe(2)
-    await expect(clientCalls).toHaveCount(2)
+    await scrollToStep(page, 3)
+    await expect.poll(() => stepDoneCount(3), { timeout: STEP_TIMEOUT }).toBe(2)
+    await expect(demo.getByTestId('home-event').filter({ hasText: 'Design sync' }).getByTestId('home-event-note')).toHaveCount(1)
 
     const messages = await demoMessages(page)
     expect(messages.filter((m) => m.type === 'error' || m.type === 'step-failed')).toEqual([])

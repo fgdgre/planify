@@ -1,6 +1,6 @@
 import { useIntervalFn } from '@vueuse/core'
 import { useDb } from '@shared/api/supabase'
-import { resolveAppPath } from '@shared/api/demo'
+import { currentTime, resolveAppPath } from '@shared/api/demo'
 import { API } from '@shared/constants/api'
 import { ROUTES } from '@shared/constants/routes'
 import type { Note } from '@shared/types/note'
@@ -52,7 +52,7 @@ export const useDay = () => {
   const route = useRoute()
   const router = useRouter()
 
-  const now = ref(new Date())
+  const now = ref(currentTime())
   const notes = ref<Note[]>([])
   const links = ref<{ note_id: string; calendar_event_id: string }[]>([])
 
@@ -142,7 +142,7 @@ export const useDay = () => {
 
   const refreshClock = () => {
     const before = toLocalDay(now.value)
-    now.value = new Date()
+    now.value = currentTime()
     if (toLocalDay(now.value) !== before) void loadEvents()
   }
 

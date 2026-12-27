@@ -25,7 +25,7 @@ vi.mock('@shared/api/supabase', () => ({
     return { from: () => query }
   },
 }))
-vi.mock('@shared/api/demo', () => ({ resolveAppPath: (path: string) => path }))
+vi.mock('@shared/api/demo', () => ({ currentTime: () => new Date(), resolveAppPath: (path: string) => path }))
 vi.mock('@entities/user', () => ({ useUserStore: () => ({ user: ref({ id: 'u1' }) }) }))
 vi.mock('@entities/google-account', () => ({
   useGoogleCalendarStore: () => ({ accounts, accountsLoaded: ref(true), allEvents, get syncVersion() { return googleStore.syncVersion } }),

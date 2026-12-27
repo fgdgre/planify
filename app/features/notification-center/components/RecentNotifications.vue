@@ -1,12 +1,9 @@
 <script setup lang="ts">
-import { resolveAppPath, useTourTarget } from '@shared/api/demo'
+import { resolveAppPath } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
 import { useRecentNotifications } from '../composables/useRecentNotifications'
 
 const { changes, loading, error, unreadCount, load, open, read, readAll } = useRecentNotifications()
-
-const listRef = useTemplateRef('listRef')
-useTourTarget('recentNotifications', listRef)
 
 const TONES = { info: 'text-primary-deep', gone: 'text-red-700', new: 'text-emerald-700' }
 
@@ -14,7 +11,7 @@ await load()
 </script>
 
 <template>
-  <section id="changes" ref="listRef" class="scroll-mt-4" data-testid="dashboard-notifications">
+  <section id="changes" class="scroll-mt-4" data-testid="dashboard-notifications">
     <div class="flex min-h-8 items-center justify-between gap-3 pb-2">
       <h2 class="text-sm font-medium text-black/60">
         What changed

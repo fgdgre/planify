@@ -13,6 +13,11 @@ describe('parseLandingMessage', () => {
     expect(parseLandingMessage(landing({ type: 'take-control' }))).toEqual(landing({ type: 'take-control' }))
   })
 
+  it('accepts a known account to show or hide', () => {
+    const message = landing({ type: 'account', name: 'studio.io', visible: false })
+    expect(parseLandingMessage(message)).toEqual(message)
+  })
+
   it('accepts resume', () => {
     expect(parseLandingMessage(landing({ type: 'resume' }))).toEqual(landing({ type: 'resume' }))
   })
@@ -25,7 +30,9 @@ describe('parseLandingMessage', () => {
     ['other version', { ...landing({ type: 'resume' }), version: 2 }],
     ['missing version', { source: 'planify-landing', type: 'resume' }],
     ['step 0', landing({ type: 'step', step: 0 })],
-    ['step 8', landing({ type: 'step', step: 8 })],
+    ['step 6', landing({ type: 'step', step: 6 })],
+    ['an unknown account', landing({ type: 'account', name: 'evil.example', visible: true })],
+    ['an account without a state', landing({ type: 'account', name: 'studio.io' })],
     ['step as string', landing({ type: 'step', step: '1' })],
     ['unknown type', landing({ type: 'reset' })],
   ])('rejects %s', (_, data) => {
@@ -42,6 +49,8 @@ describe('parseDemoMessage', () => {
     demo({ type: 'ready' }),
     demo({ type: 'user-took-control' }),
     demo({ type: 'step-done', step: 3 }),
+    demo({ type: 'accounts', hidden: ['studio.io'] }),
+    demo({ type: 'accounts', hidden: [] }),
     demo({ type: 'step-ignored', step: 3 }),
     demo({ type: 'step-failed', step: 2, reason: 'boom' }),
     demo({ type: 'error', reason: 'boom' }),
@@ -55,6 +64,8 @@ describe('parseDemoMessage', () => {
     ['step-ignored with a bad step', demo({ type: 'step-ignored', step: 8 })],
     ['step-failed without reason', demo({ type: 'step-failed', step: 1 })],
     ['error with non-string reason', demo({ type: 'error', reason: 1 })],
+    ['accounts with an unknown name', demo({ type: 'accounts', hidden: ['evil.example'] })],
+    ['accounts without a list', demo({ type: 'accounts' })],
     ['unknown type', demo({ type: 'hello' })],
   ])('rejects %s', (_, data) => {
     expect(parseDemoMessage(data)).toBeNull()

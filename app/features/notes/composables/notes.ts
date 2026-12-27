@@ -327,7 +327,7 @@ export const useNotes = () => {
     return data
   }
 
-  const deleteNote = async (id: string) => {
+  const deleteNote = async (id: string, { silent = false } = {}) => {
     if(!userId.value) {
       useToast().showErrorToast({ title: 'Error', description: 'User not logged in' })
       return false
@@ -349,7 +349,7 @@ export const useNotes = () => {
     }
 
     notesStore.removeNote(id)
-    useToast().showSuccessToast({ title: 'Success', description: 'Note deleted successfully' })
+    if (!silent) useToast().showSuccessToast({ title: 'Success', description: 'Note deleted successfully' })
     return true
   }
 

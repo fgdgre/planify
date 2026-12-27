@@ -2,6 +2,7 @@
 import { trackClick } from '@shared/lib/analytics'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useSettingsStore } from '@features/settings'
+import { useTourTarget } from '@shared/api/demo'
 import { ACCOUNT_COLORS, INTERNAL_CALENDAR_COLOR, INTERNAL_SOURCE_ID, sourceIdOf, useCalendarFiltersStore } from '@entities/calendar'
 
 defineProps<{ collapsed?: boolean }>()
@@ -52,6 +53,10 @@ const planifyRows = computed(() => [
   },
 ])
 
+const TOUR_ROW = 1
+const googleButtons = useTemplateRef<HTMLButtonElement[]>('googleButtons')
+useTourTarget('accountToggle', computed(() => googleButtons.value?.[TOUR_ROW] ?? null))
+
 const isHidden = (id: string) => hiddenSources.value.includes(id)
 const allHidden = (rows: { id: string }[]) => rows.length > 0 && rows.every((row) => isHidden(row.id))
 
@@ -98,6 +103,7 @@ const toggleGroup = (rows: { id: string }[]) => {
         <button
           v-for="row in googleRows"
           :key="row.id"
+          ref="googleButtons"
           type="button"
           class="flex items-center gap-3 h-8 pl-3 pr-2 rounded-md text-sm cursor-pointer hover:bg-white/5"
           :class="isHidden(row.id) ? 'text-sidebar-foreground/40' : 'text-sidebar-foreground'"

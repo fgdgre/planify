@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
-import { useTourTarget } from '@shared/api/demo'
 import { EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
@@ -35,7 +34,6 @@ const CATEGORIES = [
 ]
 
 const scrollContainer = useTemplateRef<HTMLElement>('scrollContainer')
-useTourTarget('settingsPage', scrollContainer)
 const { activeSection, goToSection } = useSectionTabs(scrollContainer, CATEGORIES.map((category) => category.value))
 
 const route = useRoute()
