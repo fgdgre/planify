@@ -1,66 +1,30 @@
 <script lang="ts" setup>
-import { ref } from 'vue'
 import type { Note } from '@shared/types/note'
 
-const props = defineProps<{
+defineProps<{
   note: Note
-  clickable?: boolean
-  expandInline?: boolean
+  isOpen?: boolean
 }>()
 
-const emit = defineEmits<{
-  open: [note: Note]
-}>()
-
-const expanded = ref(false)
-
-const handleClick = () => {
-  if (!props.clickable) return
-  if (props.expandInline) {
-    expanded.value = !expanded.value
-    return
-  }
-  emit('open', props.note)
-}
+defineEmits<{ open: [note: Note] }>()
 </script>
 
 <template>
   <div
-    class="w-full rounded-md border border-border bg-placeholder/10 p-3 space-y-1 text-left"
-    :class="clickable && 'cursor-pointer transition-colors hover:border-primary/40 hover:bg-background'"
-    :role="clickable ? 'button' : undefined"
-    :tabindex="clickable ? 0 : undefined"
-    :aria-expanded="clickable && expandInline ? expanded : undefined"
+    role="button"
+    tabindex="0"
+    class="flex w-full cursor-pointer gap-3 rounded-lg border bg-background p-3 text-left transition-colors hover:border-primary"
+    :class="isOpen ? 'border-primary-deep ring-1 ring-primary-deep' : 'border-border'"
+    :aria-current="isOpen || undefined"
     data-testid="event-note-tile"
-    @click="handleClick"
-    @keydown.enter.self.prevent="handleClick"
-    @keydown.space.self.prevent="handleClick"
+    @click="$emit('open', note)"
+    @keydown.enter.self.prevent="$emit('open', note)"
+    @keydown.space.self.prevent="$emit('open', note)"
   >
-    <div class="flex items-start justify-between gap-2">
-      <p class="text-sm font-medium text-foreground">{{ note.title }}</p>
-      <SupaIcon
-        v-if="clickable && expandInline"
-        name="lucide:chevron-down"
-        size="xs"
-        class="mt-0.5 shrink-0 text-placeholder transition-transform"
-        :class="expanded && 'rotate-180'"
-      />
+    <SupaIcon name="lucide:pencil" :ui="{ icon: 'mt-1 size-3.5 shrink-0 text-primary-deep' }" />
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-medium wrap-anywhere">{{ note.title }}</p>
+      <SupaRichText :content="note.content" :line-clamp="3" size="xs" class="text-black/60" />
     </div>
-    <SupaRichText
-      :content="note.content"
-      :line-clamp="expanded ? undefined : 3"
-      size="xs"
-      class="text-placeholder"
-    />
-    <button
-      v-if="expanded"
-      type="button"
-      class="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-primary-deep"
-      data-testid="event-note-edit"
-      @click.stop="emit('open', note)"
-    >
-      <SupaIcon name="lucide:pencil" size="xs" />
-      Edit note
-    </button>
   </div>
 </template>

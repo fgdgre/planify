@@ -80,7 +80,7 @@ watchEffect(() => {
     <div
       v-if="$slots.content"
       :data-testid="testId ? testId + '-main-content-wrapper' : 'sidebar-main-content-wrapper'"
-      :class="[sidebarStyles.mainContent({ noPadding, class: ui?.mainContent })]"
+      :class="[sidebarStyles.mainContent({ noPadding, class: ['relative', ui?.mainContent] })]"
     >
       <slot name="content" />
     </div>

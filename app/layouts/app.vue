@@ -61,7 +61,7 @@ onBeforeUnmount(() => unreadNotifications.stop())
     <NoteConflictModal />
 
     <main ref="mainRef" class="main pl-[var(--sidebar-width)]">
-      <div class="flex items-center justify-between gap-3 p-3 tablet:p-4 border-b border-border">
+      <div class="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border px-3 tablet:px-4" data-testid="page-header">
         <div class="flex min-w-0 items-center gap-2">
           <SupaButton
             v-if="isMobile"
@@ -77,7 +77,7 @@ onBeforeUnmount(() => unreadNotifications.stop())
         </div>
         <div id="page-header-actions" class="flex shrink-0 items-center gap-2" />
       </div>
-      <div class="overflow-hidden flex flex-col flex-1">
+      <div class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         <slot />
       </div>
     </main>

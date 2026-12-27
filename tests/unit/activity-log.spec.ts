@@ -18,7 +18,7 @@ vi.stubGlobal('defineStore', defineStore)
 const { useActivityLog } = await import('@features/notification-center/composables/useActivityLog')
 const { useActivityLogStore } = await import('@features/notification-center/stores/activity-log')
 
-const { toLogToast } = await import('@features/notification-center/helpers/to-log-toast')
+const { toLogRow } = await import('@features/notification-center/helpers/to-log-row')
 
 const entry = (id: string, action: string, title: string, userId = '11111111-1111-4111-8111-111111111111') => ({
   id, user_id: userId, action, title, details: null, entity_id: null, created_at: `2026-12-0${id.slice(-1)}T10:00:00.000Z`,
@@ -88,19 +88,16 @@ describe('a log entry', () => {
   })
 
   it('names who made the change', () => {
-    expect(toLogToast(deleted()).description).toBe('You deleted a note')
-    expect(toLogToast(deleted({ assistant_name: 'Claude' })).description).toBe('Claude deleted a note')
+    expect(toLogRow(deleted()).details).toBe('You deleted a note')
+    expect(toLogRow(deleted({ assistant_name: 'Claude' })).details).toBe('Claude deleted a note')
   })
 
-  it('offers Restore only while it can be restored', async () => {
-    const restore = vi.fn()
-    const [action] = toLogToast(deleted(), restore).actions!
-    await action!.onClick()
-    expect(restore).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000001')
+  it('offers Restore only while it can be restored', () => {
+    expect(toLogRow(deleted()).canRestore).toBe(true)
 
     for (const over of [{ restorable_until: null }, { restorable_until: '2026-01-01T00:00:00Z' }, { restored_at: '2026-12-01T00:00:00Z' }]) {
-      expect(toLogToast(deleted(over), restore).actions).toBeUndefined()
+      expect(toLogRow(deleted(over)).canRestore).toBe(false)
     }
-    expect(toLogToast(deleted({ restored_at: '2026-12-01T00:00:00Z' })).description).toContain('Restored')
+    expect(toLogRow(deleted({ restored_at: '2026-12-01T00:00:00Z' })).details).toContain('Restored')
   })
 })

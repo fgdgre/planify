@@ -90,10 +90,10 @@ describe('seed', () => {
     expect(seed.google_accounts.every((a) => a.user_id === DEMO_USER_ID)).toBe(true)
   })
 
-  it('puts about fifteen events inside Monday to Friday of the current week and one on the next Monday, 9:00-17:00', () => {
+  it('puts about fifteen events inside Monday to Friday of the current week and two on the next Monday, 9:00-17:00', () => {
     expect(seed.calendar_events.length).toBeGreaterThanOrEqual(14)
-    expect(seed.calendar_events.length).toBeLessThanOrEqual(17)
-    expect(seed.calendar_events.filter((event) => new Date(event.start_at).getDate() === 26)).toHaveLength(1)
+    expect(seed.calendar_events.length).toBeLessThanOrEqual(18)
+    expect(seed.calendar_events.filter((event) => new Date(event.start_at).getDate() === 26)).toHaveLength(2)
 
     for (const event of seed.calendar_events) {
       const start = new Date(event.start_at)
@@ -151,10 +151,17 @@ describe('seed', () => {
     expect(data![0]).not.toHaveProperty('refresh_token')
   })
 
-  it('anchors events to the week of the given date even on a Sunday', () => {
-    const sunday = createSeed(new Date('2026-10-25T12:00:00'))
-    const days = new Set(sunday.calendar_events.map((e) => new Date(e.start_at).getDate()))
-    expect(Math.min(...days)).toBe(19)
-    expect(Math.max(...days)).toBe(26)
+  it.each([
+    ['a Monday', '2026-10-19', 19],
+    ['a Tuesday', '2026-10-20', 20],
+    ['a Friday', '2026-10-23', 23],
+    ['a Sunday', '2026-10-25', 25],
+  ])('puts the full day with the overlap on %s when that is today', (_, day, date) => {
+    const { calendar_events: events } = createSeed(new Date(`${day}T20:00:00`))
+    const today = events.filter((event) => new Date(event.start_at).getDate() === date).map(({ title }) => title)
+
+    expect(today).toEqual(expect.arrayContaining(['Acme standup', 'Client call', 'Design sync', 'Dentist']))
+    expect(Math.min(...events.map((event) => new Date(event.start_at).getDate()))).toBe(19)
+    expect(Math.max(...events.map((event) => new Date(event.start_at).getDate()))).toBe(26)
   })
 })

@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { googleMeetingUrl, normalizeGoogleEvent, recurrenceRuleOf, recurringEventIds } from './google-event.ts'
+import { googleMeetingUrl, guestsOf, normalizeGoogleEvent, recurrenceRuleOf, recurringEventIds } from './google-event.ts'
 
 const baseEvent = {
   id: 'g1',
@@ -99,4 +99,31 @@ Deno.test('normalizeGoogleEvent keeps the answer of the calendar owner', () => {
 Deno.test('normalizeGoogleEvent keeps the id a meeting has in every calendar', () => {
   assertEquals(normalizeGoogleEvent({ ...baseEvent, iCalUID: 'abc@google.com' }).ical_uid, 'abc@google.com')
   assertEquals(normalizeGoogleEvent(baseEvent).ical_uid, null)
+})
+
+Deno.test('guestsOf keeps people with their answer, without rooms and broken entries', () => {
+  const attendees = [
+    { email: 'Priya@Partner.example', displayName: ' Priya Shah ', responseStatus: 'accepted' },
+    { email: 'priya@partner.example', responseStatus: 'declined' },
+    { email: 'room-2@resource.calendar.google.com', resource: true },
+    { email: 'tom@partner.example', displayName: 'x'.repeat(300), responseStatus: 'something new' },
+    { displayName: 'No address' },
+    null,
+  ]
+
+  assertEquals(guestsOf({ attendees }), [
+    { email: 'priya@partner.example', name: 'Priya Shah', response: 'accepted' },
+    { email: 'tom@partner.example', name: 'x'.repeat(200), response: null },
+  ])
+  assertEquals(guestsOf({}), [])
+})
+
+Deno.test('guestsOf stores at most 100 people', () => {
+  const attendees = Array.from({ length: 150 }, (_, n) => ({ email: `p${n}@partner.example` }))
+
+  assertEquals(guestsOf({ attendees })?.length, 100)
+})
+
+Deno.test('guestsOf says nothing when Google left the list out', () => {
+  assertEquals(guestsOf({ attendeesOmitted: true, attendees: [{ email: 'me@partner.example', self: true }] }), null)
 })

@@ -67,23 +67,23 @@ for (const { timezoneId, justAfterMidnight, lateEvening } of ZONES) {
       await createEvent(page, { now: justAfterMidnight })
 
       expect(await daysCovered(page)).toEqual(['2026-12-23'])
-      await expect(page.getByText('Wed, Dec 23, 2026', { exact: true })).toBeVisible()
+      await expect(page.getByText('Wednesday 23 December', { exact: true })).toBeVisible()
     })
 
     test('an event made late in the evening starts today', async ({ page }) => {
       await createEvent(page, { now: lateEvening, pick: ['2026-12-23', '2026-12-23'] })
 
       expect(await daysCovered(page)).toEqual(['2026-12-23'])
-      await expect(page.getByText('Wed, Dec 23, 2026', { exact: true })).toBeVisible()
+      await expect(page.getByText('Wednesday 23 December', { exact: true })).toBeVisible()
     })
 
     test('picked days stay the same in the grid, the details and the edit form', async ({ page }) => {
       await createEvent(page, { now: justAfterMidnight, pick: ['2026-12-21', '2026-12-22'] })
 
       expect(await daysCovered(page)).toEqual(['2026-12-21', '2026-12-22'])
-      await expect(page.getByText('Mon, Dec 21, 2026 - Tue, Dec 22, 2026', { exact: true })).toBeVisible()
+      await expect(page.getByText('Monday 21 December – Tuesday 22 December', { exact: true })).toBeVisible()
 
-      await page.getByRole('button', { name: 'Edit', exact: true }).click()
+      await page.getByRole('button', { name: 'Edit event', exact: true }).click()
       await page.getByRole('button', { name: 'Save event', exact: true }).click()
       await expect(page.getByText('Event updated')).toBeVisible()
 

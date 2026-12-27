@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '@shared/constants/routes'
-import { trackClick, trackSection } from '@shared/lib/analytics'
+import { trackSection } from '@shared/lib/analytics'
 
 const products = ['Planify', 'Google Calendar', 'Notion Calendar']
 
@@ -46,12 +45,6 @@ const rows = [
     ],
   },
 ]
-
-const goodFit = [
-  'You have two or three Google accounts and nobody is going to share a calendar with you.',
-  'You want your notes next to the meeting, and private.',
-  'You want reminders and news in the chat you already read.',
-]
 </script>
 
 <template>
@@ -95,22 +88,5 @@ const goodFit = [
       </table>
     </div>
     <p class="mt-3 text-[13px] text-placeholder">Checked on the help pages of Google and Notion on 23 December 2026.</p>
-
-    <div class="mt-10 rounded-[18px] bg-primary-soft p-6">
-      <h3 class="text-lg font-semibold tracking-[-0.035em]">Planify is a good fit when</h3>
-      <ul class="mt-3 grid list-disc gap-2 pl-5 text-sm leading-[1.55] tablet:grid-cols-3 tablet:gap-10">
-        <li v-for="item in goodFit" :key="item">{{ item }}</li>
-      </ul>
-    </div>
-
-    <div class="mt-10 text-center">
-      <NuxtLink
-        :to="ROUTES.SIGNUP"
-        v-bind="trackClick('comparison_signup')"
-        class="inline-block rounded-[9px] bg-primary-deep px-[18px] py-[11px] text-sm font-semibold text-white shadow-[0_8px_24px_-10px_var(--primary-deep)]"
-      >
-        Try Planify free
-      </NuxtLink>
-    </div>
   </section>
 </template>

@@ -3,7 +3,6 @@ import {
   INTERNAL_SOURCE_ID,
   sourceIdOf,
   isEventVisible,
-  eventMatchesSearch,
 } from '@entities/calendar/helpers/filters'
 
 const displayGoogle = { source: 'google', sourceAccountId: 'acc-1', title: 'Standup' } as const
@@ -32,34 +31,5 @@ describe('isEventVisible', () => {
     expect(isEventVisible(displayGoogle, ['acc-1'])).toBe(false)
     expect(isEventVisible(rowGoogle, ['acc-1'])).toBe(true)
     expect(isEventVisible(rowInternal, ['internal'])).toBe(false)
-  })
-})
-
-describe('eventMatchesSearch', () => {
-  const event = { title: 'Weekly Sync', description: 'Roadmap talk', location: 'Room 4' }
-
-  it('matches title, description and location case-insensitively', () => {
-    expect(eventMatchesSearch(event, 'weekly', '')).toBe(true)
-    expect(eventMatchesSearch(event, 'ROADMAP', '')).toBe(true)
-    expect(eventMatchesSearch(event, 'room', '')).toBe(true)
-  })
-
-  it('matches the account name', () => {
-    expect(eventMatchesSearch(event, 'acme', 'Acme Corp')).toBe(true)
-    expect(eventMatchesSearch(event, 'acme', 'Other')).toBe(false)
-  })
-
-  it('trims the query', () => {
-    expect(eventMatchesSearch(event, '  weekly  ', '')).toBe(true)
-  })
-
-  it('matches nothing for an empty query', () => {
-    expect(eventMatchesSearch(event, '', 'Acme')).toBe(false)
-    expect(eventMatchesSearch(event, '   ', 'Acme')).toBe(false)
-  })
-
-  it('copes with missing fields', () => {
-    expect(eventMatchesSearch({ title: 'A' }, 'x', undefined)).toBe(false)
-    expect(eventMatchesSearch({ title: null, description: null, location: null }, 'x', '')).toBe(false)
   })
 })

@@ -192,6 +192,46 @@ export type Database = {
           },
         ]
       }
+      event_guests: {
+        Row: {
+          email: string
+          event_id: string
+          name: string | null
+          response: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+          event_id: string
+          name?: string | null
+          response?: string | null
+          user_id: string
+        }
+        Update: {
+          email?: string
+          event_id?: string
+          name?: string | null
+          response?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_guests_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_guests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback: {
         Row: {
           context: NonNullable<Json>
@@ -824,9 +864,81 @@ export type Database = {
           user_id: string
         }[]
       }
+      event_filter_options: { Args: never; Returns: Json }
       feedback_check_in_due: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      filter_events: {
+        Args: {
+          account?: string
+          answer?: string
+          from_time?: string
+          has_note?: boolean
+          kind?: string
+          max_rows?: number
+          own_events?: boolean
+          person?: string
+          term?: string
+          to_time?: string
+        }
+        Returns: {
+          all_day: boolean
+          calendar_id: string | null
+          creator_email: string | null
+          description: string | null
+          end_at: string
+          etag: string | null
+          external_event_id: string | null
+          google_account_id: string | null
+          html_link: string | null
+          ical_uid: string | null
+          id: string
+          is_internal: boolean
+          location: string | null
+          meeting_url: string | null
+          organizer_email: string | null
+          organizer_name: string | null
+          recurring_event_id: string | null
+          response_status: string | null
+          start_at: string
+          status: string
+          synced_at: string
+          title: string | null
+          updated_at_google: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "calendar_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      filter_notes: {
+        Args: {
+          account?: string
+          in_section: string
+          page_size?: number
+          page_start?: number
+          person?: string
+          term?: string
+        }
+        Returns: {
+          content: string
+          content_text: string
+          created_at: string
+          event_account_id: string
+          event_all_day: boolean
+          event_count: number
+          event_id: string
+          event_start_at: string
+          event_title: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }[]
       }
       log_activity: {
         Args: {
@@ -838,9 +950,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      note_sections: {
+        Args: { account?: string; person?: string; term?: string }
+        Returns: {
+          section: string
+          total: number
+        }[]
+      }
       profile_author: {
         Args: { target_user_id: string }
         Returns: Record<string, unknown>
+      }
+      replace_event_guests: {
+        Args: { account: string; events: Json }
+        Returns: undefined
       }
       restore_change: { Args: { entry_id: string }; Returns: string }
       set_assistant_changes: {

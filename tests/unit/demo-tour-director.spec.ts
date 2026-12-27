@@ -14,7 +14,8 @@ const event = (id: string, title: string, start_at: string): CalendarEventDispla
 })
 
 const standup = event('s1', 'Acme standup', iso(9, 19))
-const clientCall = event('c1', 'Client call', iso(14))
+const meeting = event('d1', 'Design sync', iso(11))
+const NOTE = 'Ship the reporting export first.'
 
 /** Fake elements the tour can point at; `getBoundingClientRect` is all the choreography reads. */
 const fakeElement = (name: string) => {
@@ -24,7 +25,7 @@ const fakeElement = (name: string) => {
   return el
 }
 
-function setup({ events = [standup], reducedMotion = true, withTargets = true } = {}) {
+function setup({ events = [standup, meeting], reducedMotion = true, withTargets = true } = {}) {
   /** Everything visible or audible about a step, in order, with the fake clock at the time it happened. */
   const log: string[] = []
   const timeline: Array<{ entry: string; at: number }> = []
@@ -34,14 +35,15 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
     timeline.push({ entry, at: Date.now() - startedAt })
   }
   const sent: DemoMessageBody[] = []
-  const typedTitles: string[] = []
+  const typed: string[] = []
+  const accounts: boolean[] = []
   const targetElements = Object.fromEntries(
-    ['calendarGrid', 'searchBox', 'searchResults', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'dayPlan', 'notificationsNav', 'notificationsList', 'settingsNav', 'settingsPage', 'pageContent'].map((name) => [name, fakeElement(name)]),
+    ['calendarGrid', 'accountToggle', 'sidebarSubmit', 'eventNotes', 'dashboardNav', 'dayPlan', 'overlap', 'notificationsNav', 'notificationsList', 'pageContent'].map((name) => [name, fakeElement(name)]),
   )
   const searchQueries: string[] = []
   const viewRange = { start: new Date(2026, 9, 19).toISOString(), end: new Date(2026, 9, 26).toISOString() }
   const navigations: Array<{ path: string; query?: Record<string, string> }> = []
-  const note = { id: 'n1', title: 'Acme standup notes' }
+  const notes = [{ id: 'mine' }]
   let createdCount = 0
   let currentPath = '/demo/calendar'
   events = [...events]
@@ -50,20 +52,21 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
     mode: null as EventSidebarControls['mode'],
     selectedEvent: null as CalendarEventDisplay | null,
     eventNotes: [] as unknown[],
-    saving: false,
-    setTitle: vi.fn((title: string) => { typedTitles.push(title); mark(`type:${title}`) }),
+    isNoteOpen: false,
+    setNoteContent: vi.fn((content: string) => {
+      typed.push(content)
+      mark(`type:${content}`)
+    }),
     submit: vi.fn(async () => {
       mark('save')
-      const created = event(`new${++createdCount}`, 'Client call', iso(14))
-      events.push(created)
-      sidebar.mode = 'view'
-      sidebar.selectedEvent = created
+      notes.push({ id: `new${++createdCount}` })
+      sidebar.eventNotes = [...notes]
+      sidebar.isNoteOpen = false
     }),
-    openNote: vi.fn(async () => { mark('open-note') }),
-    deleteEvent: vi.fn(async (id: string) => {
+    deleteNote: vi.fn(async (id: string) => {
       mark(`delete:${id}`)
-      const index = events.findIndex((e) => e.id === id)
-      if (index >= 0) events.splice(index, 1)
+      const index = notes.findIndex((candidate) => candidate.id === id)
+      if (index >= 0) notes.splice(index, 1)
       return true
     }),
   }
@@ -86,14 +89,12 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
   const navigate = vi.fn(async (location: { path: string; query?: Record<string, string> }) => {
     navigations.push(location)
     currentPath = location.path
-    mark(`navigate:${location.query?.action ?? (location.query?.eventId ? 'event' : location.path)}`)
     const query = location.query ?? {}
-    if (query.action === 'create') sidebar.mode = 'create'
-    else if (query.eventId) {
-      sidebar.mode = 'view'
-      sidebar.selectedEvent = events.find((e) => e.id === query.eventId) ?? null
-      sidebar.eventNotes = [note]
-    } else sidebar.mode = null
+    mark(`navigate:${query.eventNoteId ? 'note' : query.eventId ? 'event' : location.path}`)
+    sidebar.mode = query.eventId ? 'view' : null
+    sidebar.selectedEvent = events.find((e) => e.id === query.eventId) ?? null
+    sidebar.eventNotes = query.eventId ? [...notes] : []
+    sidebar.isNoteOpen = query.eventNoteId === 'new'
   })
 
   const director = createTourDirector({
@@ -106,7 +107,8 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
       eventSidebar: () => sidebar as unknown as EventSidebarControls,
       events: () => events,
       viewRange: () => viewRange,
-      searchBox: () => ({ setQuery: (value) => { searchQueries.push(value); if (value) mark(`search:${value}`) } }),
+      searchBox: () => ({ setQuery: (value) => { searchQueries.push(value) } }),
+      showAccount: (visible) => { accounts.push(visible); mark(`account:${visible ? 'on' : 'off'}`) },
       target: (name) => (withTargets ? targetElements[name] ?? null : null),
       visuals,
       now: () => NOW,
@@ -118,7 +120,7 @@ function setup({ events = [standup], reducedMotion = true, withTargets = true } 
   const step = (n: number) => director.handleLandingMessage(landing({ type: 'step', step: n }))
   const types = () => sent.map((m) => m.type)
 
-  return { director, step, events, sent, types, typedTitles, searchQueries, navigations, sidebar, calendar, note, visuals, log, timeline, targetElements }
+  return { director, step, notes, accounts, sent, types, typed, searchQueries, navigations, sidebar, calendar, visuals, log, timeline, targetElements }
 }
 
 beforeEach(() => {
@@ -133,94 +135,69 @@ afterEach(() => {
   __resetDemoModeForTests()
 })
 
-describe('tour steps', () => {
-  it('step 1 shows the current week', async () => {
-    const { step, calendar, sent } = setup()
+describe('what each step does', () => {
+  it('step 1 shows the week and switches one account off and on again', async () => {
+    const { step, calendar, accounts, sent } = setup()
     step(1)
     await vi.runAllTimersAsync()
 
     expect(calendar.showCurrentWeek).toHaveBeenCalled()
+    expect(accounts).toEqual([false, true])
     expect(sent).toEqual([{ type: 'step-done', step: 1 }])
   })
 
-  it('step 2 creates today\'s 14:00 event through the create sidebar', async () => {
-    const { step, navigations, typedTitles, sidebar, sent } = setup()
+  it('step 2 writes a note into the meeting', async () => {
+    const { step, navigations, typed, sidebar, sent } = setup()
     step(2)
     await vi.runAllTimersAsync()
 
-    const create = navigations.find((n) => n.query?.action === 'create')!
-    expect(create.path).toBe('/demo/calendar')
-    expect(create.query).toMatchObject({ eventStart: iso(14), eventEnd: iso(15), eventAllDay: 'false' })
-    expect(typedTitles).toEqual(['Client call'])
+    expect(navigations.at(-1)).toEqual({ path: '/demo/calendar', query: { eventId: 'd1', eventNoteId: 'new' } })
+    expect(typed).toEqual([NOTE])
     expect(sidebar.submit).toHaveBeenCalledTimes(1)
     expect(sent).toEqual([{ type: 'step-done', step: 2 }])
   })
 
-  it('step 2 never takes a shortcut: it creates the event even when one already exists', async () => {
-    const { step, sidebar, sent } = setup({ events: [standup, clientCall] })
-    step(2)
+  it('step 3 goes to Home and rings the overlap, or the day when nothing overlaps', async () => {
+    const first = setup()
+    first.step(3)
     await vi.runAllTimersAsync()
+    expect(first.navigations.at(-1)).toEqual({ path: '/demo', query: {} })
+    expect(first.log).toContain('glow:overlap')
 
-    expect(sidebar.submit).toHaveBeenCalledTimes(1)
-    expect(sent).toEqual([{ type: 'step-done', step: 2 }])
+    const second = setup()
+    delete second.targetElements.overlap
+    second.step(3)
+    await vi.runAllTimersAsync()
+    expect(second.log).toContain('glow:dayPlan')
   })
 
-  it('step 2 types the title one character at a time unless motion is reduced', async () => {
-    const { step, typedTitles } = setup({ reducedMotion: false })
-    step(2)
-    await vi.runAllTimersAsync()
-
-    expect(typedTitles).toHaveLength('Client call'.length)
-    expect(typedTitles[0]).toBe('C')
-    expect(typedTitles.at(-1)).toBe('Client call')
-  })
-
-  it('step 3 opens the first Acme standup and its first note', async () => {
-    const later = event('s2', 'Acme standup', iso(9, 20))
-    const { step, navigations, sidebar, note, sent } = setup({ events: [later, standup] })
-    step(3)
-    await vi.runAllTimersAsync()
-
-    expect(navigations.some((n) => n.query?.eventId === 's1')).toBe(true)
-    expect(sidebar.openNote).toHaveBeenCalledWith(note)
-    expect(sent).toEqual([{ type: 'step-done', step: 3 }])
-  })
-
-  it('step 4 fills the calendar search with "acme"', async () => {
-    const { step, searchQueries, sent } = setup()
+  it('step 4 goes to the notifications page', async () => {
+    const { step, navigations, sent } = setup()
     step(4)
     await vi.runAllTimersAsync()
 
-    expect(searchQueries.at(-1)).toBe('acme')
+    expect(navigations.at(-1)).toEqual({ path: '/demo/notifications', query: {} })
     expect(sent).toEqual([{ type: 'step-done', step: 4 }])
   })
 
-  it('step 5 goes to the dashboard and clears the search', async () => {
-    const { step, navigations, searchQueries } = setup()
+  it('step 5 leaves the visitor on Home with nothing on top', async () => {
+    const { step, navigations, visuals, sent } = setup()
     step(5)
     await vi.runAllTimersAsync()
 
     expect(navigations.at(-1)).toEqual({ path: '/demo', query: {} })
-    expect(searchQueries.at(-1)).toBe('')
-  })
-
-  it('step 6 goes to the notifications page', async () => {
-    const { step, navigations, sent } = setup()
-    step(6)
-    await vi.runAllTimersAsync()
-
-    expect(navigations.at(-1)).toEqual({ path: '/demo/notifications', query: {} })
-    expect(sent).toEqual([{ type: 'step-done', step: 6 }])
+    expect(visuals.hide).toHaveBeenCalled()
+    expect(sent).toEqual([{ type: 'step-done', step: 5 }])
   })
 })
 
 describe('failures', () => {
   it('reports step-failed instead of throwing when a step cannot run', async () => {
-    const { step, sent } = setup({ events: [clientCall] })
-    step(3)
+    const { step, sent } = setup({ events: [standup] })
+    step(2)
     await vi.runAllTimersAsync()
 
-    expect(sent).toEqual([{ type: 'step-failed', step: 3, reason: 'No "Acme standup" event found' }])
+    expect(sent).toEqual([{ type: 'step-failed', step: 2, reason: 'No "Design sync" event found' }])
   })
 
   it('reports a timeout when the app never gets ready', async () => {
@@ -234,7 +211,7 @@ describe('failures', () => {
 
 describe('visitor control', () => {
   it('stops the running step and reports it once', async () => {
-    const { director, step, types, typedTitles } = setup({ reducedMotion: false })
+    const { director, step, types, typed } = setup({ reducedMotion: false })
     step(2)
     await vi.advanceTimersByTimeAsync(250)
     director.takeControlFromTour()
@@ -242,7 +219,7 @@ describe('visitor control', () => {
     await vi.runAllTimersAsync()
 
     expect(types()).toEqual(['user-took-control'])
-    expect(typedTitles.at(-1)).not.toBe('Client call')
+    expect(typed).toEqual([])
   })
 
   it('ignores steps until resume', async () => {
@@ -282,14 +259,33 @@ describe('visitor control', () => {
   })
 
   it('a newer step replaces the one in progress without reporting an error', async () => {
-    const { step, types, searchQueries } = setup({ reducedMotion: false })
-    step(4)
+    const { step, types, typed } = setup({ reducedMotion: false })
+    step(2)
     await vi.advanceTimersByTimeAsync(100)
-    step(5)
+    step(3)
     await vi.runAllTimersAsync()
 
     expect(types()).toEqual(['step-done'])
-    expect(searchQueries.at(-1)).toBe('')
+    expect(typed).toEqual([])
+  })
+
+  it('never leaves an account hidden when the visitor takes over in between', async () => {
+    const { director, step, accounts } = setup({ reducedMotion: false })
+    step(1)
+    await vi.advanceTimersByTimeAsync(2200)
+    expect(accounts).toEqual([false])
+
+    director.takeControlFromTour()
+    await vi.runAllTimersAsync()
+    expect(accounts).toEqual([false, true])
+  })
+
+  it('shows and hides an account when the landing asks for it', () => {
+    const shown: Array<[string, boolean]> = []
+    const director = createTourDirector({ send: () => {}, createEnv: () => { throw new Error('no step') }, onAccount: (name, visible) => shown.push([name, visible]) })
+    director.handleLandingMessage(landing({ type: 'account', name: 'studio.io', visible: false }))
+
+    expect(shown).toEqual([['studio.io', false]])
   })
 })
 
@@ -314,29 +310,28 @@ describe('untrusted input', () => {
 
 describe('range awareness', () => {
   it('does not treat events outside the shown week as ready', async () => {
-    const { step, sent } = setup({ events: [event('old', 'Acme standup', iso(9, 5))] })
-    step(3)
+    const { step, sent } = setup({ events: [event('old', 'Design sync', iso(9, 5))] })
+    step(2)
     await vi.runAllTimersAsync()
 
-    expect(sent).toEqual([{ type: 'step-failed', step: 3, reason: 'Timed out waiting for calendar events' }])
+    expect(sent).toEqual([{ type: 'step-failed', step: 2, reason: 'Timed out waiting for calendar events' }])
   })
 })
 
 describe('choreography', () => {
-  /** Typing is checked on its own; here only its first and last keystroke matter. */
-  const withoutKeystrokes = (log: string[]) => log.filter((entry) => !entry.startsWith('type:') || entry === 'type:C' || entry === 'type:Client call')
-  const at = (timeline: Array<{ entry: string; at: number }>, entry: string) => timeline.find((t) => t.entry === entry)!.at
+  const withoutKeystrokes = (log: string[]) => log.filter((entry) => !entry.startsWith('type:') || entry === `type:${NOTE}`)
 
-  it('step 1 only settles on the week view', async () => {
-    const { step, log, sent } = setup({ reducedMotion: false })
+  it('step 1 clicks the account, waits, and clicks it again', async () => {
+    const { step, log, timeline } = setup({ reducedMotion: false })
     step(1)
     await vi.runAllTimersAsync()
 
-    expect(log).toEqual(['clear-glow', 'navigate:/demo/calendar'])
-    expect(sent).toEqual([{ type: 'step-done', step: 1 }])
+    expect(log).toEqual(['clear-glow', 'navigate:/demo/calendar', 'cursor:120,110', 'ripple', 'account:off', 'ripple', 'account:on'])
+    const at = (entry: string) => timeline.find((item) => item.entry === entry)!.at
+    expect(at('account:on') - at('account:off')).toBeGreaterThanOrEqual(1500)
   })
 
-  it('step 2 plays its beats in order: glide, click, open, type, glide, click, save, pulse', async () => {
+  it('step 2 plays its beats in order: open the meeting, type, save, ring the note', async () => {
     const { step, log } = setup({ reducedMotion: false })
     step(2)
     await vi.runAllTimersAsync()
@@ -344,93 +339,46 @@ describe('choreography', () => {
     expect(withoutKeystrokes(log)).toEqual([
       'clear-glow',
       'navigate:/demo/calendar',
-      'cursor:300,400',
+      'cursor:120,110',
       'ripple',
-      'navigate:create',
-      'type:C',
-      'type:Client call',
+      'navigate:note',
+      `type:${NOTE}`,
       'cursor:120,110',
       'ripple',
       'save',
-      'navigate:/demo/calendar',
-      'pulse:event:new1',
+      'glow:eventNotes',
     ])
   })
 
-  it('gives every beat room to land', async () => {
+  it('rings the note only after the panel stopped moving', async () => {
     const { step, timeline } = setup({ reducedMotion: false })
     step(2)
     await vi.runAllTimersAsync()
 
-    const gap = (from: string, to: string, fromIndex = 0) => {
-      const first = timeline.filter((t) => t.entry === from)[fromIndex]!
-      const next = timeline.find((t) => t.entry === to && t.at >= first.at)!
-      return next.at - first.at
-    }
-
-    expect(gap('cursor:300,400', 'ripple')).toBeGreaterThanOrEqual(700)
-    expect(gap('ripple', 'navigate:create')).toBeGreaterThanOrEqual(200)
-    expect(gap('navigate:create', 'type:C')).toBeGreaterThanOrEqual(400)
-    expect(gap('type:Client call', 'cursor:120,110')).toBeGreaterThanOrEqual(600)
-    expect(gap('cursor:120,110', 'ripple')).toBeGreaterThanOrEqual(700)
-    expect(gap('ripple', 'save', 1)).toBeGreaterThanOrEqual(200)
+    const at = (entry: string) => timeline.find((item) => item.entry === entry)!.at
+    expect(at('glow:eventNotes') - at('save')).toBeGreaterThanOrEqual(400)
   })
 
-  it('types at about 110ms per character, never in a burst', async () => {
+  it('types one character at a time, never in a burst', async () => {
     const { step, timeline } = setup({ reducedMotion: false })
     step(2)
     await vi.runAllTimersAsync()
 
     const keystrokes = timeline.filter((t) => t.entry.startsWith('type:'))
-    expect(keystrokes).toHaveLength('Client call'.length)
-    keystrokes.slice(1).forEach((keystroke, i) => {
-      const delay = keystroke.at - keystrokes[i]!.at
-      expect(delay).toBeGreaterThanOrEqual(80)
-      expect(delay).toBeLessThanOrEqual(140)
+    expect(keystrokes).toHaveLength(NOTE.length)
+    keystrokes.slice(1).forEach((keystroke, index) => {
+      const delay = keystroke.at - keystrokes[index]!.at
+      expect(delay).toBeGreaterThanOrEqual(25)
+      expect(delay).toBeLessThanOrEqual(80)
     })
   })
 
-  it('step 3 closes the open sidebar before pointing at the standup, then rings and opens its note', async () => {
-    const { step, log, sidebar } = setup({ reducedMotion: false })
-    sidebar.mode = 'view'
-    step(3)
-    await vi.runAllTimersAsync()
-
-    expect(log).toEqual([
-      'clear-glow',
-      'navigate:/demo/calendar',
-      'navigate:/demo/calendar',
-      'cursor:120,110',
-      'ripple',
-      'navigate:event',
-      'glow:eventNotes',
-      'cursor:120,110',
-      'ripple',
-      'clear-glow',
-      'open-note',
-    ])
-    expect(log.indexOf('navigate:/demo/calendar')).toBeLessThan(log.indexOf('ripple'))
-  })
-
-  it('step 4 clicks the search box, types, then rings the results', async () => {
+  it.each([
+    [3, '/demo', 'overlap'],
+    [4, '/demo/notifications', 'notificationsList'],
+  ])('step %i clicks the menu, cross-fades the page and rings what matters', async (number, path, target) => {
     const { step, log } = setup({ reducedMotion: false })
-    step(4)
-    await vi.runAllTimersAsync()
-
-    expect(log.filter((entry) => !entry.startsWith('search:') || entry === 'search:a' || entry === 'search:acme')).toEqual([
-      'clear-glow',
-      'navigate:/demo/calendar',
-      'cursor:120,110',
-      'ripple',
-      'search:a',
-      'search:acme',
-      'glow:searchResults',
-    ])
-  })
-
-  it('step 5 clicks the dashboard nav item, cross-fades the page around the route change and rings the stats', async () => {
-    const { step, log } = setup({ reducedMotion: false })
-    step(5)
+    step(number)
     await vi.runAllTimersAsync()
 
     expect(log).toEqual([
@@ -438,52 +386,24 @@ describe('choreography', () => {
       'cursor:120,110',
       'ripple',
       'fade:pageContent:out',
-      'navigate:/demo',
+      `navigate:${path}`,
       'fade:pageContent:in',
-      'glow:dayPlan',
-      'fade:pageContent:in',
-    ])
-  })
-
-  it('step 6 clicks the notifications nav item, cross-fades the page and rings the list', async () => {
-    const { step, log } = setup({ reducedMotion: false })
-    step(6)
-    await vi.runAllTimersAsync()
-
-    expect(log.filter((entry) => !entry.startsWith('cursor:'))).toEqual([
-      'clear-glow',
-      'ripple',
-      'fade:pageContent:out',
-      'navigate:/demo/notifications',
-      'fade:pageContent:in',
-      'glow:notificationsList',
+      `glow:${target}`,
       'fade:pageContent:in',
     ])
-  })
-
-  it('step 7 opens the settings and scrolls through the whole page', async () => {
-    const { step, log, sent, targetElements } = setup({ reducedMotion: false })
-    const page = targetElements.settingsPage!
-    Object.defineProperties(page, { scrollHeight: { value: 2000 }, clientHeight: { value: 800 }, scrollTop: { value: 0, writable: true } })
-    step(7)
-    await vi.advanceTimersByTimeAsync(3000)
-    expect(page.scrollTop).toBeGreaterThan(0)
-    expect(page.scrollTop).toBeLessThan(1200)
-
-    await vi.runAllTimersAsync()
-    expect(log).toContain('navigate:/demo/settings')
-    expect(page.scrollTop).toBe(1200)
-    expect(sent).toEqual([{ type: 'step-done', step: 7 }])
   })
 
   it('still performs every action when there is nothing to point at', async () => {
-    const { step, log, sent, searchQueries } = setup({ reducedMotion: false, withTargets: false })
-    step(4)
+    const { step, log, sidebar, sent } = setup({ reducedMotion: false, withTargets: false })
+    step(1)
+    await vi.runAllTimersAsync()
+    step(2)
     await vi.runAllTimersAsync()
 
-    expect(log.some((entry) => entry.startsWith('cursor:') || entry.startsWith('glow:'))).toBe(false)
-    expect(searchQueries.at(-1)).toBe('acme')
-    expect(sent).toEqual([{ type: 'step-done', step: 4 }])
+    expect(log.some((entry) => entry.startsWith('glow:'))).toBe(false)
+    expect(log).toContain('account:off')
+    expect(sidebar.submit).toHaveBeenCalledTimes(1)
+    expect(sent.map(({ type }) => type)).toEqual(['step-done', 'step-done'])
   })
 
   it('with reduced motion nothing waits: no pauses between beats', async () => {
@@ -509,66 +429,47 @@ describe('choreography', () => {
 })
 
 describe('replaying a step', () => {
-  const clientCalls = (events: CalendarEventDisplay[]) => events.filter((e) => e.title === 'Client call')
+  const ids = (notes: { id: string }[]) => notes.map(({ id }) => id)
 
-  it('step 2 deletes the event it created before and creates a fresh one', async () => {
-    const { step, events, sidebar, sent, log } = setup()
+  it('step 2 deletes the note it wrote before and writes a fresh one', async () => {
+    const { step, notes, sidebar, sent } = setup()
     step(2)
     await vi.runAllTimersAsync()
-    expect(clientCalls(events).map((e) => e.id)).toEqual(['new1'])
-
     step(3)
     await vi.runAllTimersAsync()
     step(2)
     await vi.runAllTimersAsync()
 
-    expect(log).toContain('delete:new1')
-    expect(clientCalls(events).map((e) => e.id)).toEqual(['new2'])
-    expect(sidebar.submit).toHaveBeenCalledTimes(2)
+    expect(sidebar.deleteNote).toHaveBeenCalledTimes(1)
+    expect(ids(notes)).toEqual(['mine', 'new2'])
     expect(sent.filter((m) => m.type === 'step-failed')).toEqual([])
   })
 
-  it('step 2 deletes a tour event only once and a visitor event is never touched', async () => {
-    const visitorEvent = event('mine', 'Client call', iso(14))
-    const { step, events, sidebar } = setup({ events: [standup, visitorEvent] })
+  it('does not fail when the visitor already deleted the note', async () => {
+    const { step, notes, sent } = setup()
     step(2)
     await vi.runAllTimersAsync()
-    step(2)
-    await vi.runAllTimersAsync()
-
-    expect(sidebar.deleteEvent).toHaveBeenCalledTimes(1)
-    expect(sidebar.deleteEvent).toHaveBeenCalledWith('new1', { silent: true })
-    expect(events.map((e) => e.id)).toContain('mine')
-    expect(clientCalls(events)).toHaveLength(2)
-  })
-
-  it('does not fail when the visitor already deleted the tour event', async () => {
-    const { step, events, sent } = setup()
-    step(2)
-    await vi.runAllTimersAsync()
-    events.splice(events.findIndex((e) => e.id === 'new1'), 1)
-
+    notes.splice(1, 1)
     step(2)
     await vi.runAllTimersAsync()
 
     expect(sent.at(-1)).toEqual({ type: 'step-done', step: 2 })
-    expect(clientCalls(events).map((e) => e.id)).toEqual(['new2'])
+    expect(ids(notes)).toEqual(['mine', 'new2'])
   })
 
-  it('reports step-failed when the cleanup cannot delete the event', async () => {
+  it('reports step-failed when the cleanup cannot delete the note', async () => {
     const { step, sidebar, sent } = setup()
     step(2)
     await vi.runAllTimersAsync()
-    sidebar.deleteEvent.mockResolvedValueOnce(false)
-
+    sidebar.deleteNote.mockResolvedValueOnce(false)
     step(2)
     await vi.runAllTimersAsync()
 
-    expect(sent.at(-1)).toEqual({ type: 'step-failed', step: 2, reason: 'Could not delete the event the tour created' })
+    expect(sent.at(-1)).toEqual({ type: 'step-failed', step: 2, reason: 'Could not delete the note the tour wrote' })
   })
 
-  it('records the created event even when the step is aborted right after saving', async () => {
-    const { director, step, events, sidebar, log } = setup()
+  it('remembers the note even when the visitor takes over right after saving', async () => {
+    const { director, step, notes, sidebar } = setup()
     const save = sidebar.submit.getMockImplementation()!
     sidebar.submit.mockImplementationOnce(async () => {
       await save()
@@ -576,73 +477,10 @@ describe('replaying a step', () => {
     })
     step(2)
     await vi.runAllTimersAsync()
-    expect(events.map((e) => e.id)).toContain('new1')
-
     director.handleLandingMessage(landing({ type: 'resume' }))
     step(2)
     await vi.runAllTimersAsync()
 
-    expect(log).toContain('delete:new1')
-    expect(events.filter((e) => e.title === 'Client call').map((e) => e.id)).toEqual(['new2'])
-  })
-
-  it('an interrupted cleanup keeps the id, so the next play still deletes the event', async () => {
-    const { director, step, events, sidebar } = setup()
-    step(2)
-    await vi.runAllTimersAsync()
-
-    sidebar.deleteEvent.mockImplementationOnce(async () => {
-      director.takeControlFromTour()
-      return false
-    })
-    step(2)
-    await vi.runAllTimersAsync()
-    expect(events.map((e) => e.id)).toContain('new1')
-
-    director.handleLandingMessage(landing({ type: 'resume' }))
-    step(2)
-    await vi.runAllTimersAsync()
-
-    expect(sidebar.deleteEvent).toHaveBeenLastCalledWith('new1', { silent: true })
-    expect(events.filter((e) => e.title === 'Client call' && e.id.startsWith('new')).map((e) => e.id)).toEqual(['new2'])
-  })
-
-  it('step 4 clears the query and types it again', async () => {
-    const { step, searchQueries } = setup()
-    step(4)
-    await vi.runAllTimersAsync()
-    searchQueries.length = 0
-
-    step(4)
-    await vi.runAllTimersAsync()
-
-    expect(searchQueries[0]).toBe('')
-    expect(searchQueries.at(-1)).toBe('acme')
-  })
-
-  it('step 5 returns to the calendar before it plays again', async () => {
-    const { step, navigations } = setup()
-    step(5)
-    await vi.runAllTimersAsync()
-    navigations.length = 0
-
-    step(5)
-    await vi.runAllTimersAsync()
-
-    expect(navigations[0]).toEqual({ path: '/demo/calendar', query: {} })
-    expect(navigations.at(-1)).toEqual({ path: '/demo', query: {} })
-  })
-
-  it('step 6 returns to the calendar before it plays again', async () => {
-    const { step, navigations } = setup()
-    step(6)
-    await vi.runAllTimersAsync()
-    navigations.length = 0
-
-    step(6)
-    await vi.runAllTimersAsync()
-
-    expect(navigations[0]).toEqual({ path: '/demo/calendar', query: {} })
-    expect(navigations.at(-1)).toEqual({ path: '/demo/notifications', query: {} })
+    expect(ids(notes)).toEqual(['mine', 'new2'])
   })
 })

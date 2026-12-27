@@ -1,4 +1,4 @@
-import { describeError, parseLandingMessage, type DemoMessageBody, type TourStep } from '@shared/api/demo'
+import { describeError, parseLandingMessage, type DemoAccount, type DemoMessageBody, type TourStep } from '@shared/api/demo'
 import { runTourStep, type TourEnv, type TourRecords } from './steps'
 import { TourAbortedError } from './timing'
 
@@ -9,6 +9,7 @@ export interface TourDirectorOptions {
   send: (body: DemoMessageBody) => void
   /** Called when the visitor takes over, to clear whatever the tour left on screen. */
   onTakeControl?: () => void
+  onAccount?: (name: DemoAccount, visible: boolean) => void
 }
 
 /**
@@ -18,7 +19,7 @@ export interface TourDirectorOptions {
  * Never throws: a step that cannot run is reported as `step-failed` so the
  * landing can fall back instead of showing a half-driven app.
  */
-export function createTourDirector({ createEnv, send, onTakeControl }: TourDirectorOptions) {
+export function createTourDirector({ createEnv, send, onTakeControl, onAccount }: TourDirectorOptions) {
   let hasControl = true
   let running: AbortController | null = null
   const records: TourRecords = {}
@@ -69,6 +70,11 @@ export function createTourDirector({ createEnv, send, onTakeControl }: TourDirec
 
       if (message.type === 'take-control') {
         takeControlFromTour()
+        return
+      }
+
+      if (message.type === 'account') {
+        onAccount?.(message.name, message.visible)
         return
       }
 

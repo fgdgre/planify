@@ -2,13 +2,19 @@
 kind: feature
 state: draft
 title: Notes and events
-words: [connect note, attach, several events, many meetings, one note, standalone, reconnect, lost link, disconnect google account, relation, belong, join table]
+words: [notes page, groups, tabs, find note, connect note, attach, several events, many meetings, one note, standalone, reconnect, lost link, disconnect google account, relation, belong, join table]
 covers: [supabase/migrations/20261212120000_note_events.sql, supabase/migrations/20261225100000_keep_note_links.sql, app/features/notes/**, app/pages/app/notes.vue]
-relates: [notes.conflicts, notes.restore, calendar.google-sync]
-sources: [62, 63, 98, 108]
+relates: [calendar.people-and-filters, notes.conflicts, notes.restore, calendar.google-sync]
+sources: [62, 63, 98, 108, 134]
 ---
 
 A note can stand alone or be linked to any number of events, own ones and Google ones. An event can have many notes. Notes live only in Planify and are never written into a Google event.
+
+## The notes page
+
+Notes stand in three groups: coming meetings, past meetings, and notes on their own. A note with several events goes by its next one, or by the last one when all are over. The groups are also tabs with numbers. "All" shows the first four of each group, so the last group is never lost under hundreds of others. Past notes are separated by month.
+
+The search and the filters by person and account look at all notes, also by the people of their events.
 
 ## What happens to links
 

@@ -1,4 +1,4 @@
-import type { CalendarEventDisplay } from '../types'
+import type { CalendarEventDisplay, EventAnswer } from '../types'
 import type { CalendarEventExternal } from '@schedule-x/calendar'
 import type { Database } from '@shared/api/supabase/types/database'
 import { firstDayOf, lastDayOf } from './event-days'
@@ -17,7 +17,7 @@ export const mapToScheduleXEvent = (event: CalendarEventDisplay, extraClasses: s
     end: event.all_day ? Temporal.PlainDate.from(lastDayOf(event)) : toZoned(event.end_at),
     title: event.title,
     description: event.description,
-    location: event.location,
+    location: event.location && URL.canParse(event.location) ? undefined : event.location,
     calendarId: event.sourceAccountId,
     _options: {
       disableDND: isReadOnly,
@@ -36,6 +36,10 @@ export const mapCalendarEventRowToDisplay = (event: CalendarEventRow): CalendarE
   description: event.description ?? undefined,
   location: event.location ?? undefined,
   creator_email: event.creator_email ?? undefined,
+  ical_uid: event.ical_uid ?? undefined,
+  organizer_email: event.organizer_email ?? undefined,
+  organizer_name: event.organizer_name ?? undefined,
+  answer: (event.response_status as EventAnswer | null) ?? undefined,
   html_link: event.html_link ?? undefined,
   meeting_url: event.meeting_url ?? undefined,
   sourceAccountId: event.is_internal ? `internal_${event.user_id}` : event.google_account_id ?? undefined,

@@ -20,7 +20,7 @@
   flex-wrap: wrap;
   justify-content: flex-start;
   align-items: center;
-  padding: 16px 16px 10px;
+  padding: 10px 16px;
   column-gap: 12px;
   row-gap: 6px;
 }
@@ -29,41 +29,39 @@
   display: contents;
 }
 
-.planify-calendar .sx__calendar-header-content:last-child > :first-child {
+.planify-calendar .sx__today-button {
   order: 1;
 }
 
-.planify-calendar .sx__date-picker-wrapper {
-  order: 2;
-}
-
-.planify-calendar .sx__calendar-header-content:last-child > :last-child {
-  order: 3;
-}
-
-.planify-calendar .sx__calendar-header::after {
-  content: "";
-  order: 4;
-  flex-basis: 100%;
-  height: 0;
-}
-
-.planify-calendar .sx__today-button {
-  order: 5;
-}
-
 .planify-calendar .sx__forward-backward-navigation {
-  order: 6;
+  order: 2;
   margin-left: -4px;
 }
 
 .planify-calendar .sx__range-heading {
-  order: 7;
+  order: 3;
+}
+
+.planify-calendar .sx__calendar-header-content:last-child > :first-child {
+  order: 4;
+  margin-right: auto;
+}
+
+.planify-calendar .sx__calendar-header-content:last-child > :last-child {
+  order: 5;
+}
+
+.planify-calendar .sx__date-picker-wrapper {
+  order: 6;
 }
 
 .planify-calendar .sx__view-selection {
-  order: 8;
-  margin-left: auto;
+  order: 7;
+}
+
+.planify-calendar.is-list :is(.sx__today-button, .sx__forward-backward-navigation, .sx__range-heading, .sx__date-picker-wrapper, .sx__view-selection, .sx__view-container),
+.planify-calendar.is-list .sx__calendar-header-content:last-child > :last-child {
+  display: none !important;
 }
 
 .planify-calendar .sx__today-button {
@@ -227,13 +225,19 @@
 
 @media (max-width: 749px) {
   .planify-calendar .sx__calendar-header {
-    padding: 12px 12px 8px;
-    column-gap: 8px;
+    padding: 8px 12px;
+    column-gap: 5px;
   }
 
   .planify-calendar .sx__calendar-header-content:last-child > :first-child {
-    flex: 1;
-    min-width: 0;
+    order: 8;
+    flex-basis: 100%;
+    justify-content: space-between;
+    margin-right: 0;
+  }
+
+  .planify-calendar .sx__range-heading {
+    margin-right: auto;
   }
 
   .planify-calendar .sx__date-picker-wrapper {
@@ -241,7 +245,12 @@
   }
 
   .planify-calendar .sx__range-heading {
-    font-size: 1rem;
+    font-size: 0.9375rem;
+    margin-left: 0;
+  }
+
+  .planify-calendar .sx__view-selection-selected-item {
+    padding: 0 8px;
   }
 
   .planify-calendar .sx__forward-backward-navigation,

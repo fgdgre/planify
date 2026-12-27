@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { clockOptions } from '@shared/lib/clock'
 import { useNoteConflict } from '../composables/note-conflict'
 
 const { conflict, answer } = useNoteConflict()
 
 const changedAt = computed(() =>
   conflict.value
-    ? new Date(conflict.value.updated_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? new Date(conflict.value.updated_at).toLocaleString('en-US', { month: 'short', day: 'numeric', ...clockOptions() })
     : ''
 )
 

@@ -1,200 +1,136 @@
 <script lang="ts" setup>
-import { computed, useTemplateRef } from 'vue'
 import { sanitizeHtml } from '@shared/lib/html/sanitize'
-import type { CalendarEventDisplay } from '@entities/calendar'
-import type { Note } from '@shared/types/note'
+import { clockOptions, countdown, timeOf, timesOf } from '@shared/lib/clock'
 import { useTourTarget } from '@shared/api/demo'
+import type { Note } from '@shared/types/note'
+import { useGoogleCalendarStore } from '@entities/google-account'
 import EventNoteTile from './EventNoteTile.vue'
+import EventPeople from './EventPeople.vue'
+import { useEventContext } from '../composables/event-context'
 import { useEventLinks } from '../composables/event-links'
 import { dayToDate, endOf, firstDayOf, lastDayOf, startOf } from '../helpers/event-days'
+import type { CalendarEventDisplay } from '../types'
 
 const props = withDefaults(
   defineProps<{
     selectedEvent?: CalendarEventDisplay | null
     eventNotes?: Note[]
-    showActions?: boolean
-    showTitle?: boolean
-    clickableNotes?: boolean
-    expandNotesInline?: boolean
+    source?: { label: string; color: string }
+    openNoteId?: string | null
     showAddNote?: boolean
-    deleting?: boolean
-    dismissing?: boolean
   }>(),
-  {
-    eventNotes: () => [],
-  }
+  { eventNotes: () => [] },
 )
+
+const emit = defineEmits<{
+  noteClick: [note: Note]
+  addNote: []
+  showPerson: [email: string]
+  showEvent: [id: string]
+}>()
 
 const notesRef = useTemplateRef('notesRef')
 useTourTarget('eventNotes', notesRef)
 
-const emit = defineEmits<{
-  edit: []
-  delete: []
-  noteClick: [note: Note]
-  addNote: []
-  dismiss: []
-}>()
-
-const isInternal = computed(() => props.selectedEvent?.source === 'internal')
-
 const DESCRIPTION_TAGS = ['b', 'i', 'em', 'strong', 'a', 'br', 'p', 'ul', 'ol', 'li', 'u']
+const DAY: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }
+const DAY_MS = 86_400_000
 
-const sanitize = (html: string) => sanitizeHtml(html, DESCRIPTION_TAGS)
+const event = computed(() => props.selectedEvent)
+const { guests, overlaps, moved } = useEventContext(event)
+const { originalLinkOf } = useEventLinks()
+const googleCalendarStore = useGoogleCalendarStore()
 
-const { meetingLinkOf, originalLinkOf } = useEventLinks()
+const ownEmails = computed(() => googleCalendarStore.accounts.map(({ email }) => email.toLowerCase()))
+const originalUrl = computed(() => (event.value ? originalLinkOf(event.value) : null))
+const locationUrl = computed(() => (/^https:\/\/\S+$/.test(event.value?.location ?? '') ? event.value!.location : null))
 
-const originalEventLink = computed(() => (props.selectedEvent ? originalLinkOf(props.selectedEvent) : null))
-
-const DAY_FORMAT: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }
-const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
-
-const formatDay = (day: string) => dayToDate(day).toLocaleDateString('en-US', DAY_FORMAT)
-
-const formatMoment = (date: Date) => date.toLocaleString('en-US', { ...DAY_FORMAT, ...TIME_FORMAT })
-
-const meetingLink = computed(() => {
-  const event = props.selectedEvent
-  if (!event || event.cancelled) return null
-  if (endOf(event).getTime() < Date.now()) return null
-  return meetingLinkOf(event)
+const organizer = computed(() => {
+  if (event.value?.source !== 'google') return undefined
+  const email = event.value.organizer_email ?? event.value.creator_email
+  return email && !email.endsWith('.calendar.google.com') ? { email, name: event.value.organizer_name } : undefined
 })
 
-const formattedTime = computed(() => {
-  const event = props.selectedEvent
-  if (!event) return ''
+const dayOf = (date: Date) => date.toLocaleDateString('en-GB', { ...DAY, ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })
 
-  const firstDay = firstDayOf(event)
-  const lastDay = lastDayOf(event)
+const when = computed(() => {
+  if (!event.value) return ''
+  const [first, last] = [firstDayOf(event.value), lastDayOf(event.value)]
+  const [start, end] = [startOf(event.value), endOf(event.value)]
 
-  if (event.all_day) {
-    return firstDay === lastDay ? formatDay(firstDay) : `${formatDay(firstDay)} - ${formatDay(lastDay)}`
-  }
+  if (event.value.all_day) return first === last ? dayOf(dayToDate(first)) : `${dayOf(dayToDate(first))} – ${dayOf(dayToDate(last))}`
+  return first === last ? `${dayOf(start)}, ${timesOf(start, end)}` : `${dayOf(start)}, ${timeOf(start)} – ${dayOf(end)}, ${timeOf(end)}`
+})
 
-  const start = formatMoment(startOf(event))
-  const end = endOf(event)
+const now = ref(new Date())
+useIntervalFn(() => {
+  now.value = new Date()
+}, 60_000)
+const soon = computed(() => {
+  if (!event.value || event.value.all_day || event.value.cancelled) return ''
+  const [start, end] = [startOf(event.value), endOf(event.value)]
+  if (start <= now.value) return end > now.value ? 'now' : ''
+  return start.getTime() - now.value.getTime() < DAY_MS ? `starts in ${countdown(start, now.value)}` : ''
+})
 
-  return firstDay === lastDay
-    ? `${start} - ${end.toLocaleString('en-US', TIME_FORMAT)}`
-    : `${start} - ${formatMoment(end)}`
+const movedFrom = computed(() => {
+  if (!moved.value) return ''
+  const from = new Date(moved.value.from)
+  const day = { weekday: 'short', day: 'numeric', month: 'short' } as const
+  return moved.value.allDay ? from.toLocaleDateString('en-GB', { ...day, timeZone: 'UTC' }) : from.toLocaleString('en-GB', { ...day, ...clockOptions() })
 })
 </script>
 
 <template>
-  <div class="space-y-3 text-sm">
-    <div v-if="!selectedEvent" class="text-placeholder">
-      Event details are not available.
+  <p v-if="!event" class="text-sm text-black/60">Event details are not available.</p>
+
+  <div v-else class="space-y-4 text-[15px]">
+    <div>
+      <h2 class="text-xl leading-tight font-semibold wrap-anywhere" :class="event.cancelled && 'line-through opacity-60'">{{ event.title }}</h2>
+      <p class="mt-1.5" data-testid="event-when">{{ when }}</p>
+      <p v-if="source || soon" class="mt-0.5 flex items-center gap-2 text-sm text-black/60">
+        <span v-if="source" class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: source.color }" />
+        <span class="min-w-0 truncate">{{ [source?.label, soon].filter(Boolean).join(', ') }}</span>
+      </p>
     </div>
 
-    <template v-else>
-      <p v-if="showTitle" class="text-base font-medium text-foreground">
-        {{ selectedEvent.title }}
-      </p>
+    <p v-if="event.cancelled" class="rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm" data-testid="event-cancelled">Cancelled in Google Calendar.</p>
+    <p v-if="movedFrom" class="rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm" data-testid="event-moved">Moved. Before: <s>{{ movedFrom }}</s></p>
+    <p v-for="overlap in overlaps" :key="overlap.id" class="rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm text-warning-deep" data-testid="event-overlap">
+      Overlaps
+      <button type="button" class="cursor-pointer font-semibold underline-offset-2 hover:underline" @click="emit('showEvent', overlap.id)">{{ overlap.title }}</button>
+      by {{ overlap.minutes }} min
+    </p>
 
-      <div
-        v-if="selectedEvent.cancelled"
-        class="flex items-center justify-between gap-3 rounded-md border border-border bg-gray-50 px-3 py-2"
-        data-testid="event-cancelled"
-      >
-        <div class="flex items-center gap-2 text-gray-600">
-          <Icon name="lucide:calendar-x" class="size-4 shrink-0" />
-          <span>Cancelled in Google Calendar</span>
-        </div>
-        <SupaButton
-          v-if="showActions"
-          variant="transparent"
-          size="sm"
-          :loading="dismissing"
-          @click="emit('dismiss')"
-        >
-          Remove from calendar
-        </SupaButton>
+    <EventPeople
+      :key="event.id"
+      :organizer="organizer"
+      :guests="guests"
+      :own-emails="ownEmails"
+      :answer="event.source === 'google' && !event.cancelled ? event.answer : undefined"
+      :answer-url="originalUrl"
+      @show-person="(email) => emit('showPerson', email)"
+    />
+
+    <section v-if="event.location" class="border-t border-border pt-4">
+      <h3 class="mb-1 text-sm font-medium text-black/60">Place</h3>
+      <a v-if="locationUrl" :href="locationUrl" target="_blank" rel="noopener noreferrer" class="wrap-anywhere text-primary-deep hover:underline">{{ locationUrl }}</a>
+      <p v-else class="wrap-anywhere">{{ event.location }}</p>
+    </section>
+
+    <section v-if="eventNotes.length || showAddNote" class="border-t border-border pt-4">
+      <h3 class="mb-2 text-sm font-medium text-black/60">Your notes</h3>
+      <div v-if="eventNotes.length" ref="notesRef" class="space-y-2">
+        <EventNoteTile v-for="note in eventNotes" :key="note.id" :note="note" :is-open="note.id === openNoteId" @open="emit('noteClick', note)" />
       </div>
+      <button v-if="showAddNote" type="button" class="mt-1 cursor-pointer py-1.5 text-sm font-medium text-primary-deep hover:underline pointer-coarse:min-h-11" data-testid="event-add-note-link" @click="emit('addNote')">
+        {{ eventNotes.length ? '+ Add another note' : '+ Add note' }}
+      </button>
+    </section>
 
-      <div
-        v-if="selectedEvent.declined && !selectedEvent.cancelled"
-        class="flex items-center gap-2 rounded-md border border-border bg-gray-50 px-3 py-2 text-gray-600"
-        data-testid="event-declined"
-      >
-        <Icon name="lucide:calendar-minus" class="size-4 shrink-0" />
-        <span>You declined this in Google Calendar</span>
-      </div>
-
-      <a
-        v-if="meetingLink"
-        :href="meetingLink.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:min-h-11"
-        data-testid="event-join-meeting"
-      >
-        <Icon name="lucide:video" class="size-4 shrink-0" />
-        Join {{ meetingLink.label }}
-      </a>
-
-      <div v-if="formattedTime" class="flex items-start gap-2 text-gray-600">
-        <Icon name="lucide:clock" class="mt-0.5 size-4 shrink-0" />
-        <span>{{ formattedTime }}</span>
-      </div>
-
-      <div v-if="selectedEvent.location" class="flex items-start gap-2 text-gray-600">
-        <Icon name="lucide:map-pin" class="mt-0.5 size-4 shrink-0" />
-        <span>{{ selectedEvent.location }}</span>
-      </div>
-
-      <div v-if="selectedEvent.creator_email" class="flex items-start gap-2 text-gray-600">
-        <Icon name="lucide:user" class="mt-0.5 size-4 shrink-0" />
-        <span>{{ selectedEvent.creator_email }}</span>
-      </div>
-
-      <div v-if="originalEventLink" class="flex items-start gap-2 text-blue-600">
-        <a :href="originalEventLink" target="_blank" rel="noopener noreferrer">Link to original event</a>
-      </div>
-
-      <div v-if="selectedEvent.description" class="border-t pt-3 mt-3">
-        <div class="prose prose-sm max-w-none text-gray-700" v-html="sanitize(selectedEvent.description)" />
-      </div>
-
-      <div v-if="eventNotes.length" ref="notesRef" class="border-t pt-3 mt-3 space-y-2">
-        <div class="flex items-center gap-1.5 text-gray-500">
-          <Icon name="lucide:notebook-pen" class="size-4 shrink-0" />
-          <span class="font-medium">Notes</span>
-        </div>
-
-        <EventNoteTile
-          v-for="note in eventNotes"
-          :key="note.id"
-          :note="note"
-          :clickable="clickableNotes"
-          :expand-inline="expandNotesInline"
-          @open="emit('noteClick', note)"
-        />
-      </div>
-
-      <SupaTabButton
-        v-if="showAddNote"
-        label="Add note"
-        :tab-filled="false"
-        :active-tab="false"
-        class="w-full flex-none"
-        @click="emit('addNote')"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <p>Add note</p>
-          <SupaIcon name="heroicons:plus" size="xs" />
-        </div>
-      </SupaTabButton>
-
-      <slot name="after-add-note" />
-
-      <div v-if="showActions && isInternal" class="flex gap-2 w-full border-t pt-3 mt-3">
-        <SupaButton color="primary" @click="emit('edit')">
-          Edit
-        </SupaButton>
-        <SupaButton color="error" :loading="deleting" @click="emit('delete')">
-          Delete
-        </SupaButton>
-      </div>
-    </template>
+    <section v-if="event.description" class="border-t border-border pt-4">
+      <h3 class="mb-1 text-sm font-medium text-black/60">Description</h3>
+      <div class="prose prose-sm max-w-none wrap-anywhere" v-html="sanitizeHtml(event.description, DESCRIPTION_TAGS)" />
+    </section>
   </div>
 </template>

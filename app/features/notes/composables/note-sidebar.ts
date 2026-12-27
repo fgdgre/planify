@@ -1,4 +1,5 @@
 import { useDb } from '@shared/api/supabase'
+import { clockOptions } from '@shared/lib/clock'
 import { useStorage } from '@vueuse/core'
 import { draftsKey } from '@shared/lib/drafts'
 import { getSafeStorage } from '@shared/lib/safe-storage'
@@ -120,8 +121,7 @@ export const useNoteSidebar = () => {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      ...clockOptions(),
     })}`
   })
 

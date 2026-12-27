@@ -1,18 +1,14 @@
 <script setup lang="ts">
 import {
-  landingEffects,
-  LandingNav,
-  LandingHero,
-  LandingPain,
+  LandingAssistant,
   LandingDemo,
-  LandingFeatureCards,
-  LandingStrengths,
-  LandingSecurity,
-  LandingComparison,
-  LandingComingSoon,
-  LandingSteps,
-  LandingFooter,
   LandingFaq,
+  LandingFit,
+  LandingFreeTime,
+  LandingHero,
+  LandingPageShell,
+  LandingPrivacy,
+  LandingReminders,
 } from '@features/landing'
 import { APP_ID, ORGANIZATION_ID, SITE_NAME, SITE_URL, WEBSITE_ID, absoluteUrl, faqJsonLd, useMarketingSeo } from '@shared/lib/seo'
 import { ROUTES } from '@shared/constants/routes'
@@ -107,22 +103,16 @@ useMarketingSeo({
 </script>
 
 <template>
-  <div class="landing font-['Inter','Inter_fallback',sans-serif] bg-white text-foreground">
-    <LandingNav />
-    <main>
-      <LandingHero />
-      <LandingPain />
-      <LandingDemo v-if="landingEffects.demo" />
-      <LandingFeatureCards v-else />
-      <LandingStrengths />
-      <LandingComparison />
-      <LandingSecurity />
-      <LandingComingSoon v-if="landingEffects.comingSoon" />
-      <LandingSteps />
-      <div id="faq" class="mx-auto max-w-[760px] scroll-mt-20 px-5 pb-16 tablet:px-10 tablet:pb-24">
-        <LandingFaq :faqs title="Frequently asked questions" />
-      </div>
-    </main>
-    <LandingFooter />
-  </div>
+  <LandingPageShell>
+    <LandingHero />
+    <LandingDemo />
+    <LandingFreeTime />
+    <LandingReminders />
+    <LandingAssistant />
+    <LandingPrivacy />
+    <LandingFit />
+    <div id="faq" class="scroll-mt-16 pt-px pb-14 tablet:pb-24">
+      <LandingFaq :faqs title="Questions" is-wide />
+    </div>
+  </LandingPageShell>
 </template>

@@ -5,6 +5,7 @@ import AppNotesPage from '../app/notes.vue'
 definePageMeta({
   layout: 'app',
   title: 'Notes',
+  middleware: ['google-calendar-events'],
 })
 </script>
 

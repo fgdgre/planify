@@ -53,6 +53,8 @@ const scrollTo = (selector: string) => document.querySelector(selector)?.scrollI
 
 const dayRef = useTemplateRef('dayRef')
 useTourTarget('dayPlan', dayRef)
+const dayEvents = useTemplateRef<InstanceType<typeof DayEvent>[]>('dayEvents')
+useTourTarget('overlap', computed(() => dayEvents.value?.find(({ $props }) => $props.planned.overlaps) ?? null))
 
 await load()
 </script>
@@ -141,6 +143,7 @@ await load()
                 <span class="h-0.5 flex-1 rounded-full bg-red-600" />
               </li>
               <DayEvent
+                ref="dayEvents"
                 :planned="planned"
                 :today="today"
                 :accounts="accountsOf(planned)"

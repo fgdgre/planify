@@ -69,62 +69,7 @@ async function openDemo(page: Page): Promise<FrameLocator> {
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
-interface SwapFrame {
-  incoming?: { top: number; opacity: number }
-  outgoing?: { top: number; opacity: number }
-}
-
-/** Samples the visible (desktop) step title of the incoming/outgoing blocks every animation frame while `scroll` runs. */
-async function sampleStepSwap(page: Page, scroll: () => Promise<void>): Promise<{ frames: SwapFrame[]; settledTop: number }> {
-  await page.evaluate(() => {
-    const frames: SwapFrame[] = []
-    ;(window as unknown as { __swap: SwapFrame[] }).__swap = frames
-    const read = (selector: string) => {
-      const heading = [...document.querySelectorAll<HTMLElement>(`#demo ${selector} h3`)].find((h) => h.getClientRects().length > 0)
-      const block = heading?.closest<HTMLElement>('.absolute')
-      return heading && block ? { top: heading.getBoundingClientRect().top, opacity: Number(getComputedStyle(block).opacity) } : undefined
-    }
-    const tick = () => {
-      frames.push({ incoming: read('[class*="step-"][class*="-enter-"]'), outgoing: read('[class*="step-"][class*="-leave-"]') })
-      requestAnimationFrame(tick)
-    }
-    tick()
-  })
-  await scroll()
-  await page.waitForTimeout(1500)
-  return page.evaluate(() => {
-    const frames = (window as unknown as { __swap: SwapFrame[] }).__swap.filter((f) => f.incoming || f.outgoing)
-    const settled = [...document.querySelectorAll<HTMLElement>('#demo h3')].filter((h) => h.getClientRects().length > 0 && !h.closest('.invisible') && h.closest('.absolute'))
-    return { frames, settledTop: settled[0]!.getBoundingClientRect().top }
-  })
-}
-
 test.describe('Landing demo', () => {
-  test('the step text rises from the bottom of the screen when scrolling down and comes from above when scrolling up', async ({ page }) => {
-    await page.goto('/')
-    await scrollToStep(page, 1)
-    await page.waitForTimeout(500)
-    const height = page.viewportSize()!.height
-
-    const down = await sampleStepSwap(page, () => scrollToStep(page, 2))
-    const incoming = down.frames.filter((f) => f.incoming).map((f) => f.incoming!)
-    expect(incoming[0]!.top).toBeGreaterThanOrEqual(height * 0.75)
-    expect(incoming[0]!.opacity).toBeLessThan(0.5)
-    expect(incoming.at(-1)!.top).toBeCloseTo(down.settledTop, -1)
-    // It only ever travels up, and the old block leaves upwards and fades out.
-    incoming.slice(1).forEach((frame, i) => expect(frame.top).toBeLessThanOrEqual(incoming[i]!.top + 0.5))
-    const outgoing = down.frames.filter((f) => f.outgoing).map((f) => f.outgoing!)
-    expect(outgoing.at(-1)!.top).toBeLessThan(outgoing[0]!.top)
-    expect(Math.min(...outgoing.map((o) => o.opacity))).toBeLessThan(0.1)
-
-    const up = await sampleStepSwap(page, () => scrollToStep(page, 1))
-    const back = up.frames.filter((f) => f.incoming).map((f) => f.incoming!)
-    expect(back[0]!.top).toBeLessThan(up.settledTop - 20)
-    expect(back.at(-1)!.top).toBeCloseTo(up.settledTop, -1)
-    const leaving = up.frames.filter((f) => f.outgoing).map((f) => f.outgoing!)
-    expect(leaving.at(-1)!.top).toBeGreaterThan(leaving[0]!.top)
-  })
-
   test('walks the whole tour inside the sandboxed iframe without errors', async ({ page }) => {
     test.setTimeout(120_000)
 
@@ -136,42 +81,29 @@ test.describe('Landing demo', () => {
     const demo = await openDemo(page)
     await expect(page.locator('iframe[title="Interactive Planify demo"]')).toHaveAttribute('sandbox', 'allow-scripts')
 
-    // 1: the week grid with seeded events.
+    await waitForMessage(page, 'accounts')
     await waitForMessage(page, 'step-done', 1)
-    await expect(demo.getByText('Acme standup').first()).toBeVisible({ timeout: STEP_TIMEOUT })
-
-    // 2: the tour creates a "Client call" today at 14:00 and shows it.
-    await scrollToStep(page, 2)
-    await waitForMessage(page, 'step-done', 2)
-    // The seed already has a Tuesday "Client call", so the created one makes it at least two.
-    await expect
-      .poll(() => demo.getByText('Client call').count(), { timeout: STEP_TIMEOUT })
-      .toBeGreaterThanOrEqual(2)
-
-    // The ghost cursor guided the click and typing.
+    await expect(demo.locator('.sx__event', { hasText: 'Design sync' }).first()).toBeVisible({ timeout: STEP_TIMEOUT })
     await expect(demo.locator('.tour-cursor--visible')).toHaveCount(1)
 
-    // 3: the notes sidebar of the Acme standup, with its note open.
+    await scrollToStep(page, 2)
+    await waitForMessage(page, 'step-done', 2)
+    await expect(demo.getByText('Note Design sync', { exact: false }).first()).toBeVisible({ timeout: STEP_TIMEOUT })
+
     await scrollToStep(page, 3)
     await waitForMessage(page, 'step-done', 3)
-    await expect(demo.getByText('Acme standup notes').first()).toBeVisible({ timeout: STEP_TIMEOUT })
+    await expect(demo.getByTestId('home-next')).toContainText('25 min')
+    await expect(demo.getByTestId('home-overlap')).toBeVisible()
 
-    // 4: calendar search typed "acme" and lists matches.
     await scrollToStep(page, 4)
     await waitForMessage(page, 'step-done', 4)
-    await expect(demo.locator('input[value="acme" i]').first()).toBeVisible({ timeout: STEP_TIMEOUT })
-    // Search results list each match with its date, e.g. "Oct 23, 9:00 AM".
-    await expect(demo.getByText(/^[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/).first()).toBeVisible()
+    await expect(demo.getByRole('heading', { name: 'Notifications' })).toBeVisible()
 
-    // 5: Home with the plan of the day.
     await scrollToStep(page, 5)
     await waitForMessage(page, 'step-done', 5)
-    await expect(demo.getByTestId('dashboard-schedule')).toBeVisible({ timeout: STEP_TIMEOUT })
-    await expect(demo.getByTestId('home-next')).toBeVisible()
+    await expect(demo.getByTestId('home-date')).toBeVisible()
+    await expect(demo.locator('.tour-cursor--visible')).toHaveCount(0)
 
-    await scrollToStep(page, 7)
-    await waitForMessage(page, 'step-done', 7)
-    await expect(demo.locator('#feedback h2')).toBeInViewport()
 
     const messages = await demoMessages(page)
     expect(messages.some((m) => m.type === 'ready')).toBe(true)
@@ -191,7 +123,7 @@ test.describe('Landing demo', () => {
     await page.mouse.wheel(0, 300)
 
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before)
-    await expect(page.getByText("You're in control")).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Continue the tour' })).toBeHidden()
     expect((await demoMessages(page)).some((m) => m.type === 'user-took-control')).toBe(false)
 
     // The tour is still alive: scrolling on to the next sentinel moves the demo along.
@@ -199,47 +131,77 @@ test.describe('Landing demo', () => {
     await waitForMessage(page, 'step-done', 2)
   })
 
-  test('replaying step 2 clears what it did and plays it again from scratch', async ({ page }) => {
+  test('replaying step 2 deletes its note and writes it again', async ({ page }) => {
     test.setTimeout(120_000)
 
     const demo = await openDemo(page)
     const stepDoneCount = (step: number) =>
       page.evaluate((step) => window.__demoMessages.filter((m) => m.type === 'step-done' && m.step === step).length, step)
-    const clientCalls = demo.locator('.sx__event', { hasText: 'Client call' })
 
     await scrollToStep(page, 2)
     await waitForMessage(page, 'step-done', 2)
-    await expect(clientCalls).toHaveCount(2)
-
     await scrollToStep(page, 3)
     await waitForMessage(page, 'step-done', 3)
+    await expect(demo.getByTestId('home-event').filter({ hasText: 'Design sync' }).getByTestId('home-event-note')).toHaveCount(1)
 
     await scrollToStep(page, 2)
-    await expect(demo.locator('input[placeholder="Event title"]')).toHaveValue('Client call', { timeout: STEP_TIMEOUT })
     await expect.poll(() => stepDoneCount(2), { timeout: STEP_TIMEOUT }).toBe(2)
-    await expect(clientCalls).toHaveCount(2)
+    await scrollToStep(page, 3)
+    await expect.poll(() => stepDoneCount(3), { timeout: STEP_TIMEOUT }).toBe(2)
+    await expect(demo.getByTestId('home-event').filter({ hasText: 'Design sync' }).getByTestId('home-event-note')).toHaveCount(1)
 
     const messages = await demoMessages(page)
     expect(messages.filter((m) => m.type === 'error' || m.type === 'step-failed')).toEqual([])
   })
 
-  test('clicking the demo hands over control and the tour can resume', async ({ page }) => {
+  test('clicking the demo hands over control and the tour can continue', async ({ page }) => {
     const demo = await openDemo(page)
     await waitForMessage(page, 'step-done', 1)
 
     await page.getByRole('button', { name: 'Click to try it yourself' }).click()
     await waitForMessage(page, 'user-took-control')
-    // After the hand-over the frame takes pointer input itself.
-    await demo.locator('body').click({ position: { x: 640, y: 400 } })
-
-    await expect(page.getByText("You're in control")).toBeVisible()
-    // The tour's cursor and glow leave the screen as soon as the visitor takes over.
     await expect(demo.locator('.tour-cursor--visible, .tour-glow--visible')).toHaveCount(0)
-    const resume = page.getByRole('button', { name: /Resume tour/ })
-    await expect(resume).toBeVisible()
 
+    const resume = page.getByRole('button', { name: 'Continue the tour' })
     await resume.click()
     await expect(resume).toBeHidden()
+  })
+
+  test('the switches above the app hide an account in the app', async ({ page }) => {
+    const demo = await openDemo(page)
+    await waitForMessage(page, 'step-done', 1)
+    const studio = page.getByRole('button', { name: 'studio.io' })
+    const events = demo.locator('.sx__event', { hasText: 'Design sync' })
+    await expect(events).toHaveCount(1)
+
+    await studio.click()
+    await expect(studio).toHaveAttribute('aria-pressed', 'false')
+    await expect(events).toHaveCount(0)
+
+    await studio.click()
+    await expect(studio).toHaveAttribute('aria-pressed', 'true')
+    await expect(events).toHaveCount(1)
+  })
+
+  test('skip is on the screen during the tour and jumps to the next section', async ({ page }) => {
+    await openDemo(page)
+    const skip = page.getByRole('button', { name: 'Skip the tour' })
+    await expect(skip).toBeInViewport({ ratio: 1 })
+    await skip.click()
+
+    await expect(page.locator('#free-time')).toBeFocused()
+    await expect(page.locator('#free-time h2')).toBeInViewport()
+  })
+
+  test('the last step leaves the app to the visitor without another click', async ({ page }) => {
+    const demo = await openDemo(page)
+    await scrollToStep(page, 5)
+    await waitForMessage(page, 'step-done', 5)
+
+    await expect(page.getByTestId('demo-copy')).toContainText('Now you try')
+    await demo.getByTestId('home-event').filter({ hasText: 'Dentist' }).getByRole('button', { name: 'Dentist' }).click()
+    await waitForMessage(page, 'user-took-control')
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible()
   })
 
   test('falls back to the poster and a live-demo link when the demo cannot load', async ({ page }) => {
@@ -273,7 +235,7 @@ for (const device of [{ name: 'phone', width: 390, height: 844 }, { name: 'small
       expect(inside.sideways).toBeLessThanOrEqual(0)
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width).toBeLessThanOrEqual(device.width)
-      expect(box.height + 64 + 44).toBeLessThanOrEqual(device.height)
+      expect(box.height + 64 + 50).toBeLessThanOrEqual(device.height)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
       await expect(demo.getByTestId('home-date')).toBeVisible()
 

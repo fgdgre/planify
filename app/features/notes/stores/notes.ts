@@ -1,121 +1,97 @@
-import type { Note } from '@shared/types/note'
+import type { NoteCard } from '@shared/types/note'
 
-export type NotesLinkedFilter = 'all' | 'linked' | 'unlinked'
+export const NOTE_SECTIONS = ['coming', 'past', 'alone'] as const
+export type NoteSection = (typeof NOTE_SECTIONS)[number]
+export type NotesTab = NoteSection | 'all'
 
-export interface NotesFilters {
-  linked: NotesLinkedFilter
-  dateFrom: string | null
-  dateTo: string | null
+export interface NotesFilter {
+  person?: string
+  account?: string
 }
 
 export const NOTES_PAGE_SIZE = 20
+export const NOTES_PREVIEW_SIZE = 4
 
-const emptyFilters = (): NotesFilters => ({
-  linked: 'all',
-  dateFrom: null,
-  dateTo: null,
-})
+const noTotals = (): Record<NoteSection, number> => ({ coming: 0, past: 0, alone: 0 })
+const noLists = (): Record<NoteSection, NoteCard[]> => ({ coming: [], past: [], alone: [] })
 
 export const useNotesStore = defineStore('notes', () => {
-  const notes = ref<Note[]>([])
-  const loading = ref(false)
-  const page = ref(0)
-  const total = ref(0)
+  const tab = ref<NotesTab>('all')
   const search = ref('')
-  const filters = ref<NotesFilters>(emptyFilters())
+  const filter = ref<NotesFilter>({})
+  const totals = ref(noTotals())
+  const lists = ref(noLists())
+  const loading = ref(false)
+  const isLoaded = ref(false)
+  const changes = ref(0)
 
-  const hasMore = computed(() => notes.value.length < total.value)
+  const totalOfAll = computed(() => NOTE_SECTIONS.reduce((sum, section) => sum + totals.value[section], 0))
+  const hasMore = computed(() => tab.value !== 'all' && lists.value[tab.value].length < totals.value[tab.value])
+  const isFiltering = computed(() => search.value.trim().length > 0 || Boolean(filter.value.person || filter.value.account))
 
-  const hasActiveFilters = computed(() => {
-    const f = filters.value
-    return search.value.trim().length > 0
-      || f.linked !== 'all'
-      || !!f.dateFrom
-      || !!f.dateTo
-  })
-
-  const setNotes = (data: Note[]) => {
-    notes.value = data
-  }
-
-  const appendNotes = (data: Note[]) => {
-    notes.value.push(...data)
-  }
-
-  const addNote = (note: Note) => {
-    notes.value.unshift(note)
-    total.value += 1
-  }
-
-  const setLoading = (value: boolean) => {
-    loading.value = value
-  }
-
-  const removeNote = (id: string) => {
-    const before = notes.value.length
-    notes.value = notes.value.filter((n) => n.id !== id)
-    if (notes.value.length !== before) total.value = Math.max(0, total.value - 1)
-  }
-
-  const updateNoteInList = (note: Note) => {
-    const idx = notes.value.findIndex((n) => n.id === note.id)
-    if (idx !== -1) notes.value[idx] = note
-  }
-
-  const setPage = (value: number) => {
-    page.value = value
-  }
-
-  const setTotal = (value: number) => {
-    total.value = value
+  const setTab = (value: NotesTab) => {
+    tab.value = value
   }
 
   const setSearch = (value: string) => {
     search.value = value
   }
 
-  const setFilters = (value: Partial<NotesFilters>) => {
-    filters.value = { ...filters.value, ...value }
+  const setFilter = (change: Partial<NotesFilter>) => {
+    filter.value = { ...filter.value, ...change }
   }
 
-  const resetFilters = () => {
+  const clearFilters = () => {
     search.value = ''
-    filters.value = emptyFilters()
+    filter.value = {}
   }
 
-  const resetList = () => {
-    notes.value = []
-    page.value = 0
-    total.value = 0
+  const setTotals = (rows: { section: string; total: number }[]) => {
+    totals.value = { ...noTotals(), ...Object.fromEntries(rows.map(({ section, total }) => [section, total])) }
+    isLoaded.value = true
+  }
+
+  const setList = (section: NoteSection, notes: NoteCard[]) => {
+    lists.value = { ...lists.value, [section]: notes }
+  }
+
+  const setLoading = (value: boolean) => {
+    loading.value = value
+  }
+
+  const noteChanged = () => {
+    changes.value += 1
   }
 
   const reset = () => {
-    resetFilters()
-    resetList()
+    clearFilters()
+    tab.value = 'all'
+    totals.value = noTotals()
+    lists.value = noLists()
     loading.value = false
+    isLoaded.value = false
   }
 
   return {
-    notes,
-    loading,
-    page,
-    total,
+    tab,
     search,
-    filters,
+    filter,
+    totals,
+    lists,
+    loading,
+    isLoaded,
+    changes,
+    totalOfAll,
     hasMore,
-    hasActiveFilters,
-    setNotes,
-    appendNotes,
-    addNote,
-    setLoading,
-    removeNote,
-    updateNoteInList,
-    setPage,
-    setTotal,
+    isFiltering,
+    setTab,
     setSearch,
-    setFilters,
-    resetFilters,
-    resetList,
+    setFilter,
+    clearFilters,
+    setTotals,
+    setList,
+    setLoading,
+    noteChanged,
     reset,
   }
 })

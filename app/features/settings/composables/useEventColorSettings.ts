@@ -3,7 +3,7 @@ import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
 import { useSettings } from '@features/settings/composables/settings'
 import { useAccountNames } from '@features/settings/composables/account-names'
-import { PRESET_COLORS, INTERNAL_CALENDAR_COLOR } from '@entities/calendar'
+import { EVENT_PALETTE, eventColor, INTERNAL_CALENDAR_COLOR, lookAlike, PRESET_COLORS, readableColor } from '@entities/calendar'
 import type { EventColorConfig } from '@features/settings/types'
 
 export const useEventColorSettings = () => {
@@ -13,16 +13,13 @@ export const useEventColorSettings = () => {
   const { setUserPreferences } = useSettings()
   const { nameOf } = useAccountNames()
 
-  const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const
-
-  const sources = computed<{ key: string; label: string; googleName?: string | null; email?: string }[]>(() => [
-    { key: 'internal', label: 'Planify events' },
+  const sources = computed<{ key: string; label: string; email?: string }[]>(() => [
     ...googleCalendarStore.accounts.map((account) => ({
       key: account.id,
       label: nameOf(account) || account.email,
-      googleName: account.display_name,
       email: account.email,
     })),
+    { key: 'internal', label: 'Planify events' },
   ])
 
   const draft = ref<Record<string, EventColorConfig>>({})
@@ -41,7 +38,7 @@ export const useEventColorSettings = () => {
     sources.value.forEach((source, index) => {
       const existing = prefs?.eventsColors[source.key]
       newDraft[source.key] = existing
-        ? { ...existing, lightColors: { ...existing.lightColors } }
+        ? readableColor(existing)
         : defaultForKey(source.key, index)
     })
     draft.value = newDraft
@@ -57,46 +54,31 @@ export const useEventColorSettings = () => {
   const isDirty = computed(() => JSON.stringify(draft.value) !== originalSnapshot.value)
   const isLoading = computed(() => settingsStore.loading && !settingsStore.preferences)
 
-  // ---- Color utilities ----
+  const mainOf = (key: string) => draft.value[key]?.lightColors.main ?? ''
 
-  function hexToRgb(hex: string): [number, number, number] {
-    return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+  const palette = EVENT_PALETTE.map(({ name, hex }) => ({ name, hex, main: eventColor(hex).lightColors.main }))
+
+  const hexOf = (key: string) =>
+    `#${(mainOf(key).match(/\d+/g) ?? ['128', '128', '128']).slice(0, 3).map((channel) => Number(channel).toString(16).padStart(2, '0')).join('')}`
+
+  const isChosen = (key: string, main: string) => mainOf(key) === main
+
+  const isOwnColor = (key: string) => !palette.some(({ main }) => isChosen(key, main))
+
+  const isTaken = (key: string, main: string) => sources.value.some((source) => source.key !== key && mainOf(source.key) === main)
+
+  const setColor = (key: string, hex: string) => {
+    const current = draft.value[key]
+    if (current) draft.value[key] = { ...eventColor(hex), colorName: current.colorName }
   }
 
-  function rgbStringToHex(rgbStr: string): string {
-    const match = rgbStr.match(/\d+/g)
-    if (!match || match.length < 3) return '#808080'
-    return '#' + match.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')
-  }
-
-  function isPresetSelected(key: string, preset: (typeof PRESET_COLORS)[number]): boolean {
-    return draft.value[key]?.lightColors.main === preset.lightColors.main
-  }
-
-  function selectPreset(key: string, preset: (typeof PRESET_COLORS)[number]) {
-    if (!draft.value[key]) return
-    draft.value[key] = { colorName: draft.value[key].colorName, lightColors: { ...preset.lightColors } }
-  }
-
-  function onMainChange(key: string, hex: string) {
-    if (!draft.value[key]) return
-    const [r, g, b] = hexToRgb(hex)
-    draft.value[key] = { ...draft.value[key], lightColors: { ...draft.value[key].lightColors, main: `rgb(${r}, ${g}, ${b})` } }
-  }
-
-  function onContainerChange(key: string, hex: string) {
-    if (!draft.value[key]) return
-    const [r, g, b] = hexToRgb(hex)
-    draft.value[key] = { ...draft.value[key], lightColors: { ...draft.value[key].lightColors, container: `rgba(${r}, ${g}, ${b}, 0.2)` } }
-  }
-
-  function onOnContainerChange(key: string, hex: string) {
-    if (!draft.value[key]) return
-    const [r, g, b] = hexToRgb(hex)
-    draft.value[key] = { ...draft.value[key], lightColors: { ...draft.value[key].lightColors, onContainer: `rgb(${r}, ${g}, ${b})` } }
-  }
-
-  // ---- Save / Discard ----
+  const alike = computed(() => {
+    for (const [index, one] of sources.value.entries()) {
+      const two = sources.value.slice(index + 1).find((other) => mainOf(one.key) && mainOf(other.key) && lookAlike(mainOf(one.key), mainOf(other.key)))
+      if (two) return [one.label, two.label] as const
+    }
+    return null
+  })
 
   const isSaving = ref(false)
 
@@ -115,31 +97,5 @@ export const useEventColorSettings = () => {
     initDraft()
   }
 
-  // ---- Calendar preview ----
-
-  function previewEventsForDay(dayIndex: number) {
-    return sources.value
-      .map((source, i) => ({ source, eventDayIndex: i % WEEK_DAYS.length }))
-      .filter(({ eventDayIndex }) => eventDayIndex === dayIndex)
-      .map(({ source }) => source)
-  }
-
-  return {
-    WEEK_DAYS,
-    PRESET_COLORS,
-    sources,
-    draft,
-    isDirty,
-    isLoading,
-    isSaving,
-    rgbStringToHex,
-    isPresetSelected,
-    selectPreset,
-    onMainChange,
-    onContainerChange,
-    onOnContainerChange,
-    save,
-    discard,
-    previewEventsForDay,
-  }
+  return { palette, sources, draft, isDirty, isLoading, isSaving, hexOf, isChosen, isOwnColor, isTaken, setColor, alike, save, discard }
 }
