@@ -10,17 +10,14 @@ import { isDemoMode } from './demo-mode'
  */
 export type TourTarget =
   | 'calendarGrid'
-  | 'searchBox'
-  | 'searchResults'
+  | 'accountToggle'
   | 'sidebarSubmit'
   | 'eventNotes'
   | 'dashboardNav'
   | 'notificationsNav'
   | 'notificationsList'
-  | 'settingsNav'
-  | 'settingsPage'
-  | 'recentNotifications'
   | 'dayPlan'
+  | 'overlap'
   | 'pageContent'
 
 const elements = shallowReactive<Partial<Record<TourTarget, HTMLElement>>>({})

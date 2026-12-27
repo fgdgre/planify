@@ -5,8 +5,6 @@ import {
   CLICK_BEAT_MS,
   CURSOR_TRAVEL_MS,
   GLOW_HOLD_MS,
-  SCROLL_FRAME_MS,
-  SCROLL_PIXELS_PER_SECOND,
   TourAbortedError,
   sleep,
   waitFor,
@@ -68,13 +66,6 @@ export async function highlight(env: ChoreographyEnv, element: HTMLElement | nul
   await beat(holdMs, env)
 }
 
-/** One-off pulse on an element (a newly created event). */
-export async function pulse(env: ChoreographyEnv, element: HTMLElement | null): Promise<void> {
-  if (!element) return
-  env.visuals.pulse(element)
-  await beat(900, env)
-}
-
 /**
  * Like `waitFor`, but a timeout yields null instead of failing the step: used
  * for things that only decorate a step (targets to point at), never for what
@@ -91,22 +82,4 @@ export async function findOptional<T>(
     if (error instanceof TourAbortedError) throw error
     return null
   }
-}
-
-export async function scrollThrough(env: ChoreographyEnv, element: HTMLElement | null): Promise<void> {
-  if (!element) return
-
-  const distance = element.scrollHeight - element.clientHeight
-  const startedAt = Date.now()
-
-  while (!env.reducedMotion) {
-    const top = ((Date.now() - startedAt) / 1000) * SCROLL_PIXELS_PER_SECOND
-    if (top >= distance) break
-
-    element.scrollTop = top
-    await beat(SCROLL_FRAME_MS, env)
-  }
-
-  await beat(0, env)
-  element.scrollTop = distance
 }

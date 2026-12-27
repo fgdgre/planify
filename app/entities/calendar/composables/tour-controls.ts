@@ -33,12 +33,10 @@ export interface EventSidebarControls {
   selectedEvent: CalendarEventDisplay | null
   /** Notes linked to the shown event, once they have loaded. */
   eventNotes: Note[]
-  /** True while a save is in flight. */
-  saving: boolean
-  setTitle: (title: string) => void
+  isNoteOpen: boolean
+  setNoteContent: (content: string) => void
   submit: () => Promise<void>
-  openNote: (note: Note) => Promise<void>
-  deleteEvent: (id: string, options?: { silent?: boolean }) => Promise<boolean>
+  deleteNote: (id: string) => Promise<boolean>
 }
 
 export interface CalendarSearchControls {

@@ -8,14 +8,12 @@ export const SIDEBAR_SETTLE_MS = 400
 export const CLOSE_SETTLE_MS = 300
 export const STEP_SETTLE_MS = 250
 export const BEFORE_SAVE_MS = 600
-export const AFTER_SAVE_MS = 700
+export const ACCOUNT_HIDDEN_MS = 1800
 export const GLOW_HOLD_MS = 1200
 export const PAGE_FADE_OUT_MS = 150
 export const PAGE_FADE_IN_MS = 300
-export const SCROLL_FRAME_MS = 16
-export const SCROLL_PIXELS_PER_SECOND = 420
-export const TYPE_CHAR_MS = 110
-export const TYPE_JITTER_MS = 30
+export const TYPE_CHAR_MS = 50
+export const TYPE_JITTER_MS = 20
 
 /** Thrown when a step is cancelled (visitor took control, or a newer step started). */
 export class TourAbortedError extends Error {

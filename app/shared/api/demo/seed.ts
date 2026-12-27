@@ -72,6 +72,8 @@ const EVENT_SPECS: EventSpec[] = [
   { key: 'yoga', title: 'Yoga class', day: 2, start: [16, 0], end: [17, 0], account: 'personal', location: 'Studio Flow', cancelled: true },
 ]
 
+const FULL_DAY = 1
+
 /** Monday 00:00 (local time) of the week containing `date`. */
 function startOfWeek(date: Date): Date {
   const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate())
@@ -83,7 +85,7 @@ const eventId = (key: string) => seedId('e', EVENT_SPECS.findIndex((spec) => spe
 
 /**
  * Builds the demo workspace relative to `now`: the events always land in the
- * current Monday to Friday, so the calendar and dashboard never look stale.
+ * current week and the fullest day is today, so the calendar and Home never look stale.
  * Rows are typed with the generated schema, so a schema change breaks the build
  * here instead of silently drifting from the real backend.
  */
@@ -91,6 +93,8 @@ export function createSeed(now: Date): DemoSeed {
   const monday = startOfWeek(now)
   const stamp = now.toISOString()
 
+  const today = (now.getDay() + 6) % 7
+  const dayOf = (day: number) => (day === FULL_DAY ? today : day === today ? FULL_DAY : day)
   const at = (day: number, [hour, minute]: [number, number]) =>
     new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + day, hour, minute).toISOString()
 
@@ -126,8 +130,8 @@ export function createSeed(now: Date): DemoSeed {
     title: spec.title,
     description: spec.description ?? null,
     location: spec.location ?? null,
-    start_at: at(spec.day, spec.start),
-    end_at: at(spec.day, spec.end),
+    start_at: at(dayOf(spec.day), spec.start),
+    end_at: at(dayOf(spec.day), spec.end),
     all_day: false,
     status: spec.cancelled ? 'cancelled' : 'confirmed',
     response_status: null,
@@ -221,7 +225,7 @@ export function createSeed(now: Date): DemoSeed {
       author_name: author[0],
       author_email: author[1],
       calendar_event_id: eventId(eventKey),
-      event_start_at: at(spec.day, spec.start),
+      event_start_at: at(dayOf(spec.day), spec.start),
       read_at: read ? createdAt : null,
       created_at: createdAt,
       recurring_event_id: null,

@@ -911,15 +911,10 @@ export const useEventSidebar = () => {
     get mode() { return activeMode.value },
     get selectedEvent() { return selectedEvent.value },
     get eventNotes() { return eventNotes.value },
-    get saving() { return saving.value },
-    setTitle: (title: string) => { formData.value.title = title },
+    get isNoteOpen() { return formData.value.showNoteForm },
+    setNoteContent: (content: string) => { formData.value.noteContent = content },
     submit: handleSubmit,
-    openNote,
-    deleteEvent: async (id: string, options?: { silent?: boolean }) => {
-      const success = await deleteEvent(id, options)
-      if (success) await fetchEvents()
-      return success
-    },
+    deleteNote: (id: string) => deleteNote(id, { silent: true }),
   })
 
   return {
