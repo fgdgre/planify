@@ -13,7 +13,7 @@ Planify keeps a copy of the events of every connected Google account, so the cal
 ## When events are refreshed
 
 - Every 15 minutes in the background, for all active accounts, also when nobody has Planify open.
-- When a person opens the home page, the calendar or the notifications and the copy of an account is older than 5 minutes.
+- When a person opens the home page, the calendar or the notifications and the copy of an account is older than 5 minutes. The same happens when the person returns to a tab with one of these pages.
 - At once with the refresh button.
 
 ## Which events are kept

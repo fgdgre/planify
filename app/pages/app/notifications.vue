@@ -11,6 +11,7 @@ import {
   useNotificationList,
   useNotificationListStore,
 } from '@features/notification-center'
+import { useSyncOnReturn } from '@features/integrations/google-calendar'
 import { useUnreadNotifications } from '@entities/notification'
 import { useUserStore } from '@entities/user'
 import { useTourTarget } from '@shared/api/demo'
@@ -59,6 +60,7 @@ const { refreshActivity, loadMoreActivity, restoreChange } = useActivityLog()
 const scrollContainer = useTemplateRef<HTMLElement>('scrollContainer')
 const listRef = useTemplateRef('listRef')
 useTourTarget('notificationsList', listRef)
+useSyncOnReturn()
 
 useInfiniteScroll(
   scrollContainer,

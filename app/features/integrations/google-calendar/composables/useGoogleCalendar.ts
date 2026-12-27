@@ -81,14 +81,14 @@ export const useGoogleCalendar = () => {
   const syncAllAccounts = async (options: { force?: boolean } = {}): Promise<boolean> => {
     if (inflightSync) return inflightSync
 
+    const accountIds = googleCalendarStore.accounts.map((account) => account.id)
+    const staleIds = pickStaleAccountIds(accountIds, googleCalendarStore.syncedAt, Date.now(), {
+      force: options.force,
+    })
+
+    if (!staleIds.length) return false
+
     inflightSync = (async () => {
-      const accountIds = googleCalendarStore.accounts.map((account) => account.id)
-      const staleIds = pickStaleAccountIds(accountIds, googleCalendarStore.syncedAt, Date.now(), {
-        force: options.force,
-      })
-
-      if (!staleIds.length) return false
-
       googleCalendarStore.setLoading(true)
 
       try {
