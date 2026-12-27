@@ -8,7 +8,7 @@ relates: [calendar.google-sync, notifications.feed, notes.restore]
 sources: [98]
 ---
 
-When a meeting is called off or disappears from Google, Planify keeps it in the calendar, marked as cancelled, and tells the person in Notifications.
+When a meeting is called off or deleted in Google, Planify keeps it in the calendar, marked as cancelled, and tells the person in Notifications.
 
 ## Why it stays
 
@@ -16,4 +16,4 @@ An event that silently disappears is easy to miss, and its notes would lose thei
 
 ## Removing it
 
-"Remove from calendar" takes out the cancelled event together with all other cancelled dates of the same series, past and future. Dates of the series that still take place stay. The removal can be restored from the log for 30 days.
+"Remove from calendar" takes out the cancelled event together with all other cancelled dates of the same series, past and future. Dates of the series that still take place stay. The removal can be restored from the log for 30 days, as long as its Google account is still connected.

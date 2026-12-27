@@ -1,5 +1,7 @@
 import { useDb } from '@shared/api/supabase'
+import { resolveAppPath } from '@shared/api/demo'
 import { API } from '@shared/constants/api'
+import { ROUTES } from '@shared/constants/routes'
 import type { AppNotification } from '@shared/types/notification'
 import { useUserStore } from '@entities/user'
 import { useUnreadNotifications } from '@entities/notification'
@@ -61,6 +63,11 @@ export const useRecentNotifications = (limit = RECENT_NOTIFICATIONS_LIMIT) => {
       if (readAt) {
         items.value = items.value.map((item) => (item.id === id ? { ...item, read_at: readAt } : item))
       }
+    }
+
+    if (notification.type === 'account_reconnect') {
+      await router.push(resolveAppPath(ROUTES.SETTINGS))
+      return
     }
 
     if (opensEvent(notification)) {

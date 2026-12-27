@@ -85,6 +85,7 @@ Deno.serve(async (req) => {
           expires_at: expiresAt,
           scopes,
           is_active: true,
+          reconnect_needed_at: null,
           updated_at: new Date().toISOString(),
         },
         {

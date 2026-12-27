@@ -12,10 +12,10 @@ An assistant can only read until the person turns on "Can make changes" for it i
 
 ## Rules
 
-- Off by default, for each assistant separately. A new sign-in starts with reading only.
+- Off by default, for each assistant separately. After a disconnect, a new connection starts with reading only.
 - An assistant cannot turn the switch on for itself.
-- Google events are never changed.
-- Every change is in the log with the name of the assistant and can be restored for 30 days.
+- Google events are never changed. An assistant can only take a cancelled one out of Planify.
+- Every change is in the log with the name of the assistant. Edits, deletions and link changes can be restored for 30 days. Something created is simply deleted.
 - Settings, Google accounts, Telegram, notifications and the log stay closed.
 
 ## Why there is no daily limit for assistants

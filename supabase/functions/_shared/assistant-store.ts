@@ -17,7 +17,7 @@ type NoteRow = Omit<StoredNote, 'events'> & {
 }
 
 const MAX_EVENT_ROWS = 500
-const EVENT_COLUMNS = `id, title, start_at, end_at, all_day, status, location, meeting_url, description,
+const EVENT_COLUMNS = `id, title, start_at, end_at, all_day, status, response_status, location, meeting_url, description,
   organizer_name, organizer_email, creator_email, google_accounts(id, email, display_name), note_events(notes(id, title))`
 const NOTE_COLUMNS = 'id, title, content, updated_at, note_events(calendar_events(id, title, start_at, all_day))'
 

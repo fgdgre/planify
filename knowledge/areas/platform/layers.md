@@ -21,5 +21,5 @@ The app follows Feature-Sliced Design. The code is split by meaning, not by file
 ## Rules
 
 - A feature never imports another feature. When two are needed together, a widget joins them.
-- Other parts are imported through their `index.ts` only.
+- Other parts are imported through their `index.ts` only. `shared` and the plugins are the exceptions.
 - A test checks both rules.

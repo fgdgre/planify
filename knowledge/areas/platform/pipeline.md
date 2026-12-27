@@ -16,7 +16,7 @@ A merge to `main` runs all tests, builds the site and publishes it. Nobody can p
 - Packages may not run their own install scripts, and the actions we use are fixed to exact versions.
 - The pipeline has no key to the database.
 - Changes to the pipeline itself need the review of its owner.
-- A test fails if any of this is undone.
+- A test fails if the rules for keys and packages are undone. The review of the owner and the closed `main` are settings of GitHub.
 
 ## Publishing
 

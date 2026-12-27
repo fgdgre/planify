@@ -113,6 +113,7 @@ export type Database = {
           organizer_email: string | null
           organizer_name: string | null
           recurring_event_id: string | null
+          response_status: string | null
           start_at: string
           status: string
           synced_at: string
@@ -138,6 +139,7 @@ export type Database = {
           organizer_email?: string | null
           organizer_name?: string | null
           recurring_event_id?: string | null
+          response_status?: string | null
           start_at: string
           status?: string
           synced_at?: string
@@ -162,6 +164,7 @@ export type Database = {
           organizer_email?: string | null
           organizer_name?: string | null
           recurring_event_id?: string | null
+          response_status?: string | null
           start_at?: string
           status?: string
           synced_at?: string
@@ -248,6 +251,7 @@ export type Database = {
           id: string
           is_active: boolean
           picture_url: string | null
+          reconnect_needed_at: string | null
           refresh_token: string
           scopes: string[]
           updated_at: string
@@ -264,6 +268,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           picture_url?: string | null
+          reconnect_needed_at?: string | null
           refresh_token: string
           scopes?: string[]
           updated_at?: string
@@ -279,6 +284,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           picture_url?: string | null
+          reconnect_needed_at?: string | null
           refresh_token?: string
           scopes?: string[]
           updated_at?: string
@@ -445,10 +451,12 @@ export type Database = {
         Row: {
           account_connected: boolean
           account_disconnected: boolean
+          account_reconnect: boolean
           event_cancelled: boolean
           event_created: boolean
           event_deleted: boolean
           event_invited: boolean
+          event_moved: boolean
           preferences_updated: boolean
           updated_at: string
           user_id: string
@@ -457,10 +465,12 @@ export type Database = {
         Insert: {
           account_connected?: boolean
           account_disconnected?: boolean
+          account_reconnect?: boolean
           event_cancelled?: boolean
           event_created?: boolean
           event_deleted?: boolean
           event_invited?: boolean
+          event_moved?: boolean
           preferences_updated?: boolean
           updated_at?: string
           user_id: string
@@ -468,10 +478,12 @@ export type Database = {
         Update: {
           account_connected?: boolean
           account_disconnected?: boolean
+          account_reconnect?: boolean
           event_cancelled?: boolean
           event_created?: boolean
           event_deleted?: boolean
           event_invited?: boolean
+          event_moved?: boolean
           preferences_updated?: boolean
           updated_at?: string
           user_id?: string
@@ -488,6 +500,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          all_day: boolean
           author_email: string | null
           author_name: string | null
           calendar_event_id: string | null
@@ -496,6 +509,7 @@ export type Database = {
           event_start_at: string | null
           id: string
           occurrence_count: number | null
+          previous_start_at: string | null
           read_at: string | null
           recurrence_rule: string | null
           recurring_event_id: string | null
@@ -507,6 +521,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          all_day?: boolean
           author_email?: string | null
           author_name?: string | null
           calendar_event_id?: string | null
@@ -515,6 +530,7 @@ export type Database = {
           event_start_at?: string | null
           id?: string
           occurrence_count?: number | null
+          previous_start_at?: string | null
           read_at?: string | null
           recurrence_rule?: string | null
           recurring_event_id?: string | null
@@ -525,6 +541,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          all_day?: boolean
           author_email?: string | null
           author_name?: string | null
           calendar_event_id?: string | null
@@ -533,6 +550,7 @@ export type Database = {
           event_start_at?: string | null
           id?: string
           occurrence_count?: number | null
+          previous_start_at?: string | null
           read_at?: string | null
           recurrence_rule?: string | null
           recurring_event_id?: string | null
@@ -795,6 +813,7 @@ export type Database = {
           message_details: string[]
           notification_id: string
           occurrence_count: number
+          previous_start_at: string
           start_at: string
           time_zone: string
           title: string

@@ -20,6 +20,8 @@ import {
 } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
 import { API } from '@shared/constants/api'
+import { eventFormErrors, moveEndWithStart } from '../helpers/event-form'
+import { applyTime, dateToTimeStr } from '../helpers/event-time'
 import { useSuggestedNoteTitle } from './note-title'
 
 type EventSidebarMode = 'view' | 'edit' | 'create'
@@ -53,6 +55,13 @@ interface EventSidebarDraft {
   noteContent: string
 }
 
+interface UnsavedNote {
+  id: string | null
+  title: string
+  content: string
+  version: string
+}
+
 interface EventSidebarNoteDraft {
   title: string
   content: string
@@ -63,19 +72,6 @@ const isoToDate = (iso?: string): Date | undefined => {
   if (!iso) return undefined
   const date = new Date(iso.replace(/\[.*\]$/, ''))
   return isNaN(date.getTime()) ? undefined : date
-}
-
-const dateToTimeStr = (date: Date): string => {
-  const h = date.getHours().toString().padStart(2, '0')
-  const m = date.getMinutes().toString().padStart(2, '0')
-  return `${h}:${m}`
-}
-
-const applyTime = (date: Date, timeStr: string): Date => {
-  const [hours = 0, minutes = 0] = timeStr.split(':').map(Number)
-  const next = new Date(date.getTime())
-  next.setHours(hours, minutes, 0, 0)
-  return next
 }
 
 const defaultFormData = (start?: Date, end?: Date, allDay = false): EventSidebarFormData => {
@@ -163,6 +159,7 @@ export const useEventSidebar = () => {
   const suppressNoteDraftWrite = ref(false)
   const closingFromRoute = ref(false)
   const pendingNotePanel = ref<Note | null>(null)
+  const unsavedNote = ref<UnsavedNote | null>(null)
 
   const queryValue = (key: string) => {
     const value = route.query[key]
@@ -587,17 +584,37 @@ export const useEventSidebar = () => {
       content: formData.value.noteContent,
     }) as Note | undefined
 
-    if (created && !(await linkNoteToEvents(created.id, [eventId]))) return null
-
     if (created) {
       activeNoteId.value = created.id
       formData.value.noteId = created.id
       formData.value.noteTitle = created.title
       formData.value.noteContent = created.content
       noteVersion.value = created.updated_at
+
+      if (!(await linkNoteToEvents(created.id, [eventId]))) return null
     }
 
     return created ?? null
+  }
+
+  const keepUnsavedNote = () => {
+    if (!formData.value.showNoteForm || !hasNoteInput.value) return
+
+    unsavedNote.value = {
+      id: activeNoteId.value,
+      title: formData.value.noteTitle,
+      content: formData.value.noteContent,
+      version: noteVersion.value,
+    }
+  }
+
+  const reopenUnsavedNote = ({ id, title, content, version }: UnsavedNote) => {
+    formData.value.showNoteForm = true
+    formData.value.noteTitle = title
+    formData.value.noteContent = content
+    formData.value.noteId = id ?? ''
+    activeNoteId.value = id
+    noteVersion.value = version
   }
 
   const handleSubmit = async () => {
@@ -619,13 +636,9 @@ export const useEventSidebar = () => {
 
     const title = formData.value.title.trim()
 
-    if (!title) {
-      errorMessages.value = { ...errorMessages.value, title: 'Title is required' }
-      return
-    }
-
-    if (!formData.value.date.start || !formData.value.date.end) {
-      errorMessages.value = { ...errorMessages.value, date: 'Start and end dates are required' }
+    const errors = eventFormErrors(formData.value)
+    if (Object.keys(errors).length) {
+      errorMessages.value = errors
       return
     }
 
@@ -634,7 +647,7 @@ export const useEventSidebar = () => {
     errorMessages.value = {}
     saving.value = true
 
-    const { start, end } = formData.value.date
+    const { start, end } = formData.value.date as { start: Date; end: Date }
     const period = formData.value.all_day
       ? toAllDayPeriod(toLocalDay(start), toLocalDay(end))
       : {
@@ -663,6 +676,7 @@ export const useEventSidebar = () => {
       if (created) {
         clearCurrentDraft()
         if (savedNote) pendingNotePanel.value = savedNote
+        else keepUnsavedNote()
         await fetchEvents()
         await replaceQuery({
           eventId: created.id,
@@ -694,6 +708,7 @@ export const useEventSidebar = () => {
     if (updated) {
       clearCurrentDraft()
       if (savedNote) pendingNotePanel.value = savedNote
+      else keepUnsavedNote()
       await fetchEvents()
       await replaceQuery({
         eventId: selectedEvent.value.id,
@@ -701,7 +716,7 @@ export const useEventSidebar = () => {
         eventStart: null,
         eventEnd: null,
         eventAllDay: null,
-        eventNoteId: savedNote?.id ?? activeNoteId.value ?? null,
+        eventNoteId: savedNote?.id ?? null,
       })
     }
   }
@@ -776,6 +791,11 @@ export const useEventSidebar = () => {
         pendingNotePanel.value = null
       }
 
+      if (unsavedNote.value) {
+        reopenUnsavedNote(unsavedNote.value)
+        unsavedNote.value = null
+      }
+
       const notes = await fetchEventNotes(event.id)
       const selectedNoteId = queryValue('eventNoteId') || formData.value.noteId
       const selectedNote = selectedNoteId ? notes.find((note) => note.id === selectedNoteId) : null
@@ -835,6 +855,38 @@ export const useEventSidebar = () => {
       errorMessages.value = rest
     }
   }, { deep: true })
+
+  watch(() => [formData.value.startTime, formData.value.endTime, formData.value.date.start, formData.value.date.end, formData.value.all_day], () => {
+    if (!errorMessages.value.time) return
+
+    const { time: _, ...rest } = errorMessages.value
+    errorMessages.value = rest
+  })
+
+  let lastStartTime = ''
+
+  watch(() => formData.value, (value) => {
+    lastStartTime = value.startTime
+  }, { immediate: true, flush: 'sync' })
+
+  watch(() => formData.value.startTime, (startTime) => {
+    if (!startTime || startTime === lastStartTime) return
+
+    const moved = moveEndWithStart(formData.value, lastStartTime)
+    lastStartTime = startTime
+    if (!moved) return
+
+    formData.value.endTime = moved.endTime
+    formData.value.date = { ...formData.value.date, end: moved.end }
+  })
+
+  watch(() => formData.value.all_day, (allDay) => {
+    if (allDay || formData.value.startTime !== formData.value.endTime) return
+
+    lastStartTime = '09:00'
+    formData.value.startTime = '09:00'
+    formData.value.endTime = '10:00'
+  })
 
   watch(() => formData.value.noteTitle, (noteTitle) => {
     if (noteTitleError.value && noteTitle.trim()) {

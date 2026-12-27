@@ -63,7 +63,17 @@ export const widenForAllDay = ({ start, end }: { start: string; end: string }) =
 })
 
 export const isInRange = (event: SourcedPeriod, { start, end }: { start: string; end: string }) => {
-  if (event.all_day) return startOf(event).getTime() < Date.parse(end) && endOf(event).getTime() > Date.parse(start)
+  const begins = startOf(event).getTime()
 
-  return Date.parse(event.start_at) >= Date.parse(start) && Date.parse(event.end_at) <= Date.parse(end)
+  return begins < Date.parse(end) && (begins >= Date.parse(start) || endOf(event).getTime() > Date.parse(start))
+}
+
+const clock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+export const timeOnDay = (event: SourcedPeriod, day: Date) => {
+  const nextDay = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)
+  const beganEarlier = startOf(event) < day
+
+  if (event.all_day || (beganEarlier && endOf(event) >= nextDay)) return 'All day'
+  return beganEarlier ? `Until ${clock(endOf(event))}` : clock(startOf(event))
 }

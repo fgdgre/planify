@@ -115,6 +115,8 @@ export async function exchangeCodeForTokens(code: string) {
   }
 }
 
+export const RECONNECT_NEEDED = 'google_reconnect_needed'
+
 export async function refreshAccessToken(refreshToken: string) {
   const clientId = getEnv('GOOGLE_CLIENT_ID')
   const clientSecret = getEnv('GOOGLE_CLIENT_SECRET')
@@ -133,6 +135,10 @@ export async function refreshAccessToken(refreshToken: string) {
   })
 
   const json = await response.json()
+
+  if (json.error === 'invalid_grant') {
+    throw new HttpError(409, RECONNECT_NEEDED, `Google refused the refresh token: ${JSON.stringify(json)}`)
+  }
 
   if (!response.ok) {
     throw new HttpError(502, 'google_token_refresh_failed', `Google token refresh failed: ${JSON.stringify(json)}`)
@@ -204,7 +210,17 @@ export async function ensureFreshAccessToken(googleAccountId: string, ownerUserI
     }
   }
 
-  const refreshed = await refreshAccessToken(account.refresh_token)
+  const refreshed = await refreshAccessToken(account.refresh_token).catch(async (refreshError) => {
+    if (refreshError instanceof HttpError && refreshError.code === RECONNECT_NEEDED) {
+      await supabase
+        .from('google_accounts')
+        .update({ reconnect_needed_at: new Date().toISOString() })
+        .eq('id', googleAccountId)
+        .is('reconnect_needed_at', null)
+    }
+
+    throw refreshError
+  })
 
   const newExpiresAt = new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
 
@@ -215,6 +231,7 @@ export async function ensureFreshAccessToken(googleAccountId: string, ownerUserI
       expires_at: newExpiresAt,
       updated_at: new Date().toISOString(),
       scopes: refreshed.scope ? refreshed.scope.split(' ') : account.scopes,
+      reconnect_needed_at: null,
     })
     .eq('id', googleAccountId)
     .eq('user_id', ownerUserId)

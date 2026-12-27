@@ -111,6 +111,15 @@ const formattedTime = computed(() => {
         </SupaButton>
       </div>
 
+      <div
+        v-if="selectedEvent.declined && !selectedEvent.cancelled"
+        class="flex items-center gap-2 rounded-md border border-border bg-gray-50 px-3 py-2 text-gray-600"
+        data-testid="event-declined"
+      >
+        <Icon name="lucide:calendar-minus" class="size-4 shrink-0" />
+        <span>You declined this in Google Calendar</span>
+      </div>
+
       <a
         v-if="meetingLink"
         :href="meetingLink.url"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { resolveAppPath } from '@shared/api/demo'
+import { ROUTES } from '@shared/constants/routes'
 import { trackClick } from '@shared/lib/analytics'
 import {
   opensEvent,
@@ -95,6 +97,11 @@ const openNotification = async (id: string) => {
   if (!notification.read_at) {
     const readAt = await markAsRead([id])
     if (readAt) notificationListStore.setReadAt([id], readAt)
+  }
+
+  if (notification.type === 'account_reconnect') {
+    await router.push(resolveAppPath(ROUTES.SETTINGS))
+    return
   }
 
   if (opensEvent(notification)) {

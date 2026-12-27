@@ -8,7 +8,11 @@ relates: [notifications.telegram, calendar.cancelled-events]
 sources: [67]
 ---
 
-One page lists what changed in all connected calendars: new events, invitations, cancellations and changes of accounts. Each kind can be turned off in Settings.
+One page lists what changed in all connected calendars: new events, invitations, moved and cancelled meetings. It also lists changes of accounts and settings, own events that were created or deleted, and reminders sent to Telegram. Each kind except the reminders can be turned off in Settings.
+
+## Moved meetings
+
+A notification shows the new and the old time. It comes only for a new time, not for other changes, and only when somebody else organizes the meeting: nobody needs news about what they moved themselves. Past and declined meetings are left out. A moved series gives one notification.
 
 ## Repeating meetings
 

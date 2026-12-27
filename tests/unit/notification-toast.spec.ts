@@ -20,6 +20,8 @@ const notification = (fields: Partial<AppNotification>): AppNotification => ({
   recurrence_rule: null,
   occurrence_count: null,
   reminder_lead_minutes: null,
+  all_day: false,
+  previous_start_at: null,
   ...fields,
 })
 
@@ -29,6 +31,8 @@ describe('toNotificationToast', () => {
     ['event_invited', 'success'],
     ['event_cancelled', 'error'],
     ['event_deleted', 'error'],
+    ['event_moved', 'primary'],
+    ['account_reconnect', 'error'],
     ['account_connected', 'info'],
     ['account_disconnected', 'info'],
     ['preferences_updated', 'info'],
@@ -56,6 +60,22 @@ describe('toNotificationToast', () => {
     expect(toast.icon).toBe('lucide:alarm-clock')
     expect(toast.description).toMatch(/^Reminder · Starts .+ · Sent to Telegram$/)
     expect(opensEvent(reminder)).toBe(true)
+  })
+
+  it('shows only the day of an all-day event, whatever the time zone', () => {
+    const toast = toNotificationToast(notification({ type: 'event_invited', all_day: true, event_start_at: '2026-12-25T00:00:00+00:00' }))
+
+    expect(toast.description).toContain('25')
+    expect(toast.description).not.toMatch(/\d:\d\d/)
+  })
+
+  it('shows the new and the old time of a moved meeting', () => {
+    const { description } = toNotificationToast(
+      notification({ type: 'event_moved', event_start_at: '2026-12-23T09:00:00.000Z', previous_start_at: '2026-12-22T14:00:00.000Z' }),
+    )
+
+    expect(description).toMatch(/^Moved · Now .*23.* · Before .*22/)
+    expect(opensEvent(notification({ type: 'event_moved' }))).toBe(true)
   })
 
   it('says how a new repeating event repeats', () => {

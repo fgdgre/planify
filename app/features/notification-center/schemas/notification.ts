@@ -17,6 +17,8 @@ export const notificationSchema = z.object({
   recurrence_rule: z.string().nullable().default(null),
   occurrence_count: z.number().int().nullable().default(null),
   reminder_lead_minutes: z.number().int().nullable().default(null),
+  all_day: z.boolean().default(false),
+  previous_start_at: z.string().nullable().default(null),
 })
 
 export const notificationsResponseSchema = z.array(notificationSchema)

@@ -28,6 +28,7 @@ export type StoredEvent = {
   end_at: string
   all_day: boolean
   status: string
+  response_status: string | null
   location: string | null
   meeting_url: string | null
   description: string | null
@@ -131,6 +132,7 @@ const showBasics = (event: StoredEvent, { timeZone, nameOf }: Preferences) => ({
   all_day: event.all_day,
   ...filled({
     cancelled: event.status === 'cancelled' || null,
+    declined: event.response_status === 'declined' || null,
     can_be_changed: event.account ? null : true,
     location: event.location?.trim(),
     meeting_url: event.meeting_url,

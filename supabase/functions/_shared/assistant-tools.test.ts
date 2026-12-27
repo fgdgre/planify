@@ -21,6 +21,7 @@ const event = (over: Partial<StoredEvent> = {}): StoredEvent => ({
   end_at: '2026-12-22T14:00:00+00:00',
   all_day: false,
   status: 'confirmed',
+  response_status: null,
   location: 'Room 10',
   meeting_url: 'https://meet.test/x',
   description: null,
@@ -161,6 +162,12 @@ Deno.test('only an event of Planify can be changed and a cancelled one says so',
   const { events } = await listEvents(store, { from: '2026-12-22', include_cancelled: true }, NOW)
 
   assertEquals(events.map(({ cancelled, can_be_changed }) => [cancelled, can_be_changed]), [[true, undefined], [undefined, true]])
+})
+
+Deno.test('a meeting the person declined is marked', async () => {
+  const { events } = await listEvents(storeWith({ events: [event({ response_status: 'declined' }), event({ response_status: 'accepted' })] }), { from: '2026-12-22' }, NOW)
+
+  assertEquals(events.map(({ declined }) => declined), [true, undefined])
 })
 
 Deno.test('an all-day event of Planify ends on its last day', async () => {

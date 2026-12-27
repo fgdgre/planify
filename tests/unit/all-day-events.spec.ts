@@ -30,7 +30,7 @@ vi.mock('@entities/calendar', async () => ({
 Object.entries({ computed, reactive, ref, watch }).forEach(([name, value]) => vi.stubGlobal(name, value))
 
 const { mapToScheduleXEvent } = await import('@entities/calendar/helpers')
-const { endOf, isInRange, toAllDayPeriod, toLocalDay, widenForAllDay } = await import('@entities/calendar/helpers/event-days')
+const { endOf, isInRange, toAllDayPeriod, timeOnDay, toLocalDay, widenForAllDay } = await import('@entities/calendar/helpers/event-days')
 const { default: EventDetailsPanel } = await import('@entities/calendar/components/EventDetailsPanel.vue')
 const { notesForm } = await import('../../app/features/notes/composables/notes-form')
 const { useNotesItem } = await import('../../app/features/notes/composables/notes-item')
@@ -147,7 +147,7 @@ describe.each(ZONES)('stored days in %s', (zone) => {
       event('internal', `${day}T00:00:00+00:00`, `${day}T12:00:00+00:00`),
     ]
     const loaded = (item: ReturnType<typeof event>) =>
-      Date.parse(item.start_at) >= Date.parse(fetched.start) && Date.parse(item.end_at) <= Date.parse(fetched.end) && isInRange(item, week)
+      Date.parse(item.start_at) <= Date.parse(fetched.end) && Date.parse(item.end_at) >= Date.parse(fetched.start) && isInRange(item, week)
 
     expect([...onDay('2026-12-21', '2026-12-22'), ...onDay('2026-12-27', '2026-12-28')].map(loaded)).toEqual([true, true, true, true])
     expect([...onDay('2026-12-20', '2026-12-21'), ...onDay('2026-12-28', '2026-12-29')].map(loaded)).toEqual([false, false, false, false])
@@ -160,5 +160,33 @@ describe.each(ZONES)('stored days in %s', (zone) => {
     })
 
     expect([20, 21, 27, 28].map((day) => isInRange(timed(day), week))).toEqual([false, true, true, false])
+  })
+
+  it('shows an event in every week it touches', () => {
+    const week = (day: number) => ({ start: new Date(2026, 11, day).toISOString(), end: new Date(2026, 11, day + 7).toISOString() })
+    const vacation = event('google', '2026-12-24T00:00:00+00:00', '2027-01-06T00:00:00+00:00')
+    const nightCall = { ...event('google', new Date(2026, 11, 27, 23).toISOString(), new Date(2026, 11, 28, 1).toISOString()), all_day: false }
+    const endsAtMidnight = { ...event('google', new Date(2026, 11, 27, 23).toISOString(), new Date(2026, 11, 28).toISOString()), all_day: false }
+
+    expect([14, 21, 28].map((day) => isInRange(vacation, week(day)))).toEqual([false, true, true])
+    expect([14, 21, 28].map((day) => isInRange(nightCall, week(day)))).toEqual([false, true, true])
+    expect([21, 28].map((day) => isInRange(endsAtMidnight, week(day)))).toEqual([true, false])
+  })
+
+  it('keeps an event without a length on its day', () => {
+    const at = new Date(2026, 11, 21).toISOString()
+    expect(isInRange({ ...event('google', at, at), all_day: false }, { start: at, end: new Date(2026, 11, 28).toISOString() })).toBe(true)
+  })
+
+  it('says when an event runs on a given day', () => {
+    const day = new Date(2026, 11, 22)
+    const timed = (from: [number, number], to: [number, number]) =>
+      ({ ...event('google', new Date(2026, 11, ...from).toISOString(), new Date(2026, 11, ...to).toISOString()), all_day: false })
+
+    expect(timeOnDay(timed([22, 9], [22, 10]), day)).toBe('09:00')
+    expect(timeOnDay(timed([22, 22], [23, 6]), day)).toBe('22:00')
+    expect(timeOnDay(timed([21, 22], [22, 6]), day)).toBe('Until 06:00')
+    expect(timeOnDay(timed([21, 22], [23, 6]), day)).toBe('All day')
+    expect(timeOnDay(GOOGLE_TRIP, day)).toBe('All day')
   })
 })

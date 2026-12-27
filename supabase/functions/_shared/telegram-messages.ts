@@ -1,5 +1,5 @@
 import { noteToTelegramHtml, stripTags } from './telegram-note.ts'
-import { FALLBACK_TIME_ZONE, dayBounds, formatDay, formatTime, localDate, resolveTimeZone } from './telegram-time.ts'
+import { FALLBACK_TIME_ZONE, dayBounds, formatDay, formatTime, localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
 
 export type MessageButton = { text: string; url: string }
 export type OutgoingMessage = { text: string; buttons?: MessageButton[] }
@@ -89,7 +89,7 @@ export const eventUrl = (appOrigin: string, eventId: string, date: string) => `$
 
 export const anchor = (url: string, text: string) => (isHttpsUrl(url) ? `<a href="${escapeHtml(url).replaceAll('"', '&quot;')}">${text}</a>` : text)
 
-const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Settings', url: `${appOrigin}/app/settings/` })
+export const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Settings', url: `${appOrigin}/app/settings/` })
 
 const leadLabel = (leadMinutes: number) => (leadMinutes === 60 ? '1 hour' : `${leadMinutes} minutes`)
 
@@ -105,10 +105,12 @@ const DETAIL_LABELS: Record<string, string> = {
 const NOTIFICATION_LABELS: Record<string, string> = {
   event_created: 'new events',
   event_invited: 'invitations',
+  event_moved: 'moved events',
   event_cancelled: 'cancelled events',
   event_deleted: 'deleted events',
   account_connected: 'connected accounts',
   account_disconnected: 'disconnected accounts',
+  account_reconnect: 'broken connections',
   preferences_updated: 'changed settings',
 }
 
@@ -167,15 +169,22 @@ export function buildReminderMessage(event: ReminderEvent, appOrigin: string, no
   ])
 }
 
+const lastDayOf = ({ start_at: startAt, end_at: endAt }: AgendaEvent) => {
+  const end = new Date(endAt).toISOString()
+  const last = end.endsWith('T00:00:00.000Z') ? shiftDate(end.slice(0, 10), -1) : end.slice(0, 10)
+
+  return last > startAt.slice(0, 10) ? last : startAt.slice(0, 10)
+}
+
 export function eventsOnDay<T extends AgendaEvent>(events: T[], date: string, timeZone: string): T[] {
   const { from, to } = dayBounds(date, timeZone)
 
   return events
     .filter((event) => {
-      if (event.all_day) return event.start_at.slice(0, 10) === date
+      if (event.all_day) return event.start_at.slice(0, 10) <= date && lastDayOf(event) >= date
 
       const start = Date.parse(event.start_at)
-      return start >= from.getTime() && start < to.getTime()
+      return start < to.getTime() && (start >= from.getTime() || Date.parse(event.end_at) > from.getTime())
     })
     .sort((left, right) => Number(right.all_day) - Number(left.all_day) || Date.parse(left.start_at) - Date.parse(right.start_at))
 }
@@ -204,6 +213,18 @@ export const fitting = (rows: string[]) => {
   return rows.slice(0, Math.min(firstOverflow === -1 ? rows.length : firstOverflow, AGENDA_MAX_EVENTS))
 }
 
+const hoursOnDay = (event: AgendaEvent, date: string, timeZone: string) => {
+  if (event.all_day) return 'All day'
+
+  const { from, to } = dayBounds(date, timeZone)
+  const beganEarlier = Date.parse(event.start_at) < from.getTime()
+
+  if (beganEarlier && Date.parse(event.end_at) >= to.getTime()) return 'All day'
+  if (beganEarlier) return `Until ${formatTime(event.end_at, timeZone)}`
+
+  return `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
+}
+
 export function buildAgendaMessage(
   dayName: 'Today' | 'Tomorrow',
   date: string,
@@ -219,8 +240,7 @@ export function buildAgendaMessage(
   if (!dayEvents.length) return { text: `${heading}\n\nNothing planned.` }
 
   const allRows = dayEvents.map((event) => {
-    const hours = event.all_day ? 'All day' : `${formatTime(event.start_at, timeZone)}–${formatTime(event.end_at, timeZone)}`
-    const row = `${hours} — ${anchor(eventUrl(appOrigin, event.id, date), titleOf(event.title, AGENDA_LINE_LENGTH))}`
+    const row = `${hoursOnDay(event, date, timeZone)} — ${anchor(eventUrl(appOrigin, event.id, date), titleOf(event.title, AGENDA_LINE_LENGTH))}`
 
     return hasEnded(event, now) ? `<s>${row}</s>` : [row, ...agendaDetails(event, details)].join('\n')
   })

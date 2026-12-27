@@ -21,5 +21,5 @@ One account must not be able to use up the space or speed of everybody else. The
 
 - Events from Google are never refused, so a sync cannot fail because of a limit.
 - When an account is full, editing and deleting still work. Only growing is refused, with a message in plain words.
-- After too many changes in an hour, adding and editing pause until the hour is over. Deleting still works.
+- After too many changes in an hour, adding and editing notes and events pause for a while. Deleting still works.
 - The database enforces the limits, so they hold for the app, for assistants and for anyone who calls it directly.

@@ -34,6 +34,13 @@ export function recurringEventIds(events: any[]): string[] {
   return [...ids]
 }
 
+export function ownResponse(event: any): string | null {
+  if (!Array.isArray(event?.attendees)) return null
+
+  const status = event.attendees.find((attendee: any) => attendee?.self)?.responseStatus
+  return typeof status === 'string' ? status : null
+}
+
 export function normalizeGoogleEvent(event: any) {
   const startDateTime = event.start?.dateTime ?? null
   const endDateTime = event.end?.dateTime ?? null
@@ -50,6 +57,7 @@ export function normalizeGoogleEvent(event: any) {
     end_at: allDay ? `${endDate}T00:00:00.000Z` : endDateTime,
     all_day: allDay,
     status: event.status ?? 'confirmed',
+    response_status: ownResponse(event),
     recurring_event_id: typeof event.recurringEventId === 'string' && event.recurringEventId ? event.recurringEventId : null,
     organizer_email: event.organizer?.email ?? null,
     organizer_name: event.organizer?.displayName ?? event.creator?.displayName ?? null,

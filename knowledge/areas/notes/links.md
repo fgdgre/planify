@@ -18,7 +18,7 @@ A note can stand alone or be linked to any number of events, own ones and Google
 
 ## Unlinking and moving
 
-"Unlink" saves the note first and then shows it on its own, with an undo. Nothing disappears from view. "Move to another event" changes the link in one step.
+"Unlink" saves the note first and then shows it on its own, with an undo. Nothing disappears from view. "Move to another event" lets the person choose the new event and then replaces the link.
 
 A new note made from an event starts with the name "Notes for", the event and its date, until the person changes the title.
 
