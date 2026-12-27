@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { trackSection } from '@shared/lib/analytics'
 import { landingEffects } from '../effects'
+import { useCalmMotion } from '../composables/useCalmMotion'
 import { useReveal } from '../composables/useReveal'
 
 const steps = [
@@ -9,8 +10,8 @@ const steps = [
   { title: 'Plan in one place', text: 'Create events, add notes as you go, and see every change in Notifications.' },
 ]
 
-const reducedMotion = usePreferredReducedMotion()
-const lightOn = computed(() => landingEffects.cursorLight && reducedMotion.value !== 'reduce')
+const isCalm = useCalmMotion()
+const lightOn = computed(() => landingEffects.cursorLight && !isCalm.value)
 
 const header = ref<HTMLElement | null>(null)
 const headerShown = useReveal(header)

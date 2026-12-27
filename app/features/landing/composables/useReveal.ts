@@ -1,9 +1,10 @@
 import type { Ref } from 'vue'
 import { landingEffects } from '../effects'
+import { useCalmMotion } from './useCalmMotion'
 
 export function useReveal(el: Ref<HTMLElement | null>): Ref<boolean> {
-  const reducedMotion = usePreferredReducedMotion()
-  const off = computed(() => !landingEffects.reveal || reducedMotion.value === 'reduce')
+  const isCalm = useCalmMotion()
+  const off = computed(() => !landingEffects.reveal || isCalm.value)
   const shown = ref(off.value)
   let observer: IntersectionObserver | undefined
 
