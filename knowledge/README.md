@@ -14,7 +14,24 @@ One place that explains Planify: what it does, why it was built this way and wha
 | `pnpm kb confirm <name>` | Marks a text as right for the code as it is now. Only a person does this, after reading it |
 | `pnpm kb site` | Builds a page in `knowledge/.site/`: a map first, then all texts. A click on the map jumps to the text and marks it. "Code" shows how the parts of the code depend on each other |
 
+Without installed packages, use `node knowledge/kb.mjs` in place of `pnpm kb`. It answers at once, while pnpm first installs everything.
+
 `find` compares words, not meaning. When it is sure, it returns the text. When it is not, it says so and lists all titles, so the person or the agent can pick. It never summarises.
+
+## What it costs agents
+
+Agents load only `AGENTS.md`, about 250 tokens. A text is read when somebody asks for it. On 27 December 2026 we gave fresh agents eight tasks, three times each, with and without the knowledge base:
+
+| | Without | With, old instruction | With, short instruction |
+|---|---|---|---|
+| Tokens per task | 81,000 | 79,000 | 74,000 |
+| Cost per task | $0.055 | $0.046 | $0.040 |
+| Tool calls | 4.4 | 4.1 | 3.7 |
+| Expected facts in the answer | 88% | 92% | 97% |
+
+It helps most with reasons that are not in the code, for example why Schedule-X stays on version 3. Without the texts, no agent found that. It does not help with plain searches: for "where is this column used", searching the code is cheaper. That is why `AGENTS.md` says when to ask and when not to.
+
+The numbers are small samples with one model, so read them as a direction. Keep `AGENTS.md` short: everything in it is paid for in every session. A test limits its length.
 
 ## Write a text
 
