@@ -2,13 +2,19 @@
 kind: feature
 state: draft
 title: Colors and names of accounts
-words: [rename account, label, which client, color of calendar, personal, work, google name, tell accounts apart]
+words: [palette, contrast, readable, rename account, label, which client, color of calendar, personal, work, google name, tell accounts apart]
 covers: [app/features/settings/**, app/entities/calendar/constants/colors.ts]
 relates: [settings.page, calendar.page, notifications.telegram]
-sources: [94, 98, 101]
+sources: [94, 98, 101, 134]
 ---
 
 With several accounts a person must see at once where an event comes from. Every account has a color and a name, and own events have a color too.
+
+## One color, not three
+
+A person picks one color for each account. Planify makes the background and the text from it, so the text can always be read, also for colors saved long ago. Earlier there were three pickers for each account, and it was easy to end up with yellow text on white. Colors of other accounts are faded, and Settings warns when two look almost the same.
+
+The new colors are saved without a name, because a name of a color can become the name of the account, see below.
 
 ## Which name is shown in messages
 

@@ -20,26 +20,9 @@ vi.mock('@entities/user', async () => {
   const { ref } = await import('vue')
   return { useUserStore: () => ({ user: ref({ id: DEMO_USER_ID }) }) }
 })
-const notesStore = {
-  loading: false,
-  hasMore: true,
-  page: 0,
-  search: '',
-  notes: [] as Array<{ id: string }>,
-  filters: { linked: 'all', dateFrom: null, dateTo: null } as { linked: string; dateFrom: string | null; dateTo: string | null },
-  setLoading: vi.fn(),
-  addNote: vi.fn(),
-  updateNoteInList: vi.fn(),
-  removeNote: vi.fn(),
-  resetList: vi.fn(),
-  setTotal: vi.fn(),
-  setPage: vi.fn(),
-  appendNotes: vi.fn(),
-  setNotes: (notes: Array<{ id: string }>) => { notesStore.notes = notes },
-}
+const notesStore = { noteChanged: vi.fn() }
 
 vi.mock('@features/notes/stores/notes', () => ({
-  NOTES_PAGE_SIZE: 20,
   useNotesStore: () => notesStore,
 }))
 

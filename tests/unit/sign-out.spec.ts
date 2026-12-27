@@ -40,10 +40,10 @@ describe('sign-out', () => {
     createApp({}).use(pinia)
     const { useNotesStore } = await import('../../app/features/notes/stores/notes')
     const notes = useNotesStore(pinia)
-    notes.addNote({ id: 'n' } as never)
+    notes.setList('alone', [{ id: 'n' } as never])
     emptyStores()
 
-    expect(notes.notes).toEqual([])
+    expect(notes.lists.alone).toEqual([])
   })
 
   it('empties the stores with notes, notifications, log and events', async () => {
@@ -56,7 +56,7 @@ describe('sign-out', () => {
     const log = useActivityLogStore()
     const calendar = useCalendarStore()
 
-    notes.addNote({ id: 'n' } as never)
+    notes.setList('alone', [{ id: 'n' } as never])
     notes.setSearch('secret')
     list.addNotification({ id: 'x' } as never)
     list.setSearch('secret')
@@ -67,7 +67,7 @@ describe('sign-out', () => {
     calendar.setViewRange({ start: 'a', end: 'b' })
     for (const store of [notes, list, log, calendar]) store.reset()
 
-    expect([notes.notes, notes.search, list.notifications, list.search, log.entries, log.search]).toEqual([[], '', [], '', [], ''])
+    expect([notes.lists.alone, notes.search, list.notifications, list.search, log.entries, log.search]).toEqual([[], '', [], '', [], ''])
     expect([calendar.events, calendar.selectedEvent, calendar.viewRange]).toEqual([[], null, null])
   })
 

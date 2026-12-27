@@ -2,13 +2,17 @@
 kind: feature
 state: draft
 title: Notifications in the app
-words: [alerts, inbox, invited, new meeting, changes, bell, unread, repeating meeting, spam, too many]
+words: [needs you, filter, log, alerts, inbox, invited, new meeting, changes, bell, unread, repeating meeting, spam, too many]
 covers: [app/features/notification-center/**, app/entities/notification/**, supabase/migrations/20261215120000_recurring_event_notifications.sql, supabase/migrations/20261205120000_notification_types.sql, app/pages/app/notifications.vue]
 relates: [notifications.telegram, calendar.cancelled-events]
-sources: [67]
+sources: [67, 134]
 ---
 
 One page lists what changed in all connected calendars: new events, invitations, moved and cancelled meetings. It also lists changes of accounts and settings, own events that were created or deleted, and reminders sent to Telegram. Each kind except the reminders can be turned off in Settings.
+
+## What needs the person comes first
+
+Invitations without an answer and accounts that must be connected again stand at the top as "Needs you", until they are answered or the meeting is over. Everything else is one quiet line, by day. Big cards looked empty and hid how little really needs attention.
 
 ## Moved meetings
 

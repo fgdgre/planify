@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { timeOf } from '@shared/lib/clock'
   import type { CalendarEventDisplay } from "@entities/calendar";
 
   const props = defineProps<{
@@ -16,11 +17,7 @@
 
   const formatEventTime = (isoString: string, allDay: boolean) => {
     if (allDay) return 'All day'
-    return new Date(isoString).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
+    return timeOf(new Date(isoString))
   }
 
   const eventsForSelectedDateRef = computed(() => props.eventsForSelectedDate)

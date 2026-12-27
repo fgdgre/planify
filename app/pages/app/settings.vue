@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
-import { EventColorSettings, TimeZoneSettings } from '@features/settings'
+import { ClockSettings, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
@@ -97,7 +97,7 @@ watch(() => route.hash, showFeedbackWhenAsked)
               <div>
                 <h3 class="text-base font-medium">Event Colors</h3>
                 <p class="text-sm text-muted-foreground mt-1">
-                  Customize the color for each calendar source. Changes are previewed instantly.
+                  One color for each calendar. Planify picks the background and keeps the text readable.
                 </p>
               </div>
 
@@ -141,6 +141,17 @@ watch(() => route.hash, showFeedbackWhenAsked)
             </div>
 
             <TimeZoneSettings />
+          </div>
+
+          <div id="clock" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+            <div>
+              <h3 class="text-base font-medium">Clock</h3>
+              <p class="text-sm text-muted-foreground mt-1">
+                How times look everywhere in the app.
+              </p>
+            </div>
+
+            <ClockSettings />
           </div>
         </section>
 

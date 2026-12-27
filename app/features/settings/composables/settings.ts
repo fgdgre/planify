@@ -1,7 +1,7 @@
 import { useDb } from '@shared/api/supabase'
 import { useSettingsStore } from "@features/settings/stores/settings";
 import type { EventColorConfig, UserPreferences } from "@features/settings/types";
-import { PRESET_COLORS, INTERNAL_CALENDAR_COLOR } from '@entities/calendar'
+import { PRESET_COLORS, INTERNAL_CALENDAR_COLOR, lookAlike } from '@entities/calendar'
 import { userPreferencesSchema } from "@features/settings/schemas/preferences";
 import { defaultPreferences } from "@features/settings/constants/preferences";
 import { resolveTimeZone } from "@features/settings/helpers/time-zone";
@@ -115,7 +115,8 @@ export const useSettings = () => {
     let changed = false
     sorted.forEach((account, index) => {
       if (!updatedColors[account.id]) {
-        const preset = PRESET_COLORS[index % PRESET_COLORS.length] ?? INTERNAL_CALENDAR_COLOR
+        const isFree = ({ lightColors }: EventColorConfig) => !Object.values(updatedColors).some((used) => lookAlike(used.lightColors.main, lightColors.main))
+        const preset = PRESET_COLORS.find(isFree) ?? PRESET_COLORS[index % PRESET_COLORS.length]!
         updatedColors[account.id] = preset
         changed = true
       }

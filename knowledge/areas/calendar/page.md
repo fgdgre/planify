@@ -3,9 +3,9 @@ kind: feature
 state: draft
 title: The calendar page
 words: [day view, week view, month, list, agenda, create event, drag, drop, resize, move event, click on empty slot, search events, filter, hide account, working hours, night]
-covers: [app/widgets/calendar/composables/useCalendarApp.ts, app/entities/calendar/composables/calendar-filters.ts, app/entities/calendar/stores/calendar-filters.ts, app/entities/calendar/helpers/filters.ts, app/entities/calendar/helpers/range.ts, app/pages/app/calendar.vue]
-relates: [calendar.no-google-writes, calendar.phones, calendar.event-details, settings.colors-and-names]
-sources: [54, 56, 57]
+covers: [app/widgets/calendar/composables/useCalendarApp.ts, app/entities/calendar/helpers/filters.ts, app/entities/calendar/helpers/range.ts, app/pages/app/calendar.vue]
+relates: [calendar.people-and-filters, calendar.no-google-writes, calendar.phones, calendar.event-details, settings.colors-and-names]
+sources: [54, 56, 57, 134]
 ---
 
 All events of all accounts on one grid. On a wide screen there are a day, a week, a month and a list. On a phone there are a day, a month with its agenda and a list.
@@ -18,7 +18,8 @@ All events of all accounts on one grid. On a wide screen there are a day, a week
 ## Finding events
 
 - Each account and the own events can be hidden. The choice is remembered in this browser.
-- Search looks at the title, description and place of the loaded days, and at the Google name and email of the account. Choosing a result moves the calendar to it.
+- One line above the grid has the search and the filters, see "People and filters". The buttons that move the calendar stand right above the grid.
+- Overlapping events stand side by side, so none hides another.
 
 ## Why the whole day is there
 

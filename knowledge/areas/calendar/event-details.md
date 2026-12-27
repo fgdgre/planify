@@ -2,13 +2,21 @@
 kind: feature
 state: draft
 title: Event details and meeting links
-words: [join meeting, zoom, google meet, teams, wrong account, ask to join, open in google, video call, button missing]
-covers: [app/entities/calendar/composables/event-links.ts, app/entities/calendar/helpers/meeting-link.ts, app/entities/calendar/helpers/google-account-link.ts, app/entities/calendar/components/EventDetailsPanel.vue, app/widgets/calendar/composables/event-sidebar.ts]
-relates: [calendar.page, notes.links, platform.text-safety]
-sources: [59, 73]
+words: [duplicate, overlap, edit note, double sidebar, join meeting, zoom, google meet, teams, wrong account, ask to join, open in google, video call, button missing]
+covers: [app/entities/calendar/composables/event-links.ts, app/entities/calendar/helpers/meeting-link.ts, app/entities/calendar/helpers/google-account-link.ts, app/entities/calendar/components/EventDetailsPanel.vue, app/entities/calendar/components/EventActions.vue, app/entities/calendar/components/EventPeople.vue, app/entities/calendar/composables/event-context.ts, app/widgets/calendar/composables/event-sidebar.ts, app/widgets/calendar/components/EventSidebar.vue]
+relates: [calendar.page, calendar.people-and-filters, notes.links, platform.text-safety]
+sources: [59, 73, 134]
 ---
 
-A click on an event opens a panel with the time, place, the address of the person who created it, the description, notes and a button to join the call.
+A click on an event opens a panel. It says when the event is, which account it comes from, whether it overlaps another one or was moved, who organizes it, who else comes, and what the person answered. Then come the place, notes and the description.
+
+## One main button
+
+The panel has one filled button that fits the moment: remove a cancelled event, join a call that is not over, edit an own event, or add the first note. Everything else is quiet. Several strong buttons side by side made people read all of them each time.
+
+## Notes beside the event
+
+A click on a note opens it in a wide part on the left, and the event stays on the right. Long notes need the room. On a phone the note takes the whole screen.
 
 ## Where the join link comes from
 

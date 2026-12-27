@@ -19,26 +19,9 @@ vi.mock('@entities/user', async () => {
   const { ref } = await import('vue')
   return { useUserStore: () => ({ user: ref({ id: DEMO_USER_ID }) }) }
 })
-const notesStore = {
-  loading: false,
-  hasMore: true,
-  page: 0,
-  search: '',
-  notes: [] as Array<{ id: string }>,
-  filters: { linked: 'all', dateFrom: null, dateTo: null } as { linked: string; dateFrom: string | null; dateTo: string | null },
-  setLoading: vi.fn(),
-  addNote: vi.fn(),
-  updateNoteInList: vi.fn(),
-  removeNote: vi.fn(),
-  resetList: vi.fn(),
-  setTotal: vi.fn(),
-  setPage: vi.fn(),
-  appendNotes: vi.fn(),
-  setNotes: (notes: Array<{ id: string }>) => { notesStore.notes = notes },
-}
+const notesStore = { noteChanged: vi.fn() }
 
 vi.mock('@features/notes/stores/notes', () => ({
-  NOTES_PAGE_SIZE: 20,
   useNotesStore: () => notesStore,
 }))
 
@@ -130,18 +113,12 @@ describe('note to event links', () => {
     expect(data).toHaveLength(1)
   })
 
-  it.each([
-    ['all', ['n1', 'n2']],
-    ['linked', ['n1']],
-    ['unlinked', ['n2']],
-  ])('the %s filter on the notes page counts any link', async (filter, expected) => {
-    const { linkNoteToEvents, fetchNotes } = useNotes()
-    await linkNoteToEvents(N1, ['e1', 'e2'])
-    notesStore.filters.linked = filter
-    notesStore.notes = []
+  it('tells the notes page when links change', async () => {
+    const { linkNoteToEvents, unlinkNoteFromEvents } = useNotes()
+    notesStore.noteChanged.mockClear()
+    await linkNoteToEvents(N1, ['e1'])
+    await unlinkNoteFromEvents(N1, ['e1'])
 
-    await fetchNotes({ reset: true })
-
-    expect(notesStore.notes.map((n) => short(n.id)).sort()).toEqual(expected)
+    expect(notesStore.noteChanged).toHaveBeenCalledTimes(2)
   })
 })

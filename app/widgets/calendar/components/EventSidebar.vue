@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { EventDetailsPanel, EventNoteTile, firstDayOf } from '@entities/calendar'
+import { EventActions, EventDetailsPanel, EventNoteTile, firstDayOf, sourceIdOf, useCalendarFiltersStore, useEventLinks } from '@entities/calendar'
+import { useSources } from '@features/settings'
 import { TabDetails } from '@features/notes'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
@@ -13,6 +14,7 @@ const {
   dismissCancelled,
   dismissing,
   discardNoteDraft,
+  duplicateEvent,
   errorMessages,
   eventNotes,
   eventPreviewTitle,
@@ -31,6 +33,7 @@ const {
   openNotePanel,
   saving,
   selectedEvent,
+  showEvent,
   showFooter,
   sidebarTitle,
   submitLabel,
@@ -48,6 +51,25 @@ const openInCalendar = () => {
     path: calendarPath.value,
     query: { focus: selectedEvent.value.id, date: firstDayOf(selectedEvent.value) },
   })
+}
+
+const { sourceOf } = useSources()
+const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
+const { meetingLinkOf, originalLinkOf } = useEventLinks()
+const showsActions = computed(() => {
+  const event = selectedEvent.value
+  if (!event || isEditable.value || isNotePanelOpen.value || loading.value) return false
+  return event.source === 'internal' || event.cancelled || !eventNotes.value.length || !isOnCalendar.value || Boolean(originalLinkOf(event) ?? meetingLinkOf(event))
+})
+
+const filtersStore = useCalendarFiltersStore()
+
+const showPerson = async (person: string) => {
+  await closeSidebar()
+  filtersStore.clearFilters()
+  filtersStore.setFilter({ person })
+  filtersStore.setAsList(true)
+  if (!isOnCalendar.value) await navigateTo(calendarPath.value)
 }
 
 const handleCancel = () => {
@@ -92,16 +114,17 @@ const handleNoteAction = (action: unknown) => {
     :show-footer="showFooter"
     :saving
     :submit-label="submitLabel"
-    context-width="520px"
+    context-width="420px"
+    :context-class="isMobile && !isEditable ? 'hidden' : ''"
     @submit="handleSubmit"
     @cancel="handleCancel"
   >
     <template #main>
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <p class="text-sm font-medium text-foreground">Linked note</p>
+          <p class="text-sm font-medium text-foreground">Note</p>
           <p class="truncate text-xs text-placeholder">
-            Will be linked to {{ eventPreviewTitle }}
+            For {{ eventPreviewTitle }}
           </p>
         </div>
 
@@ -189,8 +212,6 @@ const handleNoteAction = (action: unknown) => {
             v-for="note in eventNotes"
             :key="note.id"
             :note="note"
-            clickable
-            :expand-inline="isMobile"
             @open="openNote"
           />
         </div>
@@ -210,40 +231,34 @@ const handleNoteAction = (action: unknown) => {
         </SupaTabButton>
       </form>
 
-      <template v-else>
-        <EventDetailsPanel
-          :selected-event="selectedEvent"
-          :event-notes="eventNotes"
-          clickable-notes
-          :expand-notes-inline="isMobile"
-          :show-add-note="!isNotePanelOpen"
-          show-actions
-          :deleting
-          :dismissing
-          @edit="openEdit"
-          @delete="handleDelete"
-          @dismiss="dismissCancelled"
-          @note-click="openNote"
-          @add-note="openNotePanel"
-        >
-          <template #after-add-note>
-            <SupaTabButton
-              v-if="!isOnCalendar"
-              label="Show in calendar"
-              :tab-filled="false"
-              :active-tab="false"
-              class="w-full flex-none"
-              data-testid="event-open-in-calendar"
-              @click="openInCalendar"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <p>Show in calendar</p>
-                <SupaIcon name="lucide:calendar-search" size="xs" />
-              </div>
-            </SupaTabButton>
-          </template>
-        </EventDetailsPanel>
-      </template>
+      <EventDetailsPanel
+        v-else
+        :selected-event="selectedEvent"
+        :event-notes="eventNotes"
+        :source="source"
+        :open-note-id="isNotePanelOpen ? formData.noteId : null"
+        :show-add-note="!isNotePanelOpen"
+        @note-click="openNote"
+        @add-note="openNotePanel"
+        @show-person="showPerson"
+        @show-event="showEvent"
+      />
+    </template>
+
+    <template v-if="showsActions && selectedEvent" #footer>
+      <EventActions
+        :event="selectedEvent"
+        :is-on-calendar="isOnCalendar"
+        :has-notes="eventNotes.length > 0"
+        :deleting
+        :dismissing
+        @edit="openEdit"
+        @delete="handleDelete"
+        @duplicate="duplicateEvent"
+        @dismiss="dismissCancelled"
+        @add-note="openNotePanel"
+        @show-in-calendar="openInCalendar"
+      />
     </template>
   </SupaSplitSidebar>
 </template>

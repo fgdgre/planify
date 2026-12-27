@@ -194,6 +194,7 @@ export const TRACKED_ELEMENTS = {
   dashboard_open_notifications: 'link_click',
   calendar_new_event: 'cta_click',
   calendar_sync: 'button_click',
+  calendar_filter: 'button_click',
   event_save: 'cta_click',
   event_delete: 'button_click',
   event_add_note: 'button_click',

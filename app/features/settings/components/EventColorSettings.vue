@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { timesOf } from '@shared/lib/clock'
 import { useEventColorSettings } from '@features/settings/composables/useEventColorSettings'
 
 const props = defineProps<{
@@ -11,24 +12,7 @@ const emit = defineEmits<{
   'update:saving': [boolean]
 }>()
 
-const {
-  WEEK_DAYS,
-  PRESET_COLORS,
-  sources,
-  draft,
-  isDirty,
-  isLoading,
-  isSaving,
-  rgbStringToHex,
-  isPresetSelected,
-  selectPreset,
-  onMainChange,
-  onContainerChange,
-  onOnContainerChange,
-  save,
-  discard,
-  previewEventsForDay,
-} = useEventColorSettings()
+const { palette, sources, draft, isDirty, isLoading, isSaving, hexOf, isChosen, isOwnColor, isTaken, setColor, alike, save, discard } = useEventColorSettings()
 
 watch(isDirty, (value) => emit('update:dirty', value), { immediate: true })
 watch(isSaving, (value) => emit('update:saving', value), { immediate: true })
@@ -42,127 +26,77 @@ watch(() => props.discardSignal, (value, prev) => {
   if (value === undefined || value === prev) return
   discard()
 })
+
+const PREVIEW = [
+  { title: 'Weekly planning', start: 9, end: 10 },
+  { title: 'Client call', start: 11, end: 12 },
+  { title: 'Design review', start: 13, end: 14 },
+  { title: 'Focus time', start: 15, end: 17 },
+]
+const at = (hour: number) => new Date(2026, 0, 1, hour)
+const preview = computed(() => sources.value.map((source, index) => ({ ...source, ...PREVIEW[index % PREVIEW.length]! })))
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Loading skeleton -->
-    <template v-if="isLoading">
-      <div class="grid grid-cols-2 tablet:grid-cols-4 gap-4">
-        <div v-for="i in 4" :key="i" class="space-y-3">
-          <SupaSkeleton class="h-4 w-3/4 rounded" />
-          <SupaSkeleton class="h-8 w-full rounded-md" />
-          <SupaSkeleton class="h-7 w-24 rounded-full" />
-          <SupaSkeleton class="h-20 w-full rounded-md" />
-        </div>
-      </div>
-    </template>
+  <div class="space-y-5">
+    <div v-if="isLoading" class="space-y-3">
+      <SupaSkeleton v-for="n in 3" :key="n" class="h-16 w-full rounded-md" />
+    </div>
 
     <template v-else>
-      <!-- Form grid -->
-      <div class="grid grid-cols-2 tablet:grid-cols-4 gap-4">
-        <div
-          v-for="(source, index) in sources"
+      <div class="divide-y divide-border rounded-md border border-border">
+        <fieldset
+          v-for="source in sources"
           :key="source.key"
-          class="space-y-3"
+          class="flex flex-col gap-3 p-4 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-6"
+          :data-testid="`color-source-${source.key}`"
         >
-          <div class="min-h-14 min-w-0" :data-testid="`color-source-${source.key}`">
+          <legend class="sr-only">Color of {{ source.label }}</legend>
+          <div class="min-w-0">
             <p class="truncate text-sm font-medium" :title="source.label">{{ source.label }}</p>
-            <p v-if="source.googleName && source.googleName !== source.label" class="truncate text-xs text-placeholder" :title="source.googleName">
-              {{ source.googleName }}
-            </p>
-            <p v-if="source.email && source.email !== source.label" class="truncate text-xs text-placeholder" :title="source.email">
-              {{ source.email }}
-            </p>
+            <p v-if="source.email && source.email !== source.label" class="truncate text-xs text-muted-foreground" :title="source.email">{{ source.email }}</p>
           </div>
 
-          <!-- Preset swatches -->
-          <div class="flex gap-2 items-center">
-            <button
-              v-for="preset in PRESET_COLORS"
-              :key="preset.colorName"
-              type="button"
-              class="size-7 rounded-full border-2 transition-all hover:scale-110"
-              :style="{ backgroundColor: preset.lightColors.main }"
-              :class="
-                draft[source.key] && isPresetSelected(source.key, preset)
-                  ? 'border-foreground scale-110'
-                  : 'border-transparent'
-              "
-              :title="preset.colorName"
-              @click="selectPreset(source.key, preset)"
-            />
+          <div class="flex shrink-0 flex-wrap items-center tablet:gap-1.5">
+            <label
+              v-for="color in palette"
+              :key="color.name"
+              class="relative flex size-8 cursor-pointer items-center justify-center rounded-full border-2 transition-opacity has-focus-visible:ring-2 has-focus-visible:ring-primary-deep pointer-coarse:size-9"
+              :class="[isChosen(source.key, color.main) ? 'border-foreground' : 'border-transparent hover:border-border', isTaken(source.key, color.main) && !isChosen(source.key, color.main) && 'opacity-30']"
+              :title="isTaken(source.key, color.main) ? `${color.name}, used by another calendar` : color.name"
+            >
+              <input type="radio" class="sr-only" :name="`color-${source.key}`" :checked="isChosen(source.key, color.main)" :aria-label="color.name" @change="setColor(source.key, color.hex)">
+              <span class="size-5 rounded-full" :style="{ backgroundColor: color.main }" />
+              <SupaIcon v-if="isChosen(source.key, color.main)" name="lucide:check" :ui="{ icon: 'absolute size-3 text-white' }" />
+            </label>
+            <label
+              class="relative flex size-8 cursor-pointer items-center justify-center rounded-full border-2 has-focus-visible:ring-2 has-focus-visible:ring-primary-deep pointer-coarse:size-9"
+              :class="isOwnColor(source.key) ? 'border-foreground' : 'border-dashed border-border'"
+              title="Another color"
+            >
+              <span v-if="isOwnColor(source.key)" class="size-5 rounded-full" :style="{ backgroundColor: hexOf(source.key) }" />
+              <SupaIcon v-else name="lucide:plus" :ui="{ icon: 'size-3.5 text-black/60' }" />
+              <input type="color" class="absolute inset-0 cursor-pointer opacity-0" :value="hexOf(source.key)" :aria-label="`Another color for ${source.label}`" @input="setColor(source.key, ($event.target as HTMLInputElement).value)">
+            </label>
           </div>
-
-          <!-- Three independent color pickers -->
-          <div v-if="draft[source.key]" class="space-y-2">
-            <div class="flex items-center gap-2">
-              <input
-                type="color"
-                :value="rgbStringToHex(draft[source.key]!.lightColors.main)"
-                class="size-7 cursor-pointer rounded border border-border bg-transparent p-0.5 shrink-0"
-                @input="onMainChange(source.key, ($event.target as HTMLInputElement).value)"
-              />
-              <span class="text-xs text-muted-foreground">Foreground</span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <input
-                type="color"
-                :value="rgbStringToHex(draft[source.key]!.lightColors.container)"
-                class="size-7 cursor-pointer rounded border border-border bg-transparent p-0.5 shrink-0"
-                @input="onContainerChange(source.key, ($event.target as HTMLInputElement).value)"
-              />
-              <span class="text-xs text-muted-foreground">Background</span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <input
-                type="color"
-                :value="rgbStringToHex(draft[source.key]!.lightColors.onContainer)"
-                class="size-7 cursor-pointer rounded border border-border bg-transparent p-0.5 shrink-0"
-                @input="onOnContainerChange(source.key, ($event.target as HTMLInputElement).value)"
-              />
-              <span class="text-xs text-muted-foreground">On background</span>
-            </div>
-          </div>
-        </div>
+        </fieldset>
       </div>
 
-      <!-- Calendar preview -->
-      <div class="border border-border rounded-md overflow-x-auto">
-        <p class="px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border bg-muted/30">
-          Preview
-        </p>
+      <p v-if="alike" class="rounded-md bg-amber-50 px-3.5 py-2.5 text-sm text-warning-deep" role="status" data-testid="colors-alike">
+        {{ alike[0] }} and {{ alike[1] }} look almost the same. Pick another color for one of them.
+      </p>
 
-        <div class="grid min-w-[480px] grid-cols-5 border-b border-border">
+      <div>
+        <p class="mb-2 text-sm font-medium text-black/60">How it looks</p>
+        <div class="grid gap-2 tablet:grid-cols-2">
           <div
-            v-for="day in WEEK_DAYS"
-            :key="day"
-            class="py-2 text-center text-xs text-muted-foreground font-medium border-r border-border last:border-r-0"
+            v-for="event in preview"
+            :key="event.key"
+            class="min-w-0 rounded-md border-l-[3px] px-2.5 py-1.5 text-xs leading-snug"
+            :style="{ backgroundColor: draft[event.key]?.lightColors.container, borderColor: draft[event.key]?.lightColors.main, color: draft[event.key]?.lightColors.onContainer }"
           >
-            {{ day }}
-          </div>
-        </div>
-
-        <div class="grid min-w-[480px] grid-cols-5 min-h-[96px] p-1 gap-1">
-          <div
-            v-for="(day, dayIndex) in WEEK_DAYS"
-            :key="day"
-            class="flex flex-col gap-1 border-r border-border/50 last:border-r-0 px-1"
-          >
-            <div
-              v-for="source in previewEventsForDay(dayIndex)"
-              :key="source.key"
-              class="text-xs px-2 py-1 rounded-sm truncate border-l-2 leading-5"
-              :style="{
-                backgroundColor: draft[source.key]?.lightColors.container,
-                borderLeftColor: draft[source.key]?.lightColors.main,
-                color: draft[source.key]?.lightColors.onContainer,
-              }"
-            >
-              {{ source.label }}
-            </div>
+            <p class="truncate font-semibold">{{ event.title }}</p>
+            <p class="truncate">{{ timesOf(at(event.start), at(event.end)) }}, {{ event.label }}</p>
           </div>
         </div>
       </div>

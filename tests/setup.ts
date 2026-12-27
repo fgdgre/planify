@@ -1,3 +1,5 @@
+import { beforeEach } from 'vitest'
+import { setClock } from '../app/shared/lib/clock'
 import { config } from '@vue/test-utils'
 
 const StubIcon = {
@@ -16,3 +18,5 @@ config.global.stubs = {
   SupaIcon: StubIcon,
   SupaSpinner: StubSpinner,
 }
+
+beforeEach(() => setClock('24h'))

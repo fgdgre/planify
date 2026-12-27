@@ -28,6 +28,12 @@ describe('toChange', () => {
     expect(toChange(notification({ type: 'event_invited', all_day: true, event_start_at: '2026-12-25T00:00:00Z' }), NOW)).toMatchObject({ action: 'new invitation', when: 'Fri 25 Dec' })
   })
 
+  it('says who did it and how it repeats', () => {
+    const daily = { recurring_event_id: 's', recurrence_rule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', occurrence_count: 12 }
+    expect(toChange(notification({ ...daily, author_name: 'Priya' }), NOW)).toMatchObject({ author: 'Priya', repeats: 'Repeats weekly on Mon, Wed', action: 'added, 12 dates' })
+    expect(toChange(notification({}), NOW)).toMatchObject({ author: null, repeats: null, action: 'added' })
+  })
+
   it('works for news without an event', () => {
     expect(toChange(notification({ type: 'account_connected', title: 'Google account connected', description: 'a@b.c', event_start_at: null, read_at: local(22, 9) }), NOW)).toMatchObject({
       title: 'Google account connected', action: '', when: 'a@b.c', isUnread: false,

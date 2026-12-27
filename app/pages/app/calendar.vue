@@ -1,10 +1,9 @@
 <script lang="ts" setup>
 import { trackClick } from '@shared/lib/analytics'
 import { ScheduleXCalendar } from '@schedule-x/vue'
-import { useCalendarApp, useCalendarSwipe } from '@widgets/calendar'
-import { CalendarSearch } from '@entities/calendar'
+import { CalendarFilters, CalendarResults, useCalendarApp, useCalendarSwipe } from '@widgets/calendar'
+import { useCalendarFilters, useCalendarFiltersStore, useEventFilter } from '@entities/calendar'
 import { useSyncOnReturn } from '@features/integrations/google-calendar'
-import type { CalendarEventDisplay } from '@entities/calendar'
 import { useTourTarget } from '@shared/api/demo'
 
 definePageMeta({
@@ -13,7 +12,7 @@ definePageMeta({
   middleware: ['google-calendar-events'],
 })
 
-const { calendarApp, goToDate, openEventView, refreshEvents, isRefreshing } = useCalendarApp()
+const { calendarApp, openEventView, refreshEvents, isRefreshing } = useCalendarApp()
 
 const gridRef = useTemplateRef('gridRef')
 useTourTarget('calendarGrid', gridRef)
@@ -37,10 +36,20 @@ const openCreateEvent = async () => {
   })
 }
 
-const handleSearchSelect = (event: CalendarEventDisplay) => {
-  goToDate(event)
-  openEventView(event)
-}
+useEventFilter().start()
+const filtersStore = useCalendarFiltersStore()
+const { asList, isFiltering } = storeToRefs(filtersStore)
+const { matchingEvents, foundEvents } = useCalendarFilters()
+
+const isList = computed(() => isFiltering.value && asList.value)
+const resultText = computed(() => {
+  const count = isList.value ? foundEvents.value.length : matchingEvents.value.length
+  return `${count} ${count === 1 ? 'event' : 'events'}${isList.value ? '' : ' in these days'}`
+})
+const RESULT_VIEWS = [
+  { value: 'grid', label: 'In calendar' },
+  { value: 'list', label: 'As a list' },
+]
 </script>
 
 <template>
@@ -50,32 +59,36 @@ const handleSearchSelect = (event: CalendarEventDisplay) => {
     </SupaButton>
   </Teleport>
 
-  <div ref="gridRef" class="planify-calendar flex-1 min-h-0 overflow-hidden">
+  <CalendarFilters />
+
+  <div ref="gridRef" class="planify-calendar min-h-0 overflow-hidden" :class="isList ? 'is-list shrink-0' : 'flex-1'">
     <ScheduleXCalendar :calendar-app="calendarApp">
       <template #headerContentRightPrepend>
-        <CalendarSearch class="min-w-0 flex-1 tablet:w-80 tablet:flex-none" @select="handleSearchSelect" />
+        <div v-show="isFiltering" class="flex items-center gap-3 whitespace-nowrap">
+          <span class="text-sm text-black/60" role="status" data-testid="filter-count">{{ resultText }}</span>
+          <SupaSegmented :model-value="asList ? 'list' : 'grid'" :options="RESULT_VIEWS" test-id-prefix="results" @update:model-value="(value) => filtersStore.setAsList(value === 'list')" />
+        </div>
       </template>
       <template #headerContentRightAppend>
         <SupaButton
           outline
           icon="lucide:refresh-cw"
           :loading="isRefreshing"
-          :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10 max-tablet:px-2.5', icon: 'size-4' }"
+          :ui="{ button: 'shrink-0 border-border text-foreground hover:bg-placeholder/10 px-2.5', icon: 'size-4' }"
           data-testid="calendar-refresh"
           :aria-label="isRefreshing ? 'Syncing events' : 'Sync events'"
           @click="refreshEvents"
           v-bind="trackClick('calendar_sync')"
         >
-          <span class="max-tablet:sr-only">{{ isRefreshing ? 'Syncing events...' : 'Sync events' }}</span>
         </SupaButton>
       </template>
     </ScheduleXCalendar>
   </div>
+
+  <CalendarResults v-if="isList" @open="openEventView" />
 </template>
 
 <style scoped>
-/* Give Schedule-X a bounded height so its own view container scrolls the grid
-   and the calendar header and week header stay in view. */
 :deep(.sx-vue-calendar-wrapper) {
   height: 100%;
 }

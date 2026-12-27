@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
-import { EventDetailsPanel } from '@entities/calendar'
+import { dayToDate, firstDayOf, startOf } from '@entities/calendar'
 import TabLinkedEvent from './TabLinkedEvent.vue'
 import { useNoteSidebar } from '../composables/note-sidebar'
+import { timeOf } from '@shared/lib/clock'
+import type { CalendarEventDisplay } from '@entities/calendar'
+
+const route = useRoute()
+const router = useRouter()
+
+const whenOf = (event: CalendarEventDisplay) => {
+  const day = dayToDate(firstDayOf(event)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+  return event.all_day ? day : `${day}, ${timeOf(startOf(event))}`
+}
+
+const openEvent = (id: string) => router.replace({ query: { ...route.query, noteId: undefined, noteAction: undefined, eventId: id, eventNoteId: String(route.query.noteId ?? '') || undefined } })
 
 const {
   activeMode,
@@ -42,7 +54,7 @@ const {
     show-footer
     :saving
     :submit-label="activeMode === 'create' ? 'Create' : 'Save'"
-    context-width="520px"
+    context-width="420px"
     @submit="handleSubmit"
     @cancel="closeSidebar"
   >
@@ -117,7 +129,10 @@ const {
           class="flex flex-col gap-2 rounded-md border border-border p-3"
           data-testid="note-linked-event"
         >
-          <EventDetailsPanel :selected-event="event" show-title />
+          <button type="button" class="cursor-pointer text-left" @click="openEvent(event.id)">
+            <span class="block font-medium wrap-anywhere hover:underline">{{ event.title }}</span>
+            <span class="block text-sm text-black/60">{{ whenOf(event) }}</span>
+          </button>
 
           <div v-if="isEditable" class="flex items-center justify-end gap-2">
             <SupaButton size="sm" variant="transparent" @click="removeLinkedEvent(event.id)">
