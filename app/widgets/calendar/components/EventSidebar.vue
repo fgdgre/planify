@@ -178,6 +178,9 @@ const handleNoteAction = (action: unknown) => {
               class="block w-full min-w-0 min-h-9 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
+          <p v-if="errorMessages.time" class="col-span-2 text-sm text-error" role="alert" data-testid="event-time-error">
+            {{ errorMessages.time }}
+          </p>
         </div>
 
         <div v-if="eventNotes.length && !isNotePanelOpen" class="space-y-2 border-t border-border pt-3">
