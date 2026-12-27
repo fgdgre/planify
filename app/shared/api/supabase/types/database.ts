@@ -106,6 +106,7 @@ export type Database = {
           external_event_id: string | null
           google_account_id: string | null
           html_link: string | null
+          ical_uid: string | null
           id: string
           is_internal: boolean
           location: string | null
@@ -132,6 +133,7 @@ export type Database = {
           external_event_id?: string | null
           google_account_id?: string | null
           html_link?: string | null
+          ical_uid?: string | null
           id?: string
           is_internal?: boolean
           location?: string | null
@@ -157,6 +159,7 @@ export type Database = {
           external_event_id?: string | null
           google_account_id?: string | null
           html_link?: string | null
+          ical_uid?: string | null
           id?: string
           is_internal?: boolean
           location?: string | null

@@ -37,6 +37,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           all_day: false,
           status: 'confirmed',
           response_status: null,
+          ical_uid: null,
           creator_email: null,
           organizer_email: null,
           organizer_name: null,
