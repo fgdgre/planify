@@ -43,7 +43,7 @@ const {
 const route = useRoute()
 const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
 const calendarPath = computed(() => resolveAppPath(ROUTES.CALENDAR))
-const isOnCalendar = computed(() => route.path === calendarPath.value)
+const isOnCalendar = computed(() => route.path.replace(/\/$/, '') === calendarPath.value)
 
 const openInCalendar = () => {
   if (!selectedEvent.value) return

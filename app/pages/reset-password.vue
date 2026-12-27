@@ -60,6 +60,7 @@ onMounted(checkRecoverySession)
               color="error"
               icon="heroicons:exclamation-triangle"
               :message="formErrorMessage"
+              :ui="{ wrapper: 'mb-6' }"
             />
 
             <form

@@ -61,4 +61,31 @@ test.describe('Auth pages', () => {
     await security.getByRole('link', { name: 'Read the privacy policy' }).click()
     await expect(page).toHaveURL(/\/privacy-policy\/?$/)
   })
+
+  for (const { path, button } of [
+    { path: '/login', button: 'Login' },
+    { path: '/signup', button: 'Create account' },
+  ]) {
+    test(`an error on ${path} has space above the Google button`, async ({ page }) => {
+      await page.route('https://challenges.cloudflare.com/**', (route) => route.abort())
+      await page.route('**/auth/v1/**', (route) =>
+        route.fulfill({
+          status: route.request().method() === 'OPTIONS' ? 200 : 400,
+          headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+          json: { code: 400, error_code: 'other', msg: 'Something went wrong' },
+        }),
+      )
+      await page.goto(path)
+      await page.getByTestId('email-input').fill('demo@example.com')
+      await page.getByTestId('password-input').fill('Test-1234567')
+      if (path === '/signup') await page.getByPlaceholder('Your first name').fill('Demo')
+      await page.locator('form').getByRole('button', { name: button, exact: true }).click()
+
+      await expect(page.getByTestId('inline-alert')).toBeVisible()
+
+      const alert = (await page.getByTestId('inline-alert').boundingBox())!
+      const google = (await page.getByRole('button', { name: /with Google/ }).boundingBox())!
+      expect(google.y - alert.y - alert.height).toBeGreaterThanOrEqual(16)
+    })
+  }
 })
