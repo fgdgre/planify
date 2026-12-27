@@ -61,6 +61,13 @@ export const useNotificationListStore = defineStore('notification-list', () => {
     total.value = 0
   }
 
+  const reset = () => {
+    resetList()
+    search.value = ''
+    error.value = null
+    loading.value = false
+  }
+
   return {
     notifications,
     loading,
@@ -80,5 +87,6 @@ export const useNotificationListStore = defineStore('notification-list', () => {
     setTotal,
     setSearch,
     resetList,
+    reset,
   }
 })

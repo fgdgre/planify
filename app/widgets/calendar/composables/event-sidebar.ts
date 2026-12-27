@@ -1,5 +1,6 @@
 import { useDb } from '@shared/api/supabase'
 import { useStorage } from '@vueuse/core'
+import { draftsKey } from '@shared/lib/drafts'
 import { getSafeStorage } from '@shared/lib/safe-storage'
 import { UNDO_NOTIFICATION_DURATION, useToast } from '@shared/lib/toast'
 import { useUserStore } from '@entities/user'
@@ -138,8 +139,8 @@ export const useEventSidebar = () => {
   const { fetchEvents } = useCalendar()
   const { createNote, updateNote, deleteNote, fetchNoteEventIds, fetchNoteLinksForEvents, linkNoteToEvents, unlinkNoteFromEvents } = useNotes()
 
-  const drafts = useStorage<Record<string, EventSidebarDraft>>('planify:event-sidebar-drafts', {}, getSafeStorage())
-  const noteDrafts = useStorage<Record<string, EventSidebarNoteDraft>>('planify:event-sidebar-note-drafts', {}, getSafeStorage())
+  const drafts = useStorage<Record<string, EventSidebarDraft>>(() => draftsKey('event-sidebar', userStore.user?.id), {}, getSafeStorage())
+  const noteDrafts = useStorage<Record<string, EventSidebarNoteDraft>>(() => draftsKey('event-sidebar-note', userStore.user?.id), {}, getSafeStorage())
 
   const isOpen = ref(false)
   const loading = ref(false)

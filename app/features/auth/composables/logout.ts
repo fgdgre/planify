@@ -1,6 +1,7 @@
 import { useDb } from '@shared/api/supabase'
 import { useToast } from "@shared/lib/toast"
 import { useUserStore } from "@entities/user";
+import { clearDrafts } from '@shared/lib/drafts'
 import { track } from "@shared/lib/analytics";
 
 export const useLogout = () => {
@@ -24,6 +25,7 @@ export const useLogout = () => {
       }
 
       userStore.setClear()
+      clearDrafts()
       navigateTo('/login', { replace: true })
     } catch {
       showErrorToast({ title: "Error", description: "Could not sign out. Please try again." })
