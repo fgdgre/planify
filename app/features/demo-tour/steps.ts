@@ -238,7 +238,7 @@ const steps: Record<TourStep, (env: TourEnv, record: StepRecord) => Promise<void
     env.searchBox()?.setQuery('')
     await closeSidebars(env)
     await beat(STEP_SETTLE_MS, env)
-    await goToPageThroughNav(env, record, { nav: 'dashboardNav', path: ROUTES.HOME, highlight: 'statsRow' })
+    await goToPageThroughNav(env, record, { nav: 'dashboardNav', path: ROUTES.HOME, highlight: 'dayPlan' })
   },
 
   6: async (env, record) => {

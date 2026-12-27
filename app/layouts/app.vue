@@ -7,7 +7,8 @@ import { EventSidebar } from '@widgets/calendar'
 import { NoteConflictModal, NoteSidebar } from '@features/notes'
 import { useUnreadNotifications } from '@entities/notification'
 import { useUserStore } from '@entities/user'
-import { useTourTarget } from '@shared/api/demo'
+import { resolveAppPath, useTourTarget } from '@shared/api/demo'
+import { ROUTES } from '@shared/constants/routes'
 import { useToast } from '@shared/lib/toast'
 
 const route = useRoute()
@@ -26,7 +27,7 @@ const unreadNotifications = useUnreadNotifications()
 const { showToast } = useToast()
 
 const greetWithUnread = (count: number | null) => {
-  if (!count) return
+  if (!count || route.path.replace(/\/$/, '') === resolveAppPath(ROUTES.HOME)) return
   showToast({
     title: count === 1 ? 'You have 1 new notification' : `You have ${count > 99 ? '99+' : count} new notifications`,
     description: 'Open Notifications to see what changed while you were away.',

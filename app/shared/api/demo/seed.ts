@@ -68,6 +68,7 @@ const EVENT_SPECS: EventSpec[] = [
   { key: 'standup-fri', title: 'Acme standup', day: 4, start: [9, 0], end: [9, 30], account: 'acme' },
   { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom', description: 'Join: https://zoom.us/j/5550100200' },
   { key: 'retro', title: 'Weekly retro', day: 4, start: [16, 0], end: [17, 0], account: null },
+  { key: 'standup-next', title: 'Acme standup', day: 7, start: [9, 0], end: [9, 30], account: 'acme' },
   { key: 'yoga', title: 'Yoga class', day: 2, start: [16, 0], end: [17, 0], account: 'personal', location: 'Studio Flow', cancelled: true },
 ]
 

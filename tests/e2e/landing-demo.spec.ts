@@ -163,11 +163,11 @@ test.describe('Landing demo', () => {
     // Search results list each match with its date, e.g. "Oct 23, 9:00 AM".
     await expect(demo.getByText(/^[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/).first()).toBeVisible()
 
-    // 5: the dashboard.
+    // 5: Home with the plan of the day.
     await scrollToStep(page, 5)
     await waitForMessage(page, 'step-done', 5)
-    await expect(demo.getByText("Today's Schedule")).toBeVisible({ timeout: STEP_TIMEOUT })
-    await expect(demo.getByText('Events This Week')).toBeVisible()
+    await expect(demo.getByTestId('dashboard-schedule')).toBeVisible({ timeout: STEP_TIMEOUT })
+    await expect(demo.getByTestId('home-next')).toBeVisible()
 
     await scrollToStep(page, 7)
     await waitForMessage(page, 'step-done', 7)

@@ -7,7 +7,7 @@ const Host = defineComponent({
   props: { shown: { type: Boolean, default: true } },
   setup(props) {
     const el = ref<HTMLElement | null>(null)
-    useTourTarget('statsRow', el)
+    useTourTarget('dayPlan', el)
     return () => (props.shown ? h('section', { ref: el }) : h('span'))
   },
 })
@@ -27,10 +27,10 @@ describe('tour targets', () => {
     it('publishes the element while mounted and forgets it after', async () => {
       const wrapper = mount(Host)
       await nextTick()
-      expect(getTourTarget('statsRow')).toBe(wrapper.element)
+      expect(getTourTarget('dayPlan')).toBe(wrapper.element)
 
       wrapper.unmount()
-      expect(getTourTarget('statsRow')).toBeNull()
+      expect(getTourTarget('dayPlan')).toBeNull()
     })
 
     it('forgets the element when the ref empties', async () => {
@@ -40,7 +40,7 @@ describe('tour targets', () => {
       await wrapper.setProps({ shown: false })
       await nextTick()
 
-      expect(getTourTarget('statsRow')).toBeNull()
+      expect(getTourTarget('dayPlan')).toBeNull()
     })
   })
 
@@ -48,6 +48,6 @@ describe('tour targets', () => {
     mount(Host)
     await nextTick()
 
-    expect(getTourTarget('statsRow')).toBeNull()
+    expect(getTourTarget('dayPlan')).toBeNull()
   })
 })

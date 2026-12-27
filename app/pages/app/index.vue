@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
-import { useDashboard } from '@widgets/dashboard'
-import { EventsLineChart } from '@entities/charts'
-import { NotesItem } from '@features/notes'
+import { resolveAppPath, useTourTarget } from '@shared/api/demo'
+import { ROUTES } from '@shared/constants/routes'
+import { DayEvent, NextEvent, WeekStrip, timeOf, timesOf, useDay } from '@widgets/dashboard'
+import { useUnreadNotifications } from '@entities/notification'
 import { RecentNotifications } from '@features/notification-center'
 import { FeedbackCheckIn } from '@features/feedback'
 import { ConnectGoogleBlock, useSyncOnReturn } from '@features/integrations/google-calendar'
-import { useGoogleCalendarStore } from '@entities/google-account'
-import { endOf, mapCalendarEventRowToDisplay, useEventLinks, type MeetingLink } from '@entities/calendar'
-import { resolveAppPath, useTourTarget } from '@shared/api/demo'
-import { ROUTES } from '@shared/constants/routes'
 
 definePageMeta({
   title: 'Home',
@@ -18,42 +15,44 @@ definePageMeta({
 })
 
 const {
-  accounts,
-  todaysEventNotes,
-  todaysEvents,
-  notesByEventId,
-  buckets,
-  stats,
-  formatStart,
-  eventBarColor,
-  openEventView,
-  openNoteInEventSidebar,
-  openCreateNote,
-  goCalendar,
-  handleDeleteNote,
+  now,
+  day,
+  next,
+  week,
+  title,
+  summary,
+  nextTime,
+  hasNoAccounts,
+  hiddenAccounts,
+  disconnected,
+  needsYou,
+  accountsOf,
+  colorOf,
+  notesOf,
+  joinLinkOf,
+  answerLinkOf,
   load,
-} = useDashboard()
-
-const { accountsLoaded } = storeToRefs(useGoogleCalendarStore())
-const hasNoAccounts = computed(() => accountsLoaded.value && accounts.value.length === 0)
+  openEvent,
+  openNote,
+  addNoteTo,
+  openDay,
+  openCalendar,
+  createNote,
+} = useDay()
 
 useSyncOnReturn()
 
-const { meetingLinkOf } = useEventLinks()
+const { unreadCount } = useUnreadNotifications()
 
-const meetingLinks = computed(() => {
-  const now = Date.now()
-  const links = new Map<string, MeetingLink>()
-  for (const event of todaysEvents.value) {
-    if (endOf(event).getTime() < now) continue
-    const link = meetingLinkOf(mapCalendarEventRowToDisplay(event))
-    if (link) links.set(event.id, link)
-  }
-  return links
-})
+const today = computed(() => new Date(now.value.getFullYear(), now.value.getMonth(), now.value.getDate()))
+const clock = computed(() => timeOf(now.value))
+const freeBefore = (id: string) => day.value.free.find(({ before }) => before === id)
+const isNext = (id: string) => next.value?.event.id === id
 
-const statsRef = useTemplateRef('statsRef')
-useTourTarget('statsRow', statsRef)
+const scrollTo = (selector: string) => document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+const dayRef = useTemplateRef('dayRef')
+useTourTarget('dayPlan', dayRef)
 
 await load()
 </script>
@@ -61,202 +60,125 @@ await load()
 <template>
   <Teleport to="#page-header-actions" defer>
     <SupaButton
-      color="primary"
-      icon="lucide:calendar"
-      :ui="{ button: 'rounded-[10px]', icon: 'order-last size-4 max-tablet:hidden' }"
-      @click="goCalendar"
-      v-bind="trackClick('dashboard_open_calendar')"
-    >
-      Open Calendar
-    </SupaButton>
-    <SupaButton
-      color="primary"
       outline
       :ui="{ button: 'rounded-[10px]' }"
-      @click="openCreateNote"
+      @click="createNote"
       v-bind="trackClick('dashboard_new_note')"
     >
-      Add Note
+      Add note
+    </SupaButton>
+    <SupaButton
+      outline
+      :ui="{ button: 'rounded-[10px] max-tablet:hidden' }"
+      @click="openCalendar"
+      v-bind="trackClick('dashboard_open_calendar')"
+    >
+      Open calendar
     </SupaButton>
   </Teleport>
 
   <div class="@container flex-1 overflow-auto">
-    <section class="flex flex-col gap-6 px-4 py-6 tablet:px-6">
+    <div class="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 py-5 tablet:px-6 tablet:py-7">
+      <header>
+        <h2 class="text-2xl leading-8 font-semibold text-black" data-testid="home-date">{{ title }}</h2>
+        <p class="text-[15px] leading-6 text-black/65">
+          <span data-testid="home-summary">{{ summary }}</span>
+          <template v-if="hiddenAccounts">. {{ hiddenAccounts }} {{ hiddenAccounts === 1 ? 'calendar is' : 'calendars are' }} hidden</template>
+        </p>
+        <p class="flex gap-4 text-sm font-medium @3xl:hidden">
+          <button v-if="unreadCount" type="button" class="cursor-pointer py-2 text-primary-deep hover:underline" @click="scrollTo('#changes')">
+            {{ unreadCount }} {{ unreadCount === 1 ? 'change' : 'changes' }}
+          </button>
+          <button v-if="needsYou" type="button" class="cursor-pointer py-2 text-warning-deep hover:underline" @click="scrollTo('[data-needs-you]')">
+            {{ needsYou }} {{ needsYou === 1 ? 'needs' : 'need' }} you
+          </button>
+        </p>
+      </header>
+
       <ConnectGoogleBlock v-if="hasNoAccounts" />
 
-      <div class="grid gap-x-6 gap-y-8 @3xl:grid-cols-2 @3xl:grid-rows-[auto_1fr]">
-        <RecentNotifications class="min-w-0" />
+      <NextEvent
+        v-if="next && nextTime"
+        :planned="next"
+        :label="nextTime"
+        :accounts="accountsOf(next)"
+        :color="colorOf(next)"
+        :notes="notesOf(next)"
+        :join-link="joinLinkOf(next)"
+        @open="openEvent(next)"
+        @open-note="(note) => openNote(next!, note)"
+      />
 
-        <div class="flex min-w-0 flex-col gap-4 @3xl:row-span-2" data-testid="dashboard-schedule">
-          <div class="flex items-center justify-between gap-4">
-            <h2 class="text-xl leading-7 tablet:text-2xl tablet:leading-8 font-medium text-black">Today's Schedule</h2>
-            <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.CALENDAR)" v-bind="trackClick('dashboard_open_calendar')">
-              View all
-            </NuxtLink>
-          </div>
+      <div class="grid gap-x-10 gap-y-8 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section ref="dayRef" data-testid="dashboard-schedule">
+          <h2 class="flex min-h-8 items-center pb-2 text-sm font-medium text-black/60">Today</h2>
 
-          <div class="flex flex-col w-full gap-3">
-            <div
-              v-if="todaysEvents.length === 0"
-              class="p-8 border border-dashed border-black/10 rounded-[14px] text-center text-sm text-black/45"
-            >
-              Nothing scheduled for today.
-            </div>
+          <p v-if="!day.events.length && !day.wholeDay.length" class="border-t border-black/8 py-3 text-[15px] text-black/65">
+            No events today. The day is yours.
+          </p>
 
-            <div
-              v-for="event in todaysEvents"
-              :key="event.id"
-              class="flex items-center gap-4 p-4 bg-white border border-black/10 rounded-[14px] w-full text-left cursor-pointer transition-colors hover:border-primary/50"
-              :class="event.response_status === 'declined' ? 'opacity-60' : ''"
-              role="button"
-              tabindex="0"
-              @click="openEventView(event)"
-              @keydown.enter.prevent="openEventView(event)"
-              @keydown.space.prevent="openEventView(event)"
-            >
-              <span class="w-12 text-sm leading-5 font-medium text-black/40 shrink-0">
-                {{ formatStart(event) }}
-              </span>
-              <span
-                class="w-1 h-12 rounded-full shrink-0"
-                :style="{ background: eventBarColor(event) }"
-              />
-              <div class="flex flex-col gap-1 min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                  <p class="text-base leading-6 font-medium text-black truncate">
-                    {{ event.title || '(No title)' }}
-                  </p>
-                  <span
-                    v-if="event.response_status === 'declined'"
-                    class="shrink-0 rounded-full bg-black/5 px-2 py-0.5 text-xs text-black/60"
-                    data-testid="dashboard-event-declined"
-                  >
-                    Declined
-                  </span>
-                </div>
-                <p v-if="event.creator_email" class="truncate text-sm leading-5 text-black/50">
-                  {{ event.creator_email }}
-                </p>
-
-                <div
-                  v-if="notesByEventId.get(event.id)?.length"
-                  class="flex flex-wrap gap-1.5 mt-1.5"
-                  @click.stop
-                >
-                  <button
-                    v-for="note in notesByEventId.get(event.id)"
-                    :key="note.id"
-                    type="button"
-                    class="inline-flex items-center gap-1.5 max-w-[min(100%,220px)] px-2.5 py-1 bg-primary/10 text-foreground rounded-full text-xs leading-4 cursor-pointer transition-colors hover:bg-primary/20"
-                    @click="openEventView(event, note)"
-                  >
-                    <SupaIcon name="lucide:notebook-pen" :ui="{ icon: 'size-3.5 shrink-0' }" />
-                    <span class="truncate">{{ note.title }}</span>
-                  </button>
-                </div>
-              </div>
-
-              <a
-                v-if="meetingLinks.get(event.id)"
-                :href="meetingLinks.get(event.id)!.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex shrink-0 items-center gap-1.5 self-center rounded-[10px] bg-primary px-3 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
-                data-testid="dashboard-join-meeting"
-                @click.stop
-                @keydown.stop
-              >
-                <SupaIcon name="lucide:video" :ui="{ icon: 'size-4' }" />
-                Join
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex min-w-0 flex-col gap-4" data-testid="dashboard-notes">
-          <div class="flex items-center justify-between gap-4">
-            <h2 class="text-xl leading-7 tablet:text-2xl tablet:leading-8 font-medium text-black">Notes for today's events</h2>
-            <NuxtLink class="text-sm text-primary underline underline-offset-2" :to="resolveAppPath(ROUTES.NOTES)" v-bind="trackClick('dashboard_open_notes')">
-              View all
-            </NuxtLink>
-          </div>
-
-          <div
-            v-if="todaysEventNotes.length === 0"
-            class="p-8 border border-dashed border-black/10 rounded-[14px] text-center text-sm text-black/45"
-          >
-            No notes linked to today's events.
-          </div>
-
-          <div
-            v-else
-            class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4"
-          >
-            <NotesItem
-              v-for="note in todaysEventNotes"
-              :key="note.id"
-              :item="note"
-              class="bg-white"
-              @view="() => openNoteInEventSidebar(note)"
-              @delete="() => handleDeleteNote(note)"
+          <ul v-else>
+            <DayEvent
+              v-for="planned in day.wholeDay"
+              :key="planned.event.id"
+              :planned="planned"
+              :today="today"
+              :accounts="accountsOf(planned)"
+              :color="colorOf(planned)"
+              :notes="notesOf(planned)"
+              :join-link="null"
+              :answer-link="answerLinkOf(planned)"
+              @open="openEvent(planned)"
+              @open-note="(note) => openNote(planned, note)"
+              @add-note="addNoteTo(planned)"
             />
-          </div>
+            <template v-for="planned in day.events" :key="planned.event.id">
+              <li v-if="freeBefore(planned.event.id)" class="border-t border-black/8 py-2 pl-[80px] text-sm @2xl:pl-[84px] text-black/60" data-testid="home-free">
+                Free {{ timesOf(freeBefore(planned.event.id)!.from, freeBefore(planned.event.id)!.to) }}
+              </li>
+              <li v-if="day.nowBefore === planned.event.id" class="flex items-center gap-2 text-xs leading-4 font-semibold text-red-700" data-testid="home-now">
+                <span><span class="sr-only">Now </span>{{ clock }}</span>
+                <span class="h-0.5 flex-1 rounded-full bg-red-600" />
+              </li>
+              <DayEvent
+                :planned="planned"
+                :today="today"
+                :accounts="accountsOf(planned)"
+                :color="colorOf(planned)"
+                :notes="notesOf(planned)"
+                :join-link="isNext(planned.event.id) || planned.isDeclined ? null : joinLinkOf(planned)"
+                :answer-link="answerLinkOf(planned)"
+                @open="openEvent(planned)"
+                @open-note="(note) => openNote(planned, note)"
+                @add-note="addNoteTo(planned)"
+              />
+            </template>
+          </ul>
+        </section>
+
+        <div class="flex min-w-0 flex-col gap-8">
+          <RecentNotifications>
+            <NuxtLink
+              v-for="account in disconnected"
+              :key="account.id"
+              :to="resolveAppPath(ROUTES.SETTINGS)"
+              class="flex items-start gap-3 border-t border-black/8 py-2.5 hover:underline"
+              data-needs-you
+              data-testid="home-reconnect"
+            >
+              <SupaIcon name="lucide:unplug" :ui="{ icon: 'mt-0.5 size-[18px] shrink-0 text-warning-deep' }" />
+              <span class="min-w-0 text-[15px] leading-5 font-medium wrap-anywhere text-black">
+                Connect {{ account.email }} again
+                <span class="block text-sm font-normal text-black/60">Planify gets no new events from it</span>
+              </span>
+            </NuxtLink>
+          </RecentNotifications>
+
+          <WeekStrip :days="week" :color-of="colorOf" @open="openDay" />
         </div>
       </div>
-    </section>
 
-    <section
-      class="flex flex-col gap-6 px-4 py-10 tablet:px-6 bg-[linear-gradient(135deg,#fff_0%,rgba(150,136,207,0.05)_50%,#fff_100%)]"
-    >
-      <div class="flex max-w-[768px] flex-col gap-2">
-        <h2 class="text-xl leading-7 tablet:text-2xl tablet:leading-8 font-medium text-black">
-          Add your plans for today
-          <span class="text-primary">and a couple of easy tips</span>
-        </h2>
-        <p class="text-base leading-6 text-black/60">
-          Choose an account, day, time, write notes and colour according to your mood
-        </p>
-      </div>
-
-      <div class="border border-black/10 bg-white rounded-2xl p-4 tablet:p-8 flex flex-col gap-4">
-        <EventsLineChart :buckets="buckets" />
-
-        <div class="flex justify-between gap-2">
-          <div
-            v-for="bucket in buckets"
-            :key="bucket.dayIndex"
-            class="flex-1 flex flex-col items-center"
-          >
-            <span class="text-xs leading-4 font-medium text-black/40 text-center">{{ bucket.shortLabel }}</span>
-            <span class="text-sm leading-5 text-black/60 text-center">{{ bucket.date }}</span>
-          </div>
-        </div>
-
-        <div class="border-t border-black/10 pt-6 text-sm leading-5 text-black/50 text-center">
-          Event distribution for this week
-        </div>
-      </div>
-    </section>
-
-    <section class="px-4 py-6 tablet:px-6 tablet:py-8">
-      <div ref="statsRef" class="flex flex-wrap gap-6">
-        <div
-          v-for="(stat, i) in stats"
-          :key="stat.label"
-          class="flex-1 min-w-[240px] border border-black/10 rounded-[14px] p-5 tablet:p-8 flex flex-col gap-4 bg-white"
-        >
-          <div
-            class="size-12 rounded-[10px] flex items-center justify-center"
-            :class="i % 2 === 0 ? 'bg-[rgba(150,136,207,0.08)]' : ''"
-          >
-            <SupaIcon :name="stat.icon" :ui="{ icon: 'size-6 text-foreground' }" />
-          </div>
-          <p class="text-4xl leading-10 font-medium text-black">{{ stat.value }}</p>
-          <p class="text-sm leading-5 text-black/50">{{ stat.label }}</p>
-        </div>
-      </div>
-    </section>
-
-    <FeedbackCheckIn class="mx-4 mb-6 tablet:mx-6 tablet:mb-8" />
+      <FeedbackCheckIn />
+    </div>
   </div>
 </template>

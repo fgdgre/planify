@@ -23,7 +23,6 @@ The exact versions are in `package.json`.
 - **DOMPurify:** cleans text from strangers before it is shown
 - **Zod:** checks data that comes in from forms and from the database
 - **Temporal:** dates and time zones in the calendar
-- **Chart.js:** the chart of the week on the home page
 
 ## Behind it
 

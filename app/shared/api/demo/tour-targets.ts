@@ -20,7 +20,7 @@ export type TourTarget =
   | 'settingsNav'
   | 'settingsPage'
   | 'recentNotifications'
-  | 'statsRow'
+  | 'dayPlan'
   | 'pageContent'
 
 const elements = shallowReactive<Partial<Record<TourTarget, HTMLElement>>>({})
