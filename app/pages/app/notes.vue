@@ -52,7 +52,7 @@ watch(
   (val) => {
     const start = val?.start ?? undefined
     const end = val?.end ?? undefined
-    const endOfDay = end ? new Date(end.getTime() + 24 * 60 * 60 * 1000 - 1) : null
+    const endOfDay = end ? new Date(new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1).getTime() - 1) : null
     notesStore.setFilters({
       dateFrom: start ? start.toISOString() : null,
       dateTo: endOfDay ? endOfDay.toISOString() : null,

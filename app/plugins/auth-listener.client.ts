@@ -1,15 +1,15 @@
+import type { Pinia } from 'pinia'
 import { onDbClientCreated } from '@shared/api/supabase'
 import { useUserStore } from '@entities/user'
-import { useGoogleCalendarStore } from '@entities/google-account'
 import { useSettingsStore } from '@features/settings'
-import { useCalendarFiltersStore } from '@entities/calendar'
+import { emptyStores, rememberStores } from '@shared/lib/private-stores'
 import { ROUTES } from '@shared/constants/routes'
 
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin(({ $pinia }) => {
+  rememberStores($pinia as Pinia)
+
   const userStore = useUserStore()
-  const googleCalendarStore = useGoogleCalendarStore()
   const settingsStore = useSettingsStore()
-  const calendarFiltersStore = useCalendarFiltersStore()
 
   // Subscribe only once the client exists, so this plugin never forces its creation
   // (marketing pages must not build a client).
@@ -17,10 +17,8 @@ export default defineNuxtPlugin(() => {
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         userStore.setClear()
-        // Per-session caches must not leak into the next sign-in.
-        googleCalendarStore.reset()
         settingsStore.setUserPreferences(null)
-        calendarFiltersStore.reset()
+        emptyStores()
         return
       }
 

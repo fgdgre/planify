@@ -89,6 +89,12 @@ export const useNotesStore = defineStore('notes', () => {
     total.value = 0
   }
 
+  const reset = () => {
+    resetFilters()
+    resetList()
+    loading.value = false
+  }
+
   return {
     notes,
     loading,
@@ -110,5 +116,6 @@ export const useNotesStore = defineStore('notes', () => {
     setFilters,
     resetFilters,
     resetList,
+    reset,
   }
 })
