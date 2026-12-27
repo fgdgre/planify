@@ -28,11 +28,13 @@ type World = {
   single?: Record<string, { status: number; body?: unknown }>
   expiresAt?: string
   refresh?: { status: number; body: unknown }
+  hasKeys?: boolean
 }
 
-async function sync({ stored, listed, single = {}, expiresAt = inOneHour(), refresh }: World) {
+async function sync({ stored, listed, single = {}, expiresAt = inOneHour(), refresh, hasKeys = true }: World) {
   const env = { SUPABASE_URL: 'http://db.test', SUPABASE_SERVICE_ROLE_KEY: 'k', GOOGLE_CLIENT_ID: 'i', GOOGLE_CLIENT_SECRET: 's' }
   for (const [name, value] of Object.entries(env)) Deno.env.set(name, value)
+  if (!hasKeys) Deno.env.set('GOOGLE_CLIENT_ID', '')
 
   const writes: { table: string; method: string; body: any; query: string }[] = []
   const asked: string[] = []
@@ -140,4 +142,11 @@ Deno.test('a new key clears the mark', quiet, async () => {
   const result = await sync({ stored: [], listed: [], expiresAt: inDays(-1), refresh: { status: 200, body: { access_token: 'n', expires_in: 3600 } } })
 
   assertEquals(result.writes[0]?.body.reconnect_needed_at, null)
+})
+
+Deno.test('without keys for Google nothing is asked and no account is marked', quiet, async () => {
+  const result = await sync({ stored: [], listed: [], expiresAt: inDays(-1), hasKeys: false })
+
+  await assertRejects(() => Promise.reject(result.failure), Error, 'google_not_set_up')
+  assertEquals(result.writes, [])
 })

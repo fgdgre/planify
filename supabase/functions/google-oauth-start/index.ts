@@ -1,4 +1,4 @@
-import { buildGoogleAuthUrl, getEnv, requireUser } from '../_shared/google.ts'
+import { buildGoogleAuthUrl, getEnv, requireGoogleSetup, requireUser } from '../_shared/google.ts'
 import { buildCorsHeaders } from '../_shared/cors.ts'
 import { HttpError, errorResponse, jsonResponse } from '../_shared/http.ts'
 import { getAllowedOrigins, getDefaultAppOrigin, resolveAllowedOrigin } from '../_shared/origins.ts'
@@ -24,6 +24,7 @@ Deno.serve(async (req) => {
     }
 
     const { user } = await requireUser(req.headers.get('Authorization'))
+    requireGoogleSetup()
 
     // The frontend tells us which origin started the flow (local dev vs prod)
     // so the callback can send the browser back to the right host. Only

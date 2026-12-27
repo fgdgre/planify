@@ -5,7 +5,7 @@ import { pickStaleAccountIds } from "@features/integrations/google-calendar/help
 import { API } from '@shared/constants/api'
 import { callEdgeFunction } from '@shared/api/edge-functions'
 
-const RECONNECT_NEEDED = 'google_reconnect_needed'
+const QUIET_FAILURES = ['google_reconnect_needed', 'google_not_set_up']
 
 /** Shared across composable instances so overlapping callers join one sync run instead of starting another. */
 let inflightSync: Promise<boolean> | null = null
@@ -52,7 +52,7 @@ export const useGoogleCalendar = () => {
       googleCalendarStore.markCalendarsListed(googleAccountId)
       return true
     } catch (error: any) {
-      if (error?.code === RECONNECT_NEEDED) return false
+      if (QUIET_FAILURES.includes(error?.code)) return false
 
       showErrorToast({ title: 'Error', description: 'Failed to load calendars' })
       console.error('Error loading calendars:', error?.code ?? error?.message)
