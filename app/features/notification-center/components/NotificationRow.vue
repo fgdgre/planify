@@ -11,7 +11,7 @@ defineEmits<{ open: []; read: [] }>()
 </script>
 
 <template>
-  <div class="flex items-center gap-2 px-3 transition-colors hover:bg-foreground/[0.03] tablet:px-4">
+  <div class="relative flex items-center gap-2 px-3 transition-colors hover:bg-foreground/[0.03] tablet:px-4">
     <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-3 text-left tablet:items-center" @click="$emit('open')">
       <span class="flex size-9 shrink-0 items-center justify-center rounded-md" :class="change.tint">
         <SupaIcon :name="change.icon" :ui="{ icon: 'size-[18px]' }" />
@@ -22,7 +22,7 @@ defineEmits<{ open: []; read: [] }>()
           <span data-testid="notification-type">{{ change.label }}</span>
           <span class="font-normal text-black/60 tablet:hidden">{{ change.ago }}</span>
         </span>
-        <span class="min-w-0 flex-1">
+        <span class="min-w-0 flex-1" :class="change.isUnread && 'max-tablet:pr-9'">
           <span class="block text-[15px] leading-5 wrap-anywhere" :class="change.isUnread && 'font-medium'">
             <component :is="change.isGone ? 's' : 'span'">{{ change.title }}</component>
           </span>
@@ -41,7 +41,7 @@ defineEmits<{ open: []; read: [] }>()
 
     <span v-if="needed" class="shrink-0 rounded-md bg-primary-deep px-2 py-1 text-xs font-medium text-white max-tablet:hidden" data-testid="notification-needed">{{ needed }}</span>
     <span class="w-20 shrink-0 text-right text-xs text-black/60 max-tablet:hidden">{{ change.ago }}</span>
-    <span class="flex w-8 shrink-0 justify-center pointer-coarse:w-11">
+    <span class="flex w-8 shrink-0 justify-center pointer-coarse:w-11 max-tablet:absolute max-tablet:right-0.5 max-tablet:bottom-1">
       <button
         v-if="change.isUnread"
         type="button"

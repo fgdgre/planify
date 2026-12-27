@@ -117,3 +117,48 @@ test.describe('mobile calendar', () => {
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0)
   })
 })
+
+test.describe('phone details', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('notifications use the full width of their card', async ({ page }) => {
+    await openPage(page, '/demo/notifications')
+    const rows = page.getByTestId('notification-row')
+    await expect(rows.first()).toBeVisible()
+
+    const gaps = await rows.evaluateAll((items) =>
+      items.map((item) => {
+        const time = item.querySelector('[data-testid="notification-type"]')!.nextElementSibling!
+        return Math.round(item.getBoundingClientRect().right - time.getBoundingClientRect().right)
+      }),
+    )
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(16)
+
+    const dot = page.getByRole('button', { name: /^Mark as read/ }).first()
+    const before = await page.getByRole('button', { name: /^Mark as read/ }).count()
+    await dot.click()
+    await expect(page.getByRole('button', { name: /^Mark as read/ })).toHaveCount(before - 1)
+    await expect(page).toHaveURL(/\/demo\/notifications\/?$/)
+  })
+
+  test('the event panel covers the screen, so nothing dark is behind it', async ({ page }) => {
+    await openPage(page, '/demo/notifications')
+    await page.getByTestId('notification-row').filter({ hasText: 'Yoga class' }).getByText('Yoga class').click()
+    await expect(page.getByTestId('event-cancelled')).toBeVisible()
+    await expect(page.getByTestId('sidebar-overlay')).toHaveCount(0)
+  })
+})
+
+test('on a wide screen the page behind the event panel is dark and a click closes the panel', async ({ page }) => {
+  await openPage(page, '/demo/notifications')
+  await page.getByTestId('notification-row').filter({ hasText: 'Yoga class' }).getByText('Yoga class').click()
+  await expect(page.getByTestId('event-cancelled')).toBeVisible()
+  await page.getByTestId('sidebar-overlay').click({ position: { x: 400, y: 400 } })
+  await expect(page.getByTestId('sidebar-overlay')).toHaveCount(0)
+})
+
+test('the calendar knows itself when the address ends with a slash', async ({ page }) => {
+  await page.goto('/demo/calendar/?eventId=00000000-0000-4000-8000-e00000000018')
+  await expect(page.getByTestId('event-dismiss')).toBeVisible()
+  await expect(page.getByTestId('event-more')).toHaveCount(0)
+})

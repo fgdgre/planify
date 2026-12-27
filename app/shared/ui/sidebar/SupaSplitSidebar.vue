@@ -56,6 +56,7 @@ const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0
     v-model="isOpen"
     position="right"
     theme="white"
+    :overlay="!isMobile"
     no-padding
     :prevent-close="preventClose"
     :ui="{

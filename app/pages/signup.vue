@@ -60,6 +60,7 @@ const { loading: googleLoading, signInWithGoogle } = useGoogleAuth()
             color="error"
             icon="heroicons:exclamation-triangle"
             :message="formErrorMessage"
+            :ui="{ wrapper: 'mb-6' }"
           />
 
           <div class="flex flex-col gap-4 w-full mb-6">
