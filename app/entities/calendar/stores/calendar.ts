@@ -47,6 +47,14 @@ export const useCalendarStore = defineStore('calendar', () => {
     eventFormPrefill.value = null
   }
 
+  const reset = () => {
+    events.value = []
+    viewRange.value = null
+    selectedEvent.value = null
+    isEventModalOpen.value = false
+    closeFormModal()
+  }
+
   return {
     events,
     viewRange,
@@ -62,5 +70,6 @@ export const useCalendarStore = defineStore('calendar', () => {
     openCreateModal,
     openEditModal,
     closeFormModal,
+    reset,
   }
 })

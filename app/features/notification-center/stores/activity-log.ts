@@ -53,6 +53,14 @@ export const useActivityLogStore = defineStore('activity-log', () => {
     total.value = 0
   }
 
+  const reset = () => {
+    resetList()
+    search.value = ''
+    error.value = null
+    loading.value = false
+    restoring.value = false
+  }
+
   return {
     entries,
     loading,
@@ -72,5 +80,6 @@ export const useActivityLogStore = defineStore('activity-log', () => {
     setTotal,
     setSearch,
     resetList,
+    reset,
   }
 })

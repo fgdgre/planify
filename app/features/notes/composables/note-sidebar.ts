@@ -1,5 +1,6 @@
 import { useDb } from '@shared/api/supabase'
 import { useStorage } from '@vueuse/core'
+import { draftsKey } from '@shared/lib/drafts'
 import { getSafeStorage } from '@shared/lib/safe-storage'
 import { useUserStore } from '@entities/user'
 import { mapCalendarEventRowToDisplay, startOf } from '@entities/calendar'
@@ -43,7 +44,7 @@ export const useNoteSidebar = () => {
   const userStore = useUserStore()
   const { fetchNoteById, createNote, updateNote, fetchNoteEventIds, linkNoteToEvents, setNoteEvents } = useNotes()
 
-  const drafts = useStorage<Record<string, StoredNoteDraft>>('planify:note-sidebar-drafts', {}, getSafeStorage())
+  const drafts = useStorage<Record<string, StoredNoteDraft>>(() => draftsKey('note-sidebar', userStore.user?.id), {}, getSafeStorage())
 
   const isOpen = ref(false)
   const loading = ref(false)

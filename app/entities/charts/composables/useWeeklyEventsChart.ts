@@ -42,14 +42,11 @@ export const useWeeklyEventsChart = (events: Ref<WeekEventInput[]>) => {
       }
     })
 
-    const weekStartMs = weekStart.getTime()
-    const weekEndMs = weekStartMs + 7 * 24 * 60 * 60 * 1000
+    const dayKeys = initial.map(({ iso }) => new Date(iso).toDateString())
 
     for (const event of events.value) {
-      const t = new Date(stripZone(event.start_at)).getTime()
-      if (Number.isNaN(t) || t < weekStartMs || t >= weekEndMs) continue
-      const idx = Math.floor((t - weekStartMs) / (24 * 60 * 60 * 1000))
-      if (idx >= 0 && idx < 7) initial[idx]!.count += 1
+      const day = dayKeys.indexOf(new Date(stripZone(event.start_at)).toDateString())
+      if (day >= 0) initial[day]!.count += 1
     }
 
     return initial
