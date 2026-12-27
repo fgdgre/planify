@@ -110,6 +110,7 @@ export function createSeed(now: Date): DemoSeed {
     expires_at: '2099-01-01T00:00:00.000Z',
     scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
     is_active: true,
+    reconnect_needed_at: null,
     created_at: new Date(now.getTime() - (3 - index) * 86_400_000).toISOString(),
     updated_at: stamp,
   }))
@@ -128,6 +129,7 @@ export function createSeed(now: Date): DemoSeed {
     end_at: at(spec.day, spec.end),
     all_day: false,
     status: spec.cancelled ? 'cancelled' : 'confirmed',
+    response_status: null,
     creator_email: null,
     organizer_email: null,
     organizer_name: null,
@@ -224,6 +226,8 @@ export function createSeed(now: Date): DemoSeed {
       recurrence_rule: null,
       occurrence_count: null,
       reminder_lead_minutes: null,
+      all_day: false,
+      previous_start_at: null,
     }
   }
 
@@ -244,6 +248,8 @@ export function createSeed(now: Date): DemoSeed {
       recurrence_rule: null,
       occurrence_count: null,
       reminder_lead_minutes: null,
+      all_day: false,
+      previous_start_at: null,
       ...fields,
     }
   }

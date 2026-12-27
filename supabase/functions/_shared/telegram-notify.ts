@@ -10,6 +10,7 @@ import {
   eventUrl,
   fitting,
   joinBlocks,
+  settingsButton,
   titleOf,
   withButtons,
 } from './telegram-messages.ts'
@@ -26,6 +27,7 @@ export type DueNotification = AccountLine & {
   author: string | null
   event_id: string | null
   start_at: string | null
+  previous_start_at: string | null
   all_day: boolean
   occurrence_count: number | null
   time_zone: string | null
@@ -52,10 +54,12 @@ const LIST_INDENT = '      '
 const LOOKS: Record<string, { icon: string; label?: string }> = {
   event_created: { icon: '📅', label: 'New event' },
   event_invited: { icon: '✉️', label: 'Invitation' },
+  event_moved: { icon: '🔁', label: 'Moved' },
   event_cancelled: { icon: '❌', label: 'Cancelled' },
   event_deleted: { icon: '🗑', label: 'Deleted' },
   account_connected: { icon: '🔗' },
   account_disconnected: { icon: '🔌' },
+  account_reconnect: { icon: '⚠️' },
   preferences_updated: { icon: '⚙️' },
 }
 
@@ -74,6 +78,9 @@ const whenOf = (item: DueNotification, timeZone: string) => {
   return count > 1 ? `${count} events from ${start}` : start
 }
 
+const previousOf = (item: DueNotification, timeZone: string) =>
+  item.previous_start_at ? whenOf({ ...item, start_at: item.previous_start_at, occurrence_count: null }, timeZone) : null
+
 const linkOf = (item: DueNotification, timeZone: string, appOrigin: string) =>
   item.event_id && item.start_at ? eventUrl(appOrigin, item.event_id, dateOf(item, timeZone)) : null
 
@@ -82,6 +89,9 @@ const notificationsButton = (appOrigin: string): MessageButton => ({
   url: `${appOrigin}/app/notifications/`,
 })
 
+const fallbackButton = (item: DueNotification, appOrigin: string) =>
+  item.type === 'account_reconnect' ? settingsButton(appOrigin) : notificationsButton(appOrigin)
+
 const single = (item: DueNotification, timeZone: string, appOrigin: string): OutgoingMessage => {
   const { icon, label } = lookOf(item)
   const when = whenOf(item, timeZone)
@@ -89,6 +99,9 @@ const single = (item: DueNotification, timeZone: string, appOrigin: string): Out
   const shows = (detail: string) => item.message_details.includes(detail)
   const heading = [accountLine(item), `${icon} <b>${titleOf(item.title, LINE_LENGTH)}</b>${label ? ` - ${label}` : ''}`]
   const lines = when ? [`⏰ ${when}${zone}`] : []
+  const previous = previousOf(item, timeZone)
+
+  if (previous) lines.push(`↩️ Before: ${previous}`)
 
   if (label) {
     if (shows('location') && item.description?.trim()) lines.push(`📍 ${escapeHtml(cut(item.description, LINE_LENGTH))}`)
@@ -99,15 +112,19 @@ const single = (item: DueNotification, timeZone: string, appOrigin: string): Out
 
   const url = linkOf(item, timeZone, appOrigin)
 
-  return withButtons(joinBlocks([heading, lines]), [url ? { text: 'Open in Planify', url } : notificationsButton(appOrigin)])
+  return withButtons(joinBlocks([heading, lines]), [
+    url ? { text: 'Open in Planify', url } : fallbackButton(item, appOrigin),
+  ])
 }
 
 const row = (item: DueNotification, timeZone: string, appOrigin: string) => {
   const { icon, label } = lookOf(item)
   const url = linkOf(item, timeZone, appOrigin)
   const title = titleOf(item.title, LIST_LINE_LENGTH)
+  const previous = previousOf(item, timeZone)
+  const when = [whenOf(item, timeZone), previous && `(was ${previous})`].filter(Boolean).join(' ')
   const about = label
-    ? [label, whenOf(item, timeZone)].filter(Boolean).join(' · ')
+    ? [label, when].filter(Boolean).join(' · ')
     : escapeHtml(cut(item.description ?? '', LIST_LINE_LENGTH))
 
   const details = [about, accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))

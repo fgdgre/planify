@@ -19,6 +19,7 @@ const own = (over: Partial<StoredEvent> = {}): StoredEvent => ({
   end_at: '2026-12-24T18:30:00+00:00',
   all_day: false,
   status: 'confirmed',
+  response_status: null,
   location: null,
   meeting_url: null,
   description: null,

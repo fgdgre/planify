@@ -87,3 +87,11 @@ Deno.test('recurrenceRuleOf picks the RRULE line of the parent event', () => {
   assertEquals(recurrenceRuleOf({}), null)
   assertEquals(recurrenceRuleOf(null), null)
 })
+
+Deno.test('normalizeGoogleEvent keeps the answer of the calendar owner', () => {
+  const attendees = [{ email: 'boss@t.test', responseStatus: 'accepted' }, { email: 'me@t.test', self: true, responseStatus: 'declined' }]
+
+  assertEquals(normalizeGoogleEvent({ ...baseEvent, attendees }).response_status, 'declined')
+  assertEquals(normalizeGoogleEvent({ ...baseEvent, attendees: attendees.slice(0, 1) }).response_status, null)
+  assertEquals(normalizeGoogleEvent(baseEvent).response_status, null)
+})

@@ -186,7 +186,27 @@ const agendaEvents = [
 
 Deno.test('eventsOnDay keeps the events of the local day: all-day first, then by start', () => {
   assertEquals(eventsOnDay(agendaEvents, '2026-12-18', 'Europe/Kyiv').map((event) => event.id), ['a', 'b', 'c'])
-  assertEquals(eventsOnDay(agendaEvents, '2026-12-19', 'Europe/Kyiv').map((event) => event.id), ['d'])
+  assertEquals(eventsOnDay(agendaEvents, '2026-12-19', 'Europe/Kyiv').map((event) => event.id), ['c', 'd'])
+})
+
+const longEvents = [
+  { id: 'google', title: 'Conference', start_at: '2026-12-16T00:00:00.000Z', end_at: '2026-12-19T00:00:00.000Z', all_day: true, ...noDetails },
+  { id: 'own', title: 'Vacation', start_at: '2026-12-16T00:00:00.000Z', end_at: '2026-12-18T12:00:00.000Z', all_day: true, ...noDetails },
+  { id: 'night', title: 'Night shift', start_at: '2026-12-17T20:00:00.000Z', end_at: '2026-12-18T04:00:00.000Z', all_day: false, ...noDetails },
+  { id: 'trip', title: 'Trip', start_at: '2026-12-17T10:00:00.000Z', end_at: '2026-12-19T10:00:00.000Z', all_day: false, ...noDetails },
+  { id: 'over', title: 'Ended at midnight', start_at: '2026-12-17T20:00:00.000Z', end_at: '2026-12-17T22:00:00.000Z', all_day: false, ...noDetails },
+]
+
+Deno.test('eventsOnDay keeps events that began earlier and still run', () => {
+  assertEquals(eventsOnDay(longEvents, '2026-12-18', 'Europe/Kyiv').map((event) => event.id), ['google', 'own', 'trip', 'night'])
+  assertEquals(eventsOnDay(longEvents, '2026-12-19', 'Europe/Kyiv').map((event) => event.id), ['trip'])
+})
+
+Deno.test('the agenda says until when an event from yesterday runs', () => {
+  const { text } = buildAgendaMessage('Today', '2026-12-18', longEvents, 'Europe/Kyiv', APP, new Date('2026-12-18T01:00:00.000Z'), [])
+
+  assertEquals(text.includes('Until 06:00 — '), true)
+  assertEquals(text.match(/All day — /g)?.length, 3)
 })
 
 const MORNING = new Date('2026-12-18T07:00:00.000Z')

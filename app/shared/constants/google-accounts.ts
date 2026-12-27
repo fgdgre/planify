@@ -17,6 +17,7 @@ export const GOOGLE_ACCOUNT_PUBLIC_COLUMNS = [
   'expires_at',
   'scopes',
   'is_active',
+  'reconnect_needed_at',
   'created_at',
   'updated_at',
 ] as const
@@ -25,4 +26,4 @@ export type GoogleAccountPublicColumn = (typeof GOOGLE_ACCOUNT_PUBLIC_COLUMNS)[n
 
 /** Literal select string so supabase-js can infer the narrowed row type. */
 export const GOOGLE_ACCOUNT_SELECT =
-  'id, user_id, google_user_id, email, display_name, picture_url, expires_at, scopes, is_active, created_at, updated_at' as const
+  'id, user_id, google_user_id, email, display_name, picture_url, expires_at, scopes, is_active, reconnect_needed_at, created_at, updated_at' as const

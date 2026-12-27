@@ -15,6 +15,7 @@ const news = (id: string, over: Partial<DueNotification> = {}): DueNotification 
   author: 'Anna',
   event_id: `event-${id}`,
   start_at: '2026-12-23T09:00:00.000Z',
+  previous_start_at: null,
   all_day: false,
   occurrence_count: null,
   time_zone: 'Europe/Warsaw',
@@ -209,4 +210,29 @@ Deno.test('a sent message that could not be recorded is counted', async () => {
   const { run } = setup([news('a')], {}, true)
 
   assertEquals(await run(), { due: 1, sent: 1, blocked: 0, failed: 0, unrecorded: 1 })
+})
+
+Deno.test('a moved meeting shows the new and the old time', () => {
+  const moved = news('a', { type: 'event_moved', previous_start_at: '2026-12-22T14:00:00.000Z' })
+
+  assertEquals(
+    buildNotificationsMessage([moved], APP).text,
+    [
+      '🔁 <b>Event a</b> - Moved',
+      '',
+      '⏰ Wed, 23 Dec, 10:00 (Europe/Warsaw)',
+      '↩️ Before: Tue, 22 Dec, 15:00',
+      '📍 Room 4',
+      '👤 Anna',
+    ].join('\n'),
+  )
+  assertEquals(buildNotificationsMessage([moved, news('b')], APP).text.includes('Moved · Wed, 23 Dec, 10:00 (was Tue, 22 Dec, 15:00)'), true)
+})
+
+Deno.test('a broken connection leads to the settings', () => {
+  const broken = news('a', { type: 'account_reconnect', title: 'Connect your Google account again', description: 'me@work.test', event_id: null, start_at: null })
+  const { text, buttons } = buildNotificationsMessage([broken], APP)
+
+  assertEquals(text.includes('⚠️ <b>Connect your Google account again</b>'), true)
+  assertEquals(buttons, [{ text: 'Open Settings', url: `${APP}/app/settings/` }])
 })

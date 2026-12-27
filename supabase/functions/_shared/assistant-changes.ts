@@ -218,6 +218,7 @@ export async function changeNoteLinks(
 
 export async function undoChange(store: AssistantStore, input: { change_id: string }) {
   const outcome = await store.restore(input.change_id)
+  if (outcome === 'account_gone') throw new AssistantInputError('The Google account of this event is no longer connected, so it cannot be restored.')
   if (outcome === 'gone') throw new AssistantInputError('The event or note was deleted later. Restore that deletion first.')
   if (outcome !== 'restored') {
     throw new AssistantInputError('Nothing to undo with this id. You can undo only your own edits and deletions, once, for 30 days.')
