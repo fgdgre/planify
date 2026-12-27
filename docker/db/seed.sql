@@ -47,6 +47,12 @@ from plan, lateral (select case when all_day then (current_date + day)::timestam
 on conflict (id) do update set start_at = excluded.start_at, end_at = excluded.end_at
 where public.calendar_events.end_at < current_date;
 
+insert into public.event_guests (event_id, user_id, email, name, response)
+select event.id, :'person', guest.email, guest.name, guest.response
+from public.calendar_events event, (values ('anna@partner.example', 'Anna Partner', 'accepted'), ('tom@partner.example', 'Tom Partner', 'needsAction')) as guest (email, name, response)
+where event.user_id = :'person' and event.google_account_id is not null
+on conflict do nothing;
+
 insert into public.notes (id, user_id, title, content) values
   ('d0000000-0000-4000-8000-000000000001', :'person', 'Questions for the client', '<p>Ask about the <strong>budget</strong> and the start date.</p>'),
   ('d0000000-0000-4000-8000-000000000002', :'person', 'Ideas for later', '<ul><li>New landing page</li><li>Newsletter</li></ul>')
