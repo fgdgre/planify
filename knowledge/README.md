@@ -12,7 +12,7 @@ One place that explains Planify: what it does, why it was built this way and wha
 | `pnpm kb list` | All texts and their states |
 | `pnpm kb check` | Mistakes, and texts whose code has changed |
 | `pnpm kb confirm <name>` | Marks a text as right for the code as it is now. Only a person does this, after reading it |
-| `pnpm kb site` | Builds a page with search and a map in `knowledge/.site/` |
+| `pnpm kb site` | Builds a page in `knowledge/.site/`: a map first, then all texts. A click on the map jumps to the text and marks it. "Code" shows how the parts of the code depend on each other |
 
 `find` compares words, not meaning. When it is sure, it returns the text. When it is not, it says so and lists all titles, so the person or the agent can pick. It never summarises.
 
@@ -46,6 +46,10 @@ An agent may write a draft or propose a correction. It never confirms.
 ## Questions
 
 `questions.json` holds real questions and the text that answers each. An empty list means that no text answers it. Add a question whenever somebody did not find something. A test keeps the search good enough.
+
+## The page
+
+It is one file that works without a server. [Cytoscape.js](https://js.cytoscape.org) draws the map; it needs no other packages and its version is fixed. `tools/layout.mjs` decides where everything stands, so the map looks the same every time.
 
 ## If it grows
 

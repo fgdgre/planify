@@ -3,7 +3,7 @@ kind: feature
 state: draft
 title: Notes and events
 words: [connect note, attach, several events, many meetings, one note, standalone, reconnect, lost link, disconnect google account, relation, belong, join table]
-covers: [supabase/migrations/20261212120000_note_events.sql, supabase/migrations/20261225100000_keep_note_links.sql, app/features/notes/**]
+covers: [supabase/migrations/20261212120000_note_events.sql, supabase/migrations/20261225100000_keep_note_links.sql, app/features/notes/**, app/pages/app/notes.vue]
 relates: [notes.conflicts, notes.restore, calendar.google-sync]
 sources: [62, 63, 98, 108]
 ---

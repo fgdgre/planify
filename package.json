@@ -76,6 +76,7 @@
     "@playwright/test": "^1.66.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
+    "cytoscape": "3.35.1",
     "husky": "^9.1.7",
     "jsdom": "^31.3.0",
     "typescript": "5.9.3",

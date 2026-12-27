@@ -3,7 +3,7 @@ kind: feature
 state: draft
 title: The public pages
 words: [landing, home page, marketing, website, faq, comparison, competitors, google calendar vs planify, pricing table, guide]
-covers: [app/pages/index.vue, app/pages/guides/**, app/pages/features/**, app/pages/for/**, app/features/landing/**]
+covers: [app/pages/index.vue, app/pages/guides/**, app/pages/features/**, app/pages/for/**, app/features/landing/**, app/pages/privacy-policy.vue, app/pages/terms-of-service.vue]
 relates: [platform.demo, landing.search-engines, product.people]
 sources: [61, 71, 102]
 ---
