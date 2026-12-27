@@ -1,7 +1,7 @@
 import { tv } from 'tailwind-variants'
 
 export const wrapper = tv({
-  base: 'flex flex-col w-[80%] max-w-[370px] h-[100dvh] box-border fixed top-0 z-30 border-r border-border',
+  base: 'flex flex-col w-[80%] max-w-[370px] h-[100dvh] box-border fixed top-0 z-30',
   variants: {
     open: {
       true: '',
@@ -20,6 +20,11 @@ export const wrapper = tv({
     theme: 'white',
   },
   compoundVariants: [
+    {
+      theme: 'black',
+      position: ['left', 'right'],
+      class: 'border-0',
+    },
     {
       open: false,
       position: 'left',
@@ -48,14 +53,14 @@ export const overlay = tv({
 })
 
 export const title = tv({
-  base: 'flex items-center justify-between h-8 p-4 pr-2 box-content transition-all pt-4',
+  base: 'flex items-center justify-between h-16 shrink-0 pl-4 pr-2 transition-all',
   variants: {
     theme: {
       white: 'text-foreground',
       black: 'text-sidebar-foreground',
     },
     open: {
-      true: 'px-2 w-[32px]',
+      true: 'px-2',
       false: '',
     },
   },

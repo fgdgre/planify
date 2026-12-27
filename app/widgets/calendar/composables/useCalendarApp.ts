@@ -25,9 +25,9 @@ import {
   lastDayOf,
   loadRangeFor,
   mapToScheduleXEvent,
+  readableColor,
   registerControls,
   scrollToWorkingHoursWhenRendered,
-  showDate,
   showWeekView,
   toAllDayPeriod,
   useCalendar,
@@ -39,6 +39,7 @@ import {
   INTERNAL_CALENDAR_COLOR,
 } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
+import { currentClock } from '@shared/lib/clock'
 import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
@@ -51,6 +52,8 @@ const toMs = (v: unknown): number => {
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/
+
+const clockLocale = () => (currentClock() === '12h' ? 'en-US' : 'en-GB')
 
 const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches
 
@@ -142,24 +145,27 @@ export const useCalendarApp = () => {
 
     const userId = userStore.user?.id
     if (userId) {
-      config[`internal_${userId}`] = prefs?.eventsColors['internal'] ?? INTERNAL_CALENDAR_COLOR
+      config[`internal_${userId}`] = readableColor(prefs?.eventsColors['internal'] ?? INTERNAL_CALENDAR_COLOR)
     }
 
     accounts.forEach((account, index) => {
-      config[account.id] = prefs?.eventsColors[account.id] ?? ACCOUNT_COLORS[index % ACCOUNT_COLORS.length]
+      config[account.id] = readableColor(prefs?.eventsColors[account.id] ?? ACCOUNT_COLORS[index % ACCOUNT_COLORS.length]!)
     })
 
     return config
   }
 
   const calendarApp = createCalendar({
+    locale: clockLocale(),
+    firstDayOfWeek: 1,
     selectedDate: initialDate(route.query.date),
     calendars: buildCalendarsConfig(),
     // Full day on purpose: events outside business hours must stay reachable.
     // The grid is scrolled to working hours instead (see scrollToWorkingHours).
     dayBoundaries: { start: '00:00', end: '24:00' },
     weekOptions: {
-      eventWidth: 95,
+      eventWidth: 97,
+      eventOverlap: false,
       gridHeight: gridHeightForViewport(window.innerHeight),
     },
     timezone: Temporal.Now.timeZoneId(),
@@ -268,7 +274,7 @@ export const useCalendarApp = () => {
     }
   })
 
-  watch([visibleEvents, isSearching, () => filtersStore.searchQuery, () => googleCalendarStore.accounts, focusedEventId], () => {
+  watch([visibleEvents, isSearching, () => filtersStore.matchedIds, () => googleCalendarStore.accounts, focusedEventId], () => {
     calendarApp.events.set(visibleEvents.value.map((e) => mapToScheduleXEvent(e, searchClassesOf(e))))
   }, { immediate: true })
 
@@ -282,6 +288,11 @@ export const useCalendarApp = () => {
       }
     },
   )
+
+  watch(clockLocale, (locale) => {
+    const config = (calendarApp as any).$app?.config
+    if (config?.locale) config.locale.value = locale
+  })
 
   const currentRange = () => (calendarApp as any).$app?.calendarState.range.value
 
@@ -314,12 +325,6 @@ export const useCalendarApp = () => {
     },
   )
 
-  const goToDate = (event: CalendarEventDisplay) => {
-    showDate(calendarApp, Temporal.PlainDate.from(firstDayOf(event)))
-  }
-
-  // Manual refresh: force a Google sync for every connected account, then
-  // re-run the current view's range query so the calendar updates in place.
   const refreshEvents = async () => {
     if (isRefreshing.value) return
     isRefreshing.value = true
@@ -339,5 +344,5 @@ export const useCalendarApp = () => {
     eventElement: (id) => findEventElement(calendarRoot(), id),
   })
 
-  return { calendarApp, goToDate, openEventView, refreshEvents, isRefreshing }
+  return { calendarApp, openEventView, refreshEvents, isRefreshing }
 }

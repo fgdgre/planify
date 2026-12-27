@@ -141,8 +141,16 @@ export const useTelegramLink = () => {
   const toggleDetail = (value: string) =>
     toggleChoice(detailOptions.value, value, (messageDetails) => ({ action: 'set_details', messageDetails }))
 
-  const toggleNotification = (value: string) =>
-    toggleChoice(notificationOptions.value, value, (notificationTypes) => ({ action: 'set_notifications', notificationTypes }))
+  const setNotifications = async (values: string[], isOn: boolean) => {
+    const options = notificationOptions.value
+    if (!options.some(({ value, disabled, checked }) => values.includes(value) && !disabled && checked !== isOn)) return
+
+    const notificationTypes = options.filter(({ value, checked }) => (values.includes(value) ? isOn : checked)).map(({ value }) => value)
+
+    await run(isBusy, async () => {
+      status.value = await post<TelegramLinkStatus>({ action: 'set_notifications', notificationTypes })
+    })
+  }
 
   const disconnect = () =>
     run(isBusy, async () => {
@@ -165,7 +173,7 @@ export const useTelegramLink = () => {
     connect,
     toggleLead,
     toggleDetail,
-    toggleNotification,
+    setNotifications,
     disconnect,
   }
 }

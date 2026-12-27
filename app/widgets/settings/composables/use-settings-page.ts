@@ -24,19 +24,6 @@ export const useSettingsPage = () => {
     return isAccountsRequestDone.value ? 'failed' : 'loading'
   })
 
-  const isColorsDirty = ref(false)
-  const isColorsSaving = ref(false)
-  const colorsSaveSignal = ref(0)
-  const colorsDiscardSignal = ref(0)
-
-  const requestColorsSave = () => {
-    colorsSaveSignal.value++
-  }
-
-  const requestColorsDiscard = () => {
-    colorsDiscardSignal.value++
-  }
-
   /**
    * The Google OAuth callback lands here with either `google_code` + `google_state`
    * (consent granted) or `google_error`. The query is stripped *before* the
@@ -99,11 +86,5 @@ export const useSettingsPage = () => {
     isConnecting,
     connectGoogle,
     deleteAccount,
-    isColorsDirty,
-    isColorsSaving,
-    colorsSaveSignal,
-    colorsDiscardSignal,
-    requestColorsSave,
-    requestColorsDiscard,
   }
 }

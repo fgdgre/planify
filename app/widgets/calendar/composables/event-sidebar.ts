@@ -20,6 +20,8 @@ import {
   useInternalEvents,
 } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
+import { resolveAppPath } from '@shared/api/demo'
+import { ROUTES } from '@shared/constants/routes'
 import { API } from '@shared/constants/api'
 import { NEW_NOTE } from '@shared/constants/note-panel'
 import { eventFormErrors, moveEndWithStart } from '../helpers/event-form'
@@ -190,7 +192,7 @@ export const useEventSidebar = () => {
   const sidebarTitle = computed(() => {
     if (activeMode.value === 'create') return 'New event'
     if (activeMode.value === 'edit') return 'Edit event'
-    return selectedEvent.value?.title ?? 'Event details'
+    return 'Event'
   })
 
   const isNoteFilled = computed(() => formData.value.noteTitle.trim().length > 0)
@@ -368,6 +370,15 @@ export const useEventSidebar = () => {
       eventAllDay: null,
     })
   }
+
+  const duplicateEvent = async () => {
+    if (!selectedEvent.value) return
+
+    drafts.value = { ...drafts.value, create: serializeFormData(getEventFormData(selectedEvent.value)) }
+    await router.push({ path: resolveAppPath(ROUTES.CALENDAR), query: { action: 'create' } })
+  }
+
+  const showEvent = (eventId: string) => replaceQuery({ eventId, eventNoteId: null })
 
   const applyNoteToPanel = (note: Note) => {
     suppressNoteDraftWrite.value = true
@@ -925,6 +936,7 @@ export const useEventSidebar = () => {
     dismissing,
     dismissCancelled,
     discardNoteDraft,
+    duplicateEvent,
     errorMessages,
     eventNotes,
     eventPreviewTitle,
@@ -943,6 +955,7 @@ export const useEventSidebar = () => {
     openNotePanel,
     saving,
     selectedEvent,
+    showEvent,
     showFooter,
     sidebarTitle,
     submitLabel,

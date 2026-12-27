@@ -1,31 +1,21 @@
 import { useCalendarStore } from '../stores/calendar'
 import { useCalendarFiltersStore } from '../stores/calendar-filters'
-import { isEventVisible, eventMatchesSearch } from '../helpers/filters'
-import { useGoogleCalendarStore } from '@entities/google-account'
+import { isEventVisible } from '../helpers/filters'
 import type { CalendarEventDisplay } from '../types'
 
 export const useCalendarFilters = () => {
-  const calendarStore = useCalendarStore()
-  const googleCalendarStore = useGoogleCalendarStore()
-  const filtersStore = useCalendarFiltersStore()
+  const { events } = storeToRefs(useCalendarStore())
+  const { hiddenSources, matchedIds, found } = storeToRefs(useCalendarFiltersStore())
 
-  const { events } = storeToRefs(calendarStore)
-  const { hiddenSources, searchQuery } = storeToRefs(filtersStore)
+  const isSearching = computed(() => matchedIds.value !== null)
 
-  const isSearching = computed(() => searchQuery.value.trim().length > 0)
+  const visibleEvents = computed(() => events.value.filter((event) => isEventVisible(event, hiddenSources.value)))
 
-  const visibleEvents = computed(() => events.value.filter((e) => isEventVisible(e, hiddenSources.value)))
-
-  const accountNameOf = (event: CalendarEventDisplay) => {
-    const account = googleCalendarStore.accounts.find((a) => a.id === event.sourceAccountId)
-    return [account?.display_name, account?.email].filter(Boolean).join(' ')
-  }
-
-  const matchesSearch = (event: CalendarEventDisplay) => {
-    return eventMatchesSearch(event, searchQuery.value, accountNameOf(event))
-  }
+  const matchesSearch = (event: CalendarEventDisplay) => matchedIds.value?.has(event.id) ?? false
 
   const matchingEvents = computed(() => visibleEvents.value.filter(matchesSearch))
 
-  return { isSearching, visibleEvents, matchingEvents, matchesSearch }
+  const foundEvents = computed(() => found.value.filter((event) => isEventVisible(event, hiddenSources.value)))
+
+  return { isSearching, visibleEvents, matchingEvents, foundEvents, matchesSearch }
 }

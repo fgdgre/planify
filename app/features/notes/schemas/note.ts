@@ -25,8 +25,6 @@ export const noteUpdateSchema = z.object({
   updated_at: z.string().optional(),
 })
 
-export const notesResponseSchema = z.array(noteSchema)
-
 export type NoteSchema = z.infer<typeof noteSchema>
 export type NoteInsertSchema = z.infer<typeof noteInsertSchema>
 export type NoteUpdateSchema = z.infer<typeof noteUpdateSchema>

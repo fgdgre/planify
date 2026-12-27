@@ -1,7 +1,16 @@
-import type { Toast } from '@shared/lib/toast'
+import { timeOf } from '@shared/lib/clock'
 import type { ActivityLogEntry } from '@shared/types/notification'
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+export interface LogRow {
+  id: string
+  icon: string
+  title: string
+  details: string
+  time: string
+  canRestore: boolean
+}
+
+const day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
 const ACTIONS: Record<string, { icon: string; label: string }> = {
   event_created: { icon: 'lucide:calendar-check', label: 'created an event' },
@@ -25,18 +34,17 @@ const ACTIONS: Record<string, { icon: string; label: string }> = {
 const isRestorable = (entry: ActivityLogEntry) =>
   Boolean(entry.restorable_until && !entry.restored_at && Date.parse(entry.restorable_until) > Date.now())
 
-export const toLogToast = (entry: ActivityLogEntry, restore?: (id: string) => void): Toast => {
+export const toLogRow = (entry: ActivityLogEntry): LogRow => {
   const action = ACTIONS[entry.action]
   const label = action ? `${entry.assistant_name ?? 'You'} ${action.label}` : 'Activity'
+  const at = new Date(entry.created_at)
 
   return {
     id: entry.id,
-    title: entry.title,
-    description: [label, entry.details, entry.restored_at && 'Restored'].filter(Boolean).join(' · '),
-    color: 'info',
     icon: action?.icon ?? 'lucide:history',
-    closable: false,
-    date: dateFormat.format(new Date(entry.created_at)),
-    actions: restore && isRestorable(entry) ? [{ label: 'Restore', onClick: () => restore(entry.id) }] : undefined,
+    title: entry.title,
+    details: [label, entry.details, entry.restored_at && 'Restored'].filter(Boolean).join(', '),
+    time: `${day.format(at)}, ${timeOf(at)}`,
+    canRestore: isRestorable(entry),
   }
 }

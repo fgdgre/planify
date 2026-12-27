@@ -31,26 +31,66 @@ describe('filters of notifications', () => {
     db = createFakeClient(seed)
   })
 
-  it('an invitation without an answer needs me, until I answer it', async () => {
+  it('marks an invitation without an answer in its place, until I answer it', async () => {
     const store = useNotificationListStore()
     await useNotificationList().refreshNotifications()
 
     expect(store.needs.map(({ title }) => title)).toEqual([invitation])
-    expect(store.others.map(({ title }) => title)).not.toContain(invitation)
+    const listed = store.notifications.filter(({ title }) => title === invitation)
+    expect(listed).toHaveLength(1)
+    expect(store.isNeeded(listed[0]!.id)).toBe(true)
 
     await db.from('calendar_events').update({ response_status: 'accepted' }).eq('title', invitation)
     await useNotificationList().refreshNotifications()
-    expect(store.needs).toEqual([])
-    expect(store.others.map(({ title }) => title)).toContain(invitation)
+    expect(store.isNeeded(listed[0]!.id)).toBe(false)
+    expect(store.notifications.map(({ title }) => title)).toContain(invitation)
   })
 
-  it('shows one kind, and counts all kinds', async () => {
+  it('shows one type', async () => {
     const store = useNotificationListStore()
-    store.setFilter('changes')
+    store.setFilter({ type: 'event_cancelled' })
     await useNotificationList().refreshNotifications()
 
     expect(store.notifications.map(({ type }) => type)).toEqual(['event_cancelled'])
-    expect(store.counts).toEqual({ invitations: 4, changes: 1, accounts: 2 })
+  })
+
+  it('shows what is unread, and what needs an action', async () => {
+    const store = useNotificationListStore()
+    store.setFilter({ status: 'unread' })
+    await useNotificationList().refreshNotifications()
+    expect(store.notifications.length).toBeGreaterThan(0)
+    expect(store.notifications.every((item) => !item.read_at)).toBe(true)
+
+    store.setFilter({ status: 'needs' })
+    await useNotificationList().refreshNotifications()
+    expect(store.notifications.map(({ title }) => title)).toEqual([invitation])
+
+    store.setFilter({ type: 'event_cancelled' })
+    await useNotificationList().refreshNotifications()
+    expect(store.notifications).toEqual([])
+  })
+
+  it('a filter set while the list is loading wins', async () => {
+    const store = useNotificationListStore()
+    const list = useNotificationList()
+    const first = list.refreshNotifications()
+    store.setFilter({ type: 'event_cancelled' })
+    await Promise.all([first, list.refreshNotifications()])
+
+    expect(store.notifications.map(({ type }) => type)).toEqual(['event_cancelled'])
+    expect(store.loading).toBe(false)
+  })
+
+  it('puts live news on top only when it fits the filters', () => {
+    const store = useNotificationListStore()
+    const news = createSeed(new Date()).notifications.find(({ type }) => type === 'event_cancelled')! as never
+    store.setFilter({ type: 'event_moved' })
+    store.addNotification(news)
+    expect(store.notifications).toHaveLength(0)
+
+    store.setFilter({ type: undefined })
+    store.addNotification(news)
+    expect(store.notifications).toHaveLength(1)
   })
 
   it('knows the account of each event', async () => {

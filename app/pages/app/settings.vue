@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { trackClick } from '@shared/lib/analytics'
-import { EventColorSettings, TimeZoneSettings } from '@features/settings'
+import { ClockSettings, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
@@ -17,12 +16,6 @@ const {
   isConnecting,
   connectGoogle,
   deleteAccount,
-  isColorsDirty,
-  isColorsSaving,
-  colorsSaveSignal,
-  colorsDiscardSignal,
-  requestColorsSave,
-  requestColorsDiscard,
 } = useSettingsPage()
 
 const CATEGORIES = [
@@ -43,11 +36,12 @@ const showFeedbackWhenAsked = () => {
 }
 
 onMounted(showFeedbackWhenAsked)
+watch(accountsStatus, showFeedbackWhenAsked, { flush: 'post', once: true })
 watch(() => route.hash, showFeedbackWhenAsked)
 </script>
 
 <template>
-  <div ref="scrollContainer" class="flex-1 overflow-auto" data-testid="settings-scroll">
+  <div ref="scrollContainer" class="relative min-h-0 flex-1 overflow-auto" data-testid="settings-scroll">
     <div class="desk:grid desk:grid-cols-[minmax(160px,1fr)_minmax(0,720px)_minmax(160px,1fr)]">
       <div
         class="sticky top-0 z-10 border-b border-border bg-background px-2 py-2 desk:top-4 desk:mt-4 desk:w-[156px] desk:self-start desk:justify-self-end desk:rounded-md desk:border desk:p-1"
@@ -93,39 +87,14 @@ watch(() => route.hash, showFeedbackWhenAsked)
           <h2 class="text-2xl font-semibold">Appearance</h2>
 
           <div id="event-colors" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
-            <div class="flex flex-col tablet:flex-row tablet:items-start justify-between gap-4">
-              <div>
-                <h3 class="text-base font-medium">Event Colors</h3>
-                <p class="text-sm text-muted-foreground mt-1">
-                  Customize the color for each calendar source. Changes are previewed instantly.
-                </p>
-              </div>
-
-              <div v-if="isColorsDirty" class="flex items-center gap-2 shrink-0">
-                <SupaButton
-                  variant="transparent"
-                  :disabled="isColorsSaving"
-                  @click="requestColorsDiscard"
-                >
-                  Discard
-                </SupaButton>
-                <SupaButton
-                  color="primary"
-                  :loading="isColorsSaving"
-                  @click="requestColorsSave"
-                  v-bind="trackClick('settings_save')"
-                >
-                  Save changes
-                </SupaButton>
-              </div>
+            <div>
+              <h3 class="text-base font-medium">Event Colors</h3>
+              <p class="text-sm text-muted-foreground mt-1">
+                One color for each calendar. Planify picks the background and keeps the text readable.
+              </p>
             </div>
 
-            <EventColorSettings
-              :save-signal="colorsSaveSignal"
-              :discard-signal="colorsDiscardSignal"
-              @update:dirty="(value) => (isColorsDirty = value)"
-              @update:saving="(value) => (isColorsSaving = value)"
-            />
+            <EventColorSettings />
           </div>
         </section>
 
@@ -141,6 +110,17 @@ watch(() => route.hash, showFeedbackWhenAsked)
             </div>
 
             <TimeZoneSettings />
+          </div>
+
+          <div id="clock" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+            <div>
+              <h3 class="text-base font-medium">Clock</h3>
+              <p class="text-sm text-muted-foreground mt-1">
+                How times look everywhere in the app.
+              </p>
+            </div>
+
+            <ClockSettings />
           </div>
         </section>
 

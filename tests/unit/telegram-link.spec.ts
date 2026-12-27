@@ -272,7 +272,7 @@ describe('useTelegramLink', () => {
     const both = ['event_invited', 'event_cancelled']
     invoke.mockResolvedValue(answer({ ...LINKED, notificationTypes: both }))
 
-    await telegram.toggleNotification('event_invited')
+    await telegram.setNotifications(['event_invited'], true)
 
     expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_notifications', notificationTypes: both } })
     expect(telegram.status.value?.notificationTypes).toEqual(both)
@@ -282,15 +282,15 @@ describe('useTelegramLink', () => {
     const telegram = await loaded({ ...LINKED, notificationTypes: ['event_created'] })
     invoke.mockResolvedValue(answer({ ...LINKED, notificationTypes: [] }))
 
-    await telegram.toggleNotification('event_created')
+    await telegram.setNotifications(['event_created'], false)
 
     expect(invoke).toHaveBeenCalledWith('telegram-link', { method: 'POST', body: { action: 'set_notifications', notificationTypes: [] } })
   })
 
   it('changes no notification before the status has loaded or when it is not offered', async () => {
-    await start().toggleNotification('event_created')
+    await start().setNotifications(['event_created'], true)
     const telegram = await loaded(LINKED)
-    await telegram.toggleNotification('event_reminder')
+    await telegram.setNotifications(['event_reminder'], true)
 
     expect(invoke).not.toHaveBeenCalled()
   })

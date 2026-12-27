@@ -34,18 +34,17 @@ export const useNotificationPreferences = () => {
     switches.value = { ...allOn(), ...((data ?? {}) as Partial<NotificationSwitches>) }
   }
 
-  const setSwitch = async (userId: string, key: NotificationPreferenceKey, value: boolean) => {
-    const previous = switches.value[key]
-    switches.value = { ...switches.value, [key]: value }
+  const setSwitches = async (userId: string, change: Partial<NotificationSwitches>) => {
+    const previous = switches.value
+    switches.value = { ...previous, ...change }
     error.value = null
-    const change: Partial<NotificationSwitches> = { [key]: value }
 
     const { error: saveError } = await supabase
       .from(API.TABLES.NOTIFICATION_PREFERENCES)
       .upsert({ user_id: userId, ...change, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
 
     if (saveError) {
-      switches.value = { ...switches.value, [key]: previous }
+      switches.value = previous
       error.value = saveError.message
       return false
     }
@@ -53,5 +52,5 @@ export const useNotificationPreferences = () => {
     return true
   }
 
-  return { switches, loading, error, load, setSwitch }
+  return { switches, loading, error, load, setSwitches }
 }

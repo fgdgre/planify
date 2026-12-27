@@ -55,10 +55,10 @@ describe('useNotificationPreferences', () => {
   })
 
   it('saves one switch and keeps the others', async () => {
-    const { load, setSwitch, switches } = useNotificationPreferences()
+    const { load, setSwitches, switches } = useNotificationPreferences()
     await load('u1')
 
-    expect(await setSwitch('u1', 'event_deleted', false)).toBe(true)
+    expect(await setSwitches('u1', { event_deleted: false })).toBe(true)
 
     expect(switches.value.event_deleted).toBe(false)
     const { data } = await db.from('notification_preferences').select('event_deleted, event_created').eq('user_id', 'u1').single()
@@ -66,11 +66,11 @@ describe('useNotificationPreferences', () => {
   })
 
   it('puts the switch back and reports the error when saving fails', async () => {
-    const { load, setSwitch, switches, error } = useNotificationPreferences()
+    const { load, setSwitches, switches, error } = useNotificationPreferences()
     await load('u1')
     failWrites = true
 
-    expect(await setSwitch('u1', 'event_created', false)).toBe(false)
+    expect(await setSwitches('u1', { event_created: false })).toBe(false)
 
     expect(switches.value.event_created).toBe(true)
     expect(error.value).toBe('offline')

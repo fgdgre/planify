@@ -6,7 +6,7 @@ import { useUserStore } from '@entities/user'
 import { useUnreadNotifications } from '@entities/notification'
 import { notificationsResponseSchema } from '../schemas/notification'
 import { toChange } from '../helpers/to-change'
-import { opensEvent } from '../helpers/to-toast'
+import { opensEvent } from '../helpers/look'
 
 export const RECENT_NOTIFICATIONS_LIMIT = 6
 

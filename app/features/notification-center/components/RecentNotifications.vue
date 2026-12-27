@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { resolveAppPath } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
+import ChangeRow from './ChangeRow.vue'
 import { useRecentNotifications } from '../composables/useRecentNotifications'
 
 const { changes, loading, error, unreadCount, load, open, read, readAll } = useRecentNotifications()
-
-const TONES = { info: 'text-primary-deep', gone: 'text-red-700', new: 'text-emerald-700' }
 
 await load()
 </script>
@@ -38,30 +37,8 @@ await load()
     </p>
 
     <ul v-else>
-      <li v-for="change in changes" :key="change.id" class="flex items-start gap-1 border-t border-black/8" data-testid="home-change">
-        <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-2.5 text-left" @click="open(change.id)">
-          <SupaIcon :name="change.icon" :ui="{ icon: `mt-0.5 size-[18px] shrink-0 ${TONES[change.tone]}` }" />
-          <span class="min-w-0">
-            <span class="block text-[15px] leading-5 wrap-anywhere text-black" :class="change.isUnread && 'font-medium'">
-              <component :is="change.isGone ? 's' : 'span'">{{ change.title }}</component>
-              <template v-if="change.action">{{ ' ' }}<span class="font-normal text-black/60">{{ change.action }}</span></template>
-            </span>
-            <span class="block text-sm leading-5 text-black/60">
-              <template v-if="change.before"><s>{{ change.before }}</s>{{ ' ' }}</template>
-              <template v-if="change.when">{{ change.when }}, </template>{{ change.ago }}
-            </span>
-          </span>
-        </button>
-        <button
-          v-if="change.isUnread"
-          type="button"
-          class="mt-1.5 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary-deep hover:bg-primary-soft pointer-coarse:size-11 pointer-coarse:mt-0"
-          :aria-label="`Mark as read: ${change.title}`"
-          title="Mark as read"
-          @click="read(change.id)"
-        >
-          <span class="size-2 rounded-full bg-primary-deep" />
-        </button>
+      <li v-for="change in changes" :key="change.id" data-testid="home-change">
+        <ChangeRow :change="change" @open="open(change.id)" @read="read(change.id)" />
       </li>
     </ul>
 

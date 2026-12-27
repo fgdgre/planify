@@ -7,10 +7,11 @@ const isOpen = defineModel<boolean>()
 const submitButton = useTemplateRef('submitButton')
 useTourTarget('sidebarSubmit', submitButton)
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title?: string
-    subtitle?: string
+    mainTitle?: string
+    mainSubtitle?: string
     expanded?: boolean
     loading?: boolean
     loadingText?: string
@@ -46,6 +47,8 @@ defineEmits<{
 }>()
 
 const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
+const isSplit = computed(() => Boolean(props.expanded) && !isMobile.value)
+const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0, 1fr) ${props.contextWidth}` } : {}))
 </script>
 
 <template>
@@ -53,27 +56,47 @@ const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
     v-model="isOpen"
     position="right"
     theme="white"
-    with-close-button
     no-padding
     :prevent-close="preventClose"
     :ui="{
       wrapper: isMobile ? 'w-full max-w-full' : expanded ? expandedWrapperClass : compactWrapperClass,
       mainContent: 'w-full p-0',
-      title: 'border-b border-border h-12',
-      footer: 'h-min flex-0',
+      title: 'h-14 border-b border-border p-0',
+      footer: isMobile ? 'h-min flex-0' : 'h-min flex-0 px-4',
     }"
   >
     <template #title>
-      <slot name="title">
-        <div class="flex min-w-0 flex-col">
-          <p v-if="title" class="truncate text-sm font-medium text-foreground">
-            {{ title }}
-          </p>
-          <p v-if="subtitle" class="truncate text-xs text-placeholder">
-            {{ subtitle }}
-          </p>
+      <div class="h-full w-full" :class="isSplit ? 'grid' : 'flex'" :style="columns">
+        <div
+          v-if="expanded"
+          class="flex min-w-0 flex-1 items-center justify-between gap-3"
+          :class="isSplit ? 'border-r border-border px-6' : 'pl-4'"
+        >
+          <div class="min-w-0" data-testid="split-sidebar-main-title">
+            <p class="truncate text-sm font-medium text-foreground">{{ mainTitle }}</p>
+            <p v-if="mainSubtitle" class="truncate text-xs text-placeholder">{{ mainSubtitle }}</p>
+          </div>
+          <slot name="main-actions" />
         </div>
-      </slot>
+
+        <div
+          class="flex min-w-0 items-center justify-between gap-3 pr-3"
+          :class="isSplit ? 'bg-placeholder/5 pl-6' : expanded ? 'shrink-0' : isMobile ? 'flex-1 pl-4' : 'flex-1 pl-6'"
+        >
+          <p v-if="isSplit || !expanded" class="truncate text-sm font-medium text-foreground">{{ title }}</p>
+          <div class="ml-auto flex shrink-0 items-center">
+            <slot v-if="isSplit || !expanded" name="context-actions" />
+            <SupaButton
+              data-testid="sidebar-close-button"
+              icon="heroicons:x-mark"
+              :ui="{ button: 'px-2', icon: 'size-5 text-foreground' }"
+              variant="transparent"
+              aria-label="Close"
+              @click="isOpen = false"
+            />
+          </div>
+        </div>
+      </div>
     </template>
 
     <template #content>
@@ -84,8 +107,8 @@ const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
       <div
         v-else
         class="h-full overflow-hidden border-b border-border"
-        :class="expanded && !isMobile ? 'grid' : 'flex flex-col'"
-        :style="expanded && !isMobile ? { gridTemplateColumns: `minmax(0, 1fr) ${contextWidth}` } : {}"
+        :class="isSplit ? 'grid' : 'flex flex-col'"
+        :style="columns"
       >
         <section
           v-if="expanded"
@@ -98,9 +121,13 @@ const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
         <section
           class="flex min-w-0 flex-col overflow-y-auto"
           :class="expanded
-            ? ['bg-placeholder/5 p-4', isMobile && 'max-h-[40%] shrink-0', contextClass]
+            ? ['bg-placeholder/5', isMobile ? 'max-h-[40%] shrink-0 p-4' : 'p-6', contextClass]
             : ['flex-1', isMobile ? 'p-4' : 'p-6', compactClass]"
         >
+          <div v-if="expanded && isMobile" class="mb-3 flex items-center justify-between gap-3">
+            <p class="truncate text-sm font-medium text-foreground">{{ title }}</p>
+            <slot name="context-actions" />
+          </div>
           <slot name="context" />
         </section>
       </div>
