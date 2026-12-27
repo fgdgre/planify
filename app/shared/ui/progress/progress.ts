@@ -17,7 +17,6 @@ export const wrapper = tv({
   },
   defaultVariants: {
     size: 'md',
-    color: 'transparent',
   },
 })
 

@@ -3,6 +3,7 @@ import { scrollWeekGridToHour } from '../../app/entities/calendar/helpers/scroll
 
 const buildCalendar = (gridHeight: number) => {
   const root = document.createElement('div')
+  document.body.replaceChildren(root)
   root.innerHTML = '<div class="scroller" style="overflow-y: auto"><div class="sx__view-container"><div class="sx__week-grid"></div></div></div>'
   const container = root.querySelector<HTMLElement>('.scroller')!
   const grid = root.querySelector<HTMLElement>('.sx__week-grid')!

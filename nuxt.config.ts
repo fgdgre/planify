@@ -53,7 +53,6 @@ export default defineNuxtConfig({
     fallbackToApi: false,
   },
   vite: {
-    // @ts-expect-error
     plugins: [tailwindcss()],
   },
   $development: {
@@ -84,6 +83,9 @@ export default defineNuxtConfig({
     },
   ],
   hooks: {
+    'build:manifest'(manifest) {
+      for (const file of Object.values(manifest)) file.prefetch = false
+    },
     // Netlify CSP: `nuxt generate` writes one inline bootstrap <script> into
     // every page whose content changes per build. Hash it into the
     // Content-Security-Policy of public/_headers so `script-src` stays strict
