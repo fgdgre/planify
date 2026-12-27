@@ -32,11 +32,11 @@ const canAddNote = computed(() => !props.notes.length && !isMuted.value)
 
 <template>
   <li
-    class="grid grid-cols-[52px_4px_minmax(0,1fr)] gap-x-3 border-t border-black/8 py-3 @2xl:grid-cols-[56px_4px_minmax(0,1fr)_auto]"
+    class="grid grid-cols-[64px_4px_minmax(0,1fr)] gap-x-3 border-t border-black/8 py-3 @2xl:grid-cols-[64px_4px_minmax(0,1fr)_auto]"
     :data-needs-you="planned.overlaps || planned.needsAnswer ? '' : undefined"
     data-testid="home-event"
   >
-    <span class="text-sm leading-6 font-medium" :class="isMuted ? 'text-black/55' : 'text-black'">{{ start }}</span>
+    <span class="text-sm leading-6 font-medium" :class="isMuted ? 'text-black/55' : 'text-black'" data-testid="home-event-start">{{ start }}</span>
     <span class="rounded-full" :class="isMuted && 'opacity-40'" :style="{ background: color }" />
 
     <div class="flex min-w-0 flex-col items-start gap-0.5">

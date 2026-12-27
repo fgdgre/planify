@@ -7,6 +7,7 @@ const at = (hour: number, minute = 0) => new Date(2026, 11, 22, hour, minute)
 describe('the clock of the whole app', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
     setClock(undefined)
   })
 
@@ -17,6 +18,16 @@ describe('the clock of the whole app', () => {
     setClock('12h')
     expect(timeOf(at(0, 5))).toBe('12:05 AM')
     expect(timesOf(at(9), at(13))).toBe('9:00 AM–1:00 PM')
+  })
+
+  it('follows the device to another time zone while the app is open', () => {
+    const noon = new Date('2026-12-22T12:00:00Z')
+    setClock('24h')
+
+    vi.stubEnv('TZ', 'Europe/Warsaw')
+    expect(timeOf(noon)).toBe('13:00')
+    vi.stubEnv('TZ', 'America/New_York')
+    expect(timeOf(noon)).toBe('07:00')
   })
 
   it('fits into a longer date', () => {

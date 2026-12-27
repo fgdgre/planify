@@ -17,12 +17,14 @@ export const currentClock = (): ClockFormat => chosen.value ?? deviceClock()
 export const clockOptions = (format = currentClock()): Intl.DateTimeFormatOptions =>
   format === '12h' ? { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' } : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 
-const formats = {
-  '24h': new Intl.DateTimeFormat('en-US', clockOptions('24h')),
-  '12h': new Intl.DateTimeFormat('en-US', clockOptions('12h')),
-}
+const pad = (value: number) => String(value).padStart(2, '0')
 
-export const timeOf = (date: Date) => formats[currentClock()].format(date).replace(/\s/g, ' ')
+export const timeOf = (date: Date) => {
+  const hours = date.getHours()
+  const minutes = pad(date.getMinutes())
+
+  return currentClock() === '12h' ? `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}` : `${pad(hours)}:${minutes}`
+}
 
 export const timesOf = (from: Date, to: Date) => `${timeOf(from)}–${timeOf(to)}`
 
