@@ -13,7 +13,7 @@ export const noteTitleFor = (eventTitle: string, start: Date | undefined) => {
   if (!name) return ''
 
   const day = start?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  return day ? `Notes for ${name} (${day})` : `Notes for ${name}`
+  return day ? `Note ${name} (${day})` : `Note ${name}`
 }
 
 export const useSuggestedNoteTitle = (form: Ref<NoteTitleForm>) => {

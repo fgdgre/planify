@@ -18,11 +18,11 @@ const form = (overrides = {}) =>
 
 describe('noteTitleFor', () => {
   it('names the event and its day, without the time', () => {
-    expect(noteTitleFor('  Sprint planning ', new Date(2026, 11, 23, 15, 30))).toBe('Notes for Sprint planning (Dec 23, 2026)')
+    expect(noteTitleFor('  Sprint planning ', new Date(2026, 11, 23, 15, 30))).toBe('Note Sprint planning (Dec 23, 2026)')
   })
 
   it('works without a date and stays empty without a name', () => {
-    expect(noteTitleFor('Sprint planning', undefined)).toBe('Notes for Sprint planning')
+    expect(noteTitleFor('Sprint planning', undefined)).toBe('Note Sprint planning')
     expect(noteTitleFor('  ', new Date(2026, 11, 23))).toBe('')
   })
 })
@@ -40,7 +40,7 @@ describe('useSuggestedNoteTitle', () => {
     data.value.date.start = new Date(2026, 11, 24)
     await nextTick()
 
-    expect(data.value.noteTitle).toBe('Notes for Retro (Dec 24, 2026)')
+    expect(data.value.noteTitle).toBe('Note Retro (Dec 24, 2026)')
   })
 
   it('fills in once a new event gets its name', async () => {
@@ -50,7 +50,7 @@ describe('useSuggestedNoteTitle', () => {
 
     data.value.title = 'Retro'
     await nextTick()
-    expect(data.value.noteTitle).toBe('Notes for Retro (Dec 23, 2026)')
+    expect(data.value.noteTitle).toBe('Note Retro (Dec 23, 2026)')
   })
 
   it('leaves a title the person wrote, a saved note and a closed panel alone', async () => {
@@ -65,7 +65,7 @@ describe('useSuggestedNoteTitle', () => {
     await nextTick()
 
     expect(written.value.noteTitle).toBe('My own title')
-    expect(stored.value.noteTitle).toBe('Notes for Sprint planning (Dec 23, 2026)')
+    expect(stored.value.noteTitle).toBe('Note Sprint planning (Dec 23, 2026)')
     expect(closed.value.noteTitle).toBe('')
   })
 })
