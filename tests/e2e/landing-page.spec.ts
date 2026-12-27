@@ -24,7 +24,7 @@ test.describe('with reduced motion', () => {
 
   test('shows every text and lets nothing move', async ({ page }) => {
     await page.goto('/')
-    await expect(page.locator('#security h2')).toHaveCSS('opacity', '1')
+    await expect(page.locator('#privacy h2')).toHaveCSS('opacity', '1')
     await page.waitForTimeout(1500)
 
     const state = await page.evaluate(() => {
@@ -50,7 +50,7 @@ test('the headline reads as one sentence', async ({ page }) => {
   await page.goto('/')
   await page.waitForTimeout(3000)
 
-  expect((await page.locator('h1').innerText()).replace(/\s+/g, ' ').trim()).toBe('All your Google calendars. One calm place.')
+  expect((await page.locator('h1').innerText()).replace(/\s+/g, ' ').trim()).toBe('Your whole day, from every Google account')
 })
 
 for (const width of [320, 390, 768, 1280]) {
@@ -72,7 +72,7 @@ for (const width of [320, 390, 768, 1280]) {
 
 test('the comparison shows all three calendars on a phone', async ({ page }) => {
   await page.setViewportSize(PHONE)
-  await page.goto('/')
+  await page.goto('/guides/merge-google-calendars/')
   const table = page.locator('#compare table')
   await table.scrollIntoViewIfNeeded()
 
@@ -85,4 +85,12 @@ test('the comparison shows all three calendars on a phone', async ({ page }) => 
     await expect(table.getByText(product, { exact: true }).filter({ visible: true })).toHaveCount(5)
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('events of three accounts come together in one day', async ({ page }) => {
+  await page.goto('/')
+  const day = page.getByTestId('hero-day')
+
+  await expect(day).toHaveClass(/together/, { timeout: 5000 })
+  await expect(day).not.toHaveClass(/together/, { timeout: 9000 })
 })

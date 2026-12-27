@@ -54,8 +54,8 @@ test.describe('Auth pages', () => {
   test('landing explains how calendar data is protected and links to the privacy policy', async ({ page }) => {
     await page.goto('/')
 
-    const security = page.locator('#security')
-    await expect(security.getByRole('heading', { name: 'Your calendar stays yours' })).toBeVisible()
+    const security = page.locator('#privacy')
+    await expect(security.getByRole('heading', { name: 'What happens with your calendar' })).toBeVisible()
     await expect(security.getByRole('heading', { level: 3 })).toHaveCount(4)
 
     await security.getByRole('link', { name: 'Read the privacy policy' }).click()

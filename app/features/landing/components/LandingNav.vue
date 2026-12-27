@@ -17,10 +17,9 @@ const { y } = useWindowScroll()
     </NuxtLink>
 
     <div class="hidden gap-7 text-placeholder tablet:flex">
-      <NuxtLink to="/#product" v-bind="trackClick('nav_anchor')">Product</NuxtLink>
-      <NuxtLink to="/#compare" v-bind="trackClick('nav_anchor')">Compare</NuxtLink>
-      <NuxtLink to="/#how-it-works" v-bind="trackClick('nav_anchor')">How it works</NuxtLink>
-      <NuxtLink to="/#demo" v-bind="trackClick('nav_anchor')">Demo</NuxtLink>
+      <NuxtLink to="/#demo" v-bind="trackClick('nav_anchor')">See it in action</NuxtLink>
+      <NuxtLink to="/#privacy" v-bind="trackClick('nav_anchor')">Privacy</NuxtLink>
+      <NuxtLink to="/#faq" v-bind="trackClick('nav_anchor')">Questions</NuxtLink>
     </div>
 
     <div class="flex gap-2.5">
