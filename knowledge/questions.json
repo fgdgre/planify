@@ -1,5 +1,7 @@
 [
   ["Why can an AI assistant never change Google events?", ["calendar.no-google-writes", "assistants.changes"]],
+  ["accept invitation button", ["calendar.no-google-writes"]],
+  ["Can people answer an invitation inside Planify?", ["calendar.no-google-writes", "calendar.dashboard"]],
   ["How can a customer get back a note that was deleted by an assistant?", ["notes.restore"]],
   ["What stops one user from reading another user's data in the database?", ["platform.row-rules"]],
   ["Why does a new table give no access until a migration grants it?", ["platform.row-rules"]],

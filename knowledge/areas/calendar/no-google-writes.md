@@ -2,13 +2,15 @@
 kind: decision
 state: draft
 title: Planify never changes Google events
-words: [edit google, write, modify, sync back, move meeting, delete meeting, assistant change google event]
+words: [edit google, write, modify, sync back, move meeting, delete meeting, assistant change google event, accept invitation button, decline, rsvp, answer invitation]
 covers: [supabase/migrations/20261212130000_tighten_client_write_access.sql, supabase/migrations/20261224090000_assistant_changes.sql]
 relates: [calendar.google-sync, assistants.changes]
 sources: [65, 103]
 ---
 
 Planify only reads from Google Calendar. People edit Google events in Google, and assistants cannot edit them either.
+
+An invitation is answered in Google too. Planify shows that an answer is missing and links to the event there.
 
 ## Why
 
