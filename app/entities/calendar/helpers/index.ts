@@ -8,6 +8,7 @@ type CalendarEventRow = Database['public']['Tables']['calendar_events']['Row']
 const toZoned = (iso: string) => Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId())
 
 export const mapToScheduleXEvent = (event: CalendarEventDisplay, extraClasses: string[] = []): CalendarEventExternal => {
+  const stateClasses = event.cancelled ? ['is-cancelled'] : event.declined ? ['is-declined'] : []
   const isReadOnly = event.source !== 'internal' || Boolean(event.cancelled)
 
   return {
@@ -21,7 +22,7 @@ export const mapToScheduleXEvent = (event: CalendarEventDisplay, extraClasses: s
     _options: {
       disableDND: isReadOnly,
       disableResize: isReadOnly,
-      additionalClasses: event.cancelled ? [...extraClasses, 'is-cancelled'] : extraClasses,
+      additionalClasses: [...extraClasses, ...stateClasses],
     },
   }
 }
@@ -40,4 +41,5 @@ export const mapCalendarEventRowToDisplay = (event: CalendarEventRow): CalendarE
   sourceAccountId: event.is_internal ? `internal_${event.user_id}` : event.google_account_id ?? undefined,
   source: event.is_internal ? 'internal' : 'google',
   cancelled: event.status === 'cancelled',
+  declined: event.response_status === 'declined',
 })

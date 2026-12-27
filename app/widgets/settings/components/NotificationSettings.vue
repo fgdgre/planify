@@ -8,10 +8,12 @@ import { TELEGRAM_MAX_REMINDERS, TelegramChannel, useTelegramLink } from '@featu
 const OPTIONS: { key: NotificationPreferenceKey; label: string; hint: string }[] = [
   { key: 'event_created', label: 'New events', hint: 'Events added to your calendars, including ones you create.' },
   { key: 'event_invited', label: 'Invitations', hint: 'Google events organized by someone else.' },
+  { key: 'event_moved', label: 'Moved events', hint: 'Google events that someone else moved to another time.' },
   { key: 'event_cancelled', label: 'Cancelled events', hint: 'Google events removed by their organizer.' },
   { key: 'event_deleted', label: 'Deleted events', hint: 'Events deleted in Planify.' },
   { key: 'account_connected', label: 'Account connected', hint: 'A Google account added to Planify.' },
   { key: 'account_disconnected', label: 'Account disconnected', hint: 'A Google account removed from Planify.' },
+  { key: 'account_reconnect', label: 'Broken connections', hint: 'A Google account Planify can no longer read.' },
   { key: 'preferences_updated', label: 'Settings changed', hint: 'Colors and other preferences saved.' },
 ]
 

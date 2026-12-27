@@ -23,6 +23,7 @@ const mapEventToDisplay = (event: CalendarEvent): CalendarEventDisplay => ({
   sourceAccountId: event.is_internal ? `internal_${event.user_id}` : event.google_account_id ?? undefined,
   source: event.is_internal ? 'internal' : 'google',
   cancelled: event.status === 'cancelled',
+  declined: event.response_status === 'declined',
 })
 
 export const useCalendar = () => {
@@ -47,8 +48,8 @@ export const useCalendar = () => {
       .from(API.TABLES.CALENDAR_EVENTS)
       .select('*')
       .eq('user_id', userId)
-      .gte('start_at', fetched.start)
-      .lte('end_at', fetched.end)
+      .lte('start_at', fetched.end)
+      .gte('end_at', fetched.start)
       .order('start_at', { ascending: true })
 
     if (error) {

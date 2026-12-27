@@ -23,6 +23,7 @@ export interface CalendarEventDisplay {
   /** Discriminator for event origin */
   source: 'internal' | 'google'
   cancelled?: boolean
+  declined?: boolean
 }
 
 export type EventFormMode = 'create' | 'edit'

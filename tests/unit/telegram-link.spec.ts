@@ -249,10 +249,12 @@ describe('useTelegramLink', () => {
     expect(notificationsOf(telegram)).toEqual([
       'New events on',
       'Invitations on',
+      'Moved events',
       'Cancelled events on',
       'Deleted events',
       'Account connected',
       'Account disconnected',
+      'Broken connections',
       'Settings changed',
     ])
   })

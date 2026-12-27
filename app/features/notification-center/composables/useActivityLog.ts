@@ -11,6 +11,7 @@ const sanitizeSearchTerm = (raw: string) =>
 const RESTORE_FAILURES: Record<string, string> = {
   gone: 'It was deleted later. Restore that entry first.',
   not_found: 'This can no longer be restored.',
+  account_gone: 'Its Google account is no longer connected.',
 }
 
 export const useActivityLog = () => {

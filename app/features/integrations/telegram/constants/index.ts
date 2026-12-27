@@ -16,10 +16,12 @@ export const TELEGRAM_MESSAGE_DETAILS = [
 export const TELEGRAM_NOTIFICATION_TYPES = [
   { value: 'event_created', label: 'New events' },
   { value: 'event_invited', label: 'Invitations' },
+  { value: 'event_moved', label: 'Moved events' },
   { value: 'event_cancelled', label: 'Cancelled events' },
   { value: 'event_deleted', label: 'Deleted events' },
   { value: 'account_connected', label: 'Account connected' },
   { value: 'account_disconnected', label: 'Account disconnected' },
+  { value: 'account_reconnect', label: 'Broken connections' },
   { value: 'preferences_updated', label: 'Settings changed' },
 ] as const
 

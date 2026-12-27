@@ -3,7 +3,7 @@ import { useDb } from '@shared/api/supabase'
 import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { type CalendarEvent } from '@shared/types/calendar-event'
-import { ACCOUNT_COLORS, INTERNAL_CALENDAR_COLOR, isEventVisible, startOf, useCalendar, useCalendarFiltersStore } from '@entities/calendar'
+import { ACCOUNT_COLORS, INTERNAL_CALENDAR_COLOR, isEventVisible, isInRange, startOf, timeOnDay, useCalendar, useCalendarFiltersStore, useCalendarStore } from '@entities/calendar'
 import { useWeeklyEventsChart } from '@entities/charts'
 import { useNotes, useNotesStore } from '@features/notes'
 import type { Note } from '@shared/types/note'
@@ -32,6 +32,8 @@ const endOfToday = () => {
   return d
 }
 
+const toIsoRange = (start: number, end: number) => ({ start: new Date(start).toISOString(), end: new Date(end).toISOString() })
+
 export const useDashboard = () => {
   const googleCalendarStore = useGoogleCalendarStore()
   const { accounts, allEvents } = storeToRefs(googleCalendarStore)
@@ -42,6 +44,7 @@ export const useDashboard = () => {
   const { notes } = storeToRefs(notesStore)
   const { deleteNote, refreshNotes, fetchNoteLinksForEvents } = useNotes()
 
+  const calendarStore = useCalendarStore()
   const userStore = useUserStore()
   const { user } = storeToRefs(userStore)
 
@@ -67,25 +70,18 @@ export const useDashboard = () => {
   })
 
   const weekEvents = computed(() => {
-    const { start, end } = weekRange.value
-    return allEvents.value.filter((e) => {
-      if (!e?.start_at || e.status === 'cancelled' || !isEventVisible(e, hiddenSources.value)) return false
-      const t = startOf(e).getTime()
-      return t >= start && t < end
-    })
+    const range = toIsoRange(weekRange.value.start, weekRange.value.end)
+    return allEvents.value.filter((e) =>
+      Boolean(e?.start_at) && e.status !== 'cancelled' && isEventVisible(e, hiddenSources.value) && isInRange(e, range))
   })
 
   const eventsForChart = computed(() => weekEvents.value.map((e) => ({ start_at: startOf(e).toISOString() })))
   const { buckets } = useWeeklyEventsChart(eventsForChart)
 
   const todaysEvents = computed(() => {
-    const dayStart = startOfToday().getTime()
-    const dayEnd = endOfToday().getTime()
+    const today = toIsoRange(startOfToday().getTime(), endOfToday().getTime())
     return weekEvents.value
-      .filter((e) => {
-        const t = startOf(e).getTime()
-        return t >= dayStart && t < dayEnd
-      })
+      .filter((e) => isInRange(e, today))
       .sort(
         (a, b) =>
           startOf(a).getTime() - startOf(b).getTime()
@@ -106,7 +102,7 @@ export const useDashboard = () => {
 
   const upcomingTodayCount = computed(() => {
     const now = Date.now()
-    return todaysEvents.value.filter((e) => startOf(e).getTime() >= now).length
+    return todaysEvents.value.filter((e) => e.response_status !== 'declined' && startOf(e).getTime() >= now).length
   })
 
   const { unreadCount } = storeToRefs(useNotificationsStore())
@@ -118,10 +114,7 @@ export const useDashboard = () => {
     { icon: 'lucide:bell', value: unreadCount.value, label: 'Unread Notifications' },
   ])
 
-  const formatStart = (event: CalendarEvent) => {
-    if (event.all_day) return 'All day'
-    return startOf(event).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-  }
+  const formatStart = (event: CalendarEvent) => timeOnDay(event, startOfToday())
 
   const eventBarColor = (event: CalendarEvent) => {
     const colors = preferences.value?.eventsColors
@@ -182,10 +175,10 @@ export const useDashboard = () => {
   const loadWeekEvents = async () => {
     const { start, end } = weekRange.value
 
-    await loadEventsInRange({
-      start: new Date(start).toISOString(),
-      end: new Date(end).toISOString(),
-    })
+    const range = toIsoRange(start, end)
+
+    calendarStore.setViewRange(range)
+    await loadEventsInRange(range)
 
     await fetchTodaysEventNotes(todaysEvents.value.map((e) => e.id))
   }
