@@ -38,10 +38,11 @@ export const useNotificationPreferences = () => {
     const previous = switches.value[key]
     switches.value = { ...switches.value, [key]: value }
     error.value = null
+    const change: Partial<NotificationSwitches> = { [key]: value }
 
     const { error: saveError } = await supabase
       .from(API.TABLES.NOTIFICATION_PREFERENCES)
-      .upsert({ user_id: userId, [key]: value, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .upsert({ user_id: userId, ...change, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
 
     if (saveError) {
       switches.value = { ...switches.value, [key]: previous }

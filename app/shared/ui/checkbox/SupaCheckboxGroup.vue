@@ -4,7 +4,6 @@ import { errorMessage as errorMessageClass } from '~/shared/ui/input/input'
 withDefaults(
   defineProps<{
     checkboxGroup: { name: string; id: string }[]
-    modelValue: string[]
     orientation?: 'horizontal' | 'vertical'
     errorMessage?: string
   }>(),
@@ -13,7 +12,7 @@ withDefaults(
   }
 )
 
-const checked = defineModel<string[]>({ default: [] })
+const checked = defineModel<string[]>({ default: () => [] })
 
 const updateChecked = ({ value, id }: { value: boolean; id: string }) => {
   if (!value) {
