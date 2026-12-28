@@ -203,6 +203,11 @@ function createFakeAuth() {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     signOut: async () => ({ error: NOT_AVAILABLE }),
     updateUser: unavailable,
+    getUserIdentities: async () => ({
+      data: { identities: [{ identity_id: 'demo-email', provider: 'email', identity_data: { email: DEMO_USER.email } }] },
+      error: null,
+    }),
+    unlinkIdentity: unavailable,
     signInWithPassword: unavailable,
     signUp: unavailable,
     signInWithOAuth: unavailable,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AccountEmail } from '@features/auth'
+import { AccountEmail, SignInWays } from '@features/auth'
 import { ClockSettings, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
@@ -144,6 +144,17 @@ watch(() => route.hash, showFeedbackWhenAsked)
             </div>
 
             <AccountEmail />
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <h3 class="text-base font-medium">Ways to sign in</h3>
+              <p class="text-sm text-muted-foreground mt-1">
+                Everything that opens this Planify account.
+              </p>
+            </div>
+
+            <SignInWays />
           </div>
         </section>
 

@@ -46,7 +46,7 @@ onMounted(load)
         Almost done. We sent one email to {{ currentEmail }} and one to {{ waitingFor }}. Open the link in both, then the new address works.
       </template>
       <template v-else>
-        Your events, notes and settings stay. If you sign in with Google, the old Google account can still sign in after the change.
+        Your events, notes and settings stay. An old Google sign-in stays too, until you remove it below.
       </template>
     </p>
   </div>
