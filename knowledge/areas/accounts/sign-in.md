@@ -2,8 +2,8 @@
 kind: guard
 state: draft
 title: Signing in
-words: [captcha, turnstile, bot, robot, verify you are human, brute force, login, password, hacker steals account, reset, forgot, google sign-in, session, account takeover, redirect, do not remember password, locked out, email exists, enumeration]
-covers: [app/features/auth/**, app/shared/lib/safe-redirect.ts, supabase/functions/_shared/oauth-state.ts, app/pages/login.vue, app/pages/signup.vue, app/pages/confirm.vue, app/pages/forgot-password.vue, app/pages/reset-password.vue]
+words: [captcha, turnstile, bot, robot, verify you are human, brute force, login, password, hacker steals account, reset, forgot, google sign-in, session, account takeover, redirect, do not remember password, locked out, email exists, enumeration, change email, new address, left the company]
+covers: [app/features/auth/**, app/shared/lib/safe-redirect.ts, supabase/functions/_shared/oauth-state.ts, app/pages/login.vue, app/pages/signup.vue, app/pages/confirm.vue, app/pages/forgot-password.vue, app/pages/reset-password.vue, supabase/migrations/20261228170000_profile_email.sql]
 relates: [platform.text-safety, accounts.google-tokens]
 sources: [65, 113]
 ---
@@ -16,6 +16,12 @@ People sign in with an email and password or with Google. Supabase Auth checks t
 - The page for a new password works only with a fresh link from the email, not with any open session.
 - "Forgot password" answers the same for known and unknown addresses, so it does not reveal who has an account.
 - After signing in, people can be sent only to a page of Planify, never to another site.
+
+## Changing the email
+
+It is in Settings under "Account". The old and the new address each get a link, and the change happens only when both were opened. So a computer that somebody left open is not enough to take over an account. Events, notes and settings stay, because they belong to the account and not to the address.
+
+The way to sign in with Google does not change with it: the Google account used before can still sign in. After the change, signing in with a Google account of the new address leads to the same Planify account.
 
 ## The check against bots
 

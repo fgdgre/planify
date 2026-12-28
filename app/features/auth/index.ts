@@ -6,4 +6,5 @@ export { useGoogleAuth } from './composables/google-auth';
 export { useResetPassword } from './composables/reset-password';
 export { useSignup } from './composables/signup';
 export { default as AuthCaptcha } from './components/AuthCaptcha.vue';
+export { default as AccountEmail } from './components/AccountEmail.vue';
 export { default as AuthAside } from './components/AuthAside.vue';

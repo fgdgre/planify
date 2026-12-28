@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const SECTIONS = ['integrations', 'appearance', 'date-and-time', 'notifications', 'feedback']
+const SECTIONS = ['integrations', 'appearance', 'date-and-time', 'notifications', 'account', 'feedback']
 
 const tab = (page: Page, id: string) => page.getByTestId(`settings-tab-${id}`)
 const expectActive = async (page: Page, id: string) => {
@@ -41,7 +41,8 @@ for (const viewport of [{ width: 1160, height: 800 }, { width: 1280, height: 800
       await expectActive(page, 'integrations')
 
       const seen: string[] = []
-      for (let step = 0; step < 80; step += 1) {
+      const distance = await page.getByTestId('settings-scroll').evaluate((area) => area.scrollHeight - area.clientHeight)
+      for (let step = 0; step <= Math.ceil(distance / 40) + 5; step += 1) {
         const id = (await page.locator('[data-testid^="settings-tab-"][aria-current="true"]').getAttribute('data-testid'))!
         if (seen.at(-1) !== id) seen.push(id)
         await scrollBy(page, 40)
