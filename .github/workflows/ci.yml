@@ -78,7 +78,7 @@ jobs:
           deno-version: v2.x
 
       - name: Run Deno tests (shared OAuth state, origin allow-list, CORS, HTTP helpers)
-        run: deno test --no-lock --node-modules-dir=none --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET supabase/functions/_shared/
+        run: deno test --no-lock --node-modules-dir=none --allow-env supabase/functions/_shared/
 
   landing-demo-e2e:
     name: E2E (landing demo + auth, production build)

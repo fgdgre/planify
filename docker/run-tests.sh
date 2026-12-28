@@ -1,6 +1,6 @@
 #!/bin/sh
 pnpm exec vitest run & unit=$!
-pnpm exec deno test --no-lock --node-modules-dir=none --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET supabase/functions/_shared/ & functions=$!
+pnpm exec deno test --no-lock --node-modules-dir=none --allow-env supabase/functions/_shared/ & functions=$!
 wait $unit; a=$?
 wait $functions; b=$?
 E2E_STATIC=1 pnpm exec playwright test; c=$?
