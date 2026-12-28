@@ -22,6 +22,7 @@
     "db:types": "sh scripts/db-types.sh",
     "db:push": "supabase db push && pnpm db:types",
     "feedback:read": "node scripts/feedback-export.mjs",
+    "push:keys": "node scripts/push-keys.mjs",
     "telegram:setup": "node scripts/telegram-setup.mjs"
   },
   "dependencies": {

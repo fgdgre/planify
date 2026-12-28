@@ -14,7 +14,7 @@ Planify has no server of its own that runs all the time. It is a website, a data
 
 - **The site** is a set of files on Netlify. The app runs in the browser. It is written with Vue and Nuxt.
 - **The database** is Postgres at Supabase. The browser talks to it directly, and rules in the database decide who may see what.
-- **Server functions** at Supabase do what a browser must not do: talk to Google, to Telegram and to AI assistants. Secret keys are used only there and in the database, never in the browser.
+- **Server functions** at Supabase do what a browser must not do: talk to Google, to Telegram, to browsers and to AI assistants. Secret keys are used only there and in the database, never in the browser.
 - **Jobs** in the database start some functions at fixed times.
 
 ## Who may call a server function

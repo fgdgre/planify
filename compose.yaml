@@ -5,6 +5,8 @@ x-local-keys:
   anon-key: &anon-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwbGFuaWZ5LWxvY2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMjk2MDAsImV4cCI6MjExNDM4MDgwMH0._ak7cWcm-iE51uUG8mPMq_9HlyYvVd-bxr1LTvxttO4
   service-key: &service-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwbGFuaWZ5LWxvY2FsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5ODMyOTYwMCwiZXhwIjoyMTE0MzgwODAwfQ.qlauVc4ExdEbDBONMVkOi9qXX2owKLgtzBUyCabXP0Q
   realtime-secret: &realtime-secret 82ee8d7805b9eb22142179969990ca2900a3617cc9158517d67784258906451bf1411b8483b57c7a1f75f7968fba4cd5
+  push-public-key: &push-public-key BMFEPLMVmE60tcp-cSDUnRzMfXq4ovVpLE05uSKSJfpmP49AexxfLiCFItS-b0oxnWaFk04QXLe--nB3-jF6wYA
+  push-private-key: &push-private-key 3sQh2QNsFEzS7o3C6KXMDCl0cPWNW6apW-EzvSjh2TQ
 
 x-restart: &restart
   restart: unless-stopped
@@ -164,6 +166,8 @@ services:
       GOOGLE_REDIRECT_URI: http://localhost:${PLANIFY_API_PORT:-54321}/functions/v1/google-oauth-callback
       OAUTH_STATE_SECRET: *jwt-secret
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      VAPID_PUBLIC_KEY: *push-public-key
+      VAPID_PRIVATE_KEY: *push-private-key
     volumes:
       - ./supabase/functions:/home/deno/functions:ro
       - ./docker/functions:/home/deno/main:ro

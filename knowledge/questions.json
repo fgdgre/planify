@@ -153,6 +153,7 @@
   ["a new release of a dependency came out this morning, can I take it right away?", ["tech.updates"]],
   ["did anybody think about splitting the backend into its own repo or running our own node service?", ["tech.rejected"]],
   ["third party script works on localhost but is refused on the live site", ["tech.traps"]],
+  ["can chrome on my laptop show a popup before a meeting when the tab is closed?", ["notifications.browser"]],
   ["which node version do I need to install to work on this project?", []],
   ["how do we translate button labels, is there an i18n setup?", []],
   ["how large may the first javascript file get before the pipeline fails?", []]

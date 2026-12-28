@@ -32,7 +32,10 @@ const ensure = (error: { message: string } | null) => {
 }
 
 export async function removeLink(admin: Admin, userId: string): Promise<void> {
-  const { error } = await admin.from('telegram_links').delete().eq('user_id', userId)
+  const { error } = await admin
+    .from('telegram_links')
+    .update({ chat_id: null, telegram_username: null, linked_at: null, link_token_hash: null, link_token_expires_at: null })
+    .eq('user_id', userId)
   ensure(error)
 }
 
