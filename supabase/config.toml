@@ -53,6 +53,18 @@ verify_jwt = false
 import_map = "./functions/telegram-remind/deno.json"
 entrypoint = "./functions/telegram-remind/index.ts"
 
+[functions.browser-link]
+enabled = true
+verify_jwt = false
+import_map = "./functions/browser-link/deno.json"
+entrypoint = "./functions/browser-link/index.ts"
+
+[functions.browser-remind]
+enabled = true
+verify_jwt = false
+import_map = "./functions/browser-remind/deno.json"
+entrypoint = "./functions/browser-remind/index.ts"
+
 [functions.mcp]
 enabled = true
 verify_jwt = false

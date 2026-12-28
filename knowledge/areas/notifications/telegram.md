@@ -4,7 +4,7 @@ state: draft
 title: Telegram reminders
 words: [bot, message before meeting, phone, how early, minutes before, today, tomorrow, chat, remind me, ping, push message, notify before]
 covers: [supabase/functions/telegram-remind/**, supabase/functions/telegram-webhook/**, supabase/functions/telegram-link/**, supabase/functions/_shared/telegram-remind.ts, supabase/functions/_shared/telegram-notify.ts, supabase/functions/_shared/telegram-messages.ts, supabase/functions/_shared/telegram-bot.ts, supabase/functions/_shared/telegram-api.ts, supabase/functions/_shared/telegram-store.ts, supabase/functions/_shared/telegram-note.ts, supabase/functions/_shared/telegram-link.ts, app/features/integrations/telegram/**]
-relates: [notifications.feed, calendar.google-sync]
+relates: [notifications.feed, notifications.browser, calendar.google-sync]
 sources: [79, 84, 90]
 ---
 
@@ -24,7 +24,7 @@ Settings gives a link with a one-time key that works for 15 minutes. Only a mixe
 
 ## Commands
 
-`/today` and `/tomorrow` show the day, with events that began earlier and still run, `/settings` shows the choices, `/stop` disconnects.
+`/today` and `/tomorrow` show the day, with events that began earlier and still run, `/settings` shows the choices, `/stop` disconnects. The chosen times and details stay, because browsers use them too.
 
 ## Time zone
 

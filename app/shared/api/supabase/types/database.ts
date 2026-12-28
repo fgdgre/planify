@@ -62,6 +62,137 @@ export type Database = {
           },
         ]
       }
+      browser_links: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          label: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          label: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          label?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "browser_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      browser_news: {
+        Row: {
+          link_id: string
+          notification_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          link_id: string
+          notification_id: string
+        }
+        Update: {
+          link_id?: string
+          notification_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "browser_news_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "browser_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "browser_news_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      browser_reminders: {
+        Row: {
+          event_id: string
+          event_start_at: string
+          lead_minutes: number
+          link_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          event_start_at: string
+          lead_minutes: number
+          link_id: string
+        }
+        Update: {
+          event_id?: string
+          event_start_at?: string
+          lead_minutes?: number
+          link_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "browser_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "browser_reminders_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "browser_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      browser_settings: {
+        Row: {
+          notification_types: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          notification_types: string[]
+          user_id: string
+        }
+        Update: {
+          notification_types?: string[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "browser_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_event_series: {
         Row: {
           calendar_id: string
