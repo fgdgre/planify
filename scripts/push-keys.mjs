@@ -26,7 +26,7 @@ export function savePushKeys(run = supabase) {
   try {
     const { publicKey, privateKey } = createPushKeys()
     writeFileSync(file, `VAPID_PUBLIC_KEY=${publicKey}\nVAPID_PRIVATE_KEY=${privateKey}\n`, { mode: 0o600 })
-    run(['secrets', 'set', '--env-file', file])
+    run(['secrets', 'set', '--env-file', file, '--yes'])
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
@@ -39,7 +39,7 @@ if (isCli) {
   try {
     console.log(savePushKeys())
   } catch {
-    console.error('The keys were not saved. Check that you are signed in: npx supabase login')
+    console.error('The keys were not saved. The reason is above. If it is about access, sign in with: npx supabase login')
     process.exit(1)
   }
 }

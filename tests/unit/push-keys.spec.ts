@@ -27,6 +27,7 @@ describe('keys for browser notifications', () => {
 
     expect(saved).toMatch(/^VAPID_PUBLIC_KEY=.{87}\nVAPID_PRIVATE_KEY=.{43}\n$/)
     expect(existsSync(file)).toBe(false)
+    expect(run.mock.calls[1]![0]).toContain('--yes')
     const privateKey = saved.split('VAPID_PRIVATE_KEY=')[1]!.trim()
     expect(message + JSON.stringify(run.mock.calls)).not.toContain(privateKey)
   })
