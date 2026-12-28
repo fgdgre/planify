@@ -94,3 +94,36 @@ test('events of three accounts come together in one day', async ({ page }) => {
   await expect(day).toHaveClass(/together/, { timeout: 5000 })
   await expect(day).not.toHaveClass(/together/, { timeout: 9000 })
 })
+
+for (const viewport of [PHONE, { width: 1280, height: 800 }]) {
+  test(`a visitor sends an idea at ${viewport.width} px`, async ({ page }) => {
+    const ideas: unknown[] = []
+    await page.route('**/rest/v1/visitor_ideas', async (route) => {
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers })
+      ideas.push(route.request().postDataJSON())
+      return route.fulfill({ status: 201, headers })
+    })
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+
+    const open = page.getByRole('button', { name: 'Share an idea' })
+    await open.click()
+    const dialog = page.getByRole('dialog', { name: 'Share an idea' })
+    const box = (await dialog.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+
+    expect(await page.evaluate(() => Boolean(document.elementFromPoint(40, 30)?.closest('header, nav')))).toBe(false)
+
+    await dialog.getByLabel('Your idea').press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
+
+    await open.click()
+    await dialog.getByLabel('Your idea').fill('Show the weather')
+    await dialog.getByRole('button', { name: 'Send' }).click()
+    await expect(dialog.getByText('Thank you')).toBeVisible()
+    expect(ideas).toEqual([{ message: 'Show the weather' }])
+  })
+}

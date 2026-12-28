@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
@@ -50,6 +51,13 @@ describe('the landing page', () => {
     expect(page.get('a').attributes()).toMatchObject({ href: '/privacy-policy', 'data-track': 'security_privacy' })
     expect(TRACKED_ELEMENTS).toHaveProperty('security_privacy', 'link_click')
     expect(page.text()).not.toMatch(/bank|military|unhackable|100%|audited|certified|encrypted/i)
+  })
+
+  it('says that Planify is free today', () => {
+    const texts = ['app/pages/index.vue', 'app/features/auth/components/AuthAside.vue', 'public/llms.txt', 'README.md'].map((file) => readFileSync(file, 'utf8'))
+
+    texts.forEach((text) => expect(text).not.toMatch(/no paid plan/i))
+    expect(texts[0]).toContain('Planify is free today')
   })
 
   it('also says when Planify does not fit', () => {

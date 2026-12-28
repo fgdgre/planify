@@ -40,7 +40,7 @@ test.describe('Auth pages', () => {
 
     await expect(page.getByRole('heading', { name: 'Your schedule, unified' })).toBeVisible()
     await expect(page.getByText('Only you can see your data')).toBeVisible()
-    await expect(page.getByText('Free, with no paid plan')).toBeVisible()
+    await expect(page.getByText('Free to use')).toBeVisible()
     await expect(page.getByText('Beautiful design')).toHaveCount(0)
   })
 
