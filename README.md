@@ -24,7 +24,7 @@ A calm web calendar for people with several Google accounts. It shows all of the
 - **Everything with one person.** Filter events and notes by person, account, your answer and more, over all stored days.
 - **A home page that says what is next.** The next meeting with a countdown, your day, and free time.
 - **News about changes.** New, moved and cancelled meetings of all accounts in one list.
-- **Reminders in Telegram.** Up to three times before an event, with the link and your note.
+- **Reminders in Telegram and in the browser.** Up to three times before an event, with the link.
 - **A connection for AI assistants.** Claude, or another assistant that supports MCP, can answer questions about your events and notes. It only reads until you allow more, and you can restore what it changed.
 
 Planify never changes, moves or deletes anything in Google Calendar. It is free today.
@@ -76,6 +76,7 @@ flowchart LR
   fn --> db
   db -->|jobs| fn
   fn --> telegram[Telegram]
+  fn --> push[Your browser]
   assistant[AI assistant] -->|MCP| fn
 ```
 
@@ -84,7 +85,7 @@ flowchart LR
 | App | Nuxt 4, Vue 3, TypeScript, Pinia, Tailwind CSS 4, Reka UI |
 | Calendar and notes | Schedule-X, Temporal, Tiptap |
 | Data | Supabase: Postgres with row rules, sign-in, live notifications |
-| Server functions | Deno: Google, Telegram, MCP |
+| Server functions | Deno: Google, Telegram, Web Push, MCP |
 | Tests | Vitest, Playwright, Deno. More than 1,300 tests run before every merge |
 | Publishing | GitHub Actions and Netlify |
 
@@ -139,6 +140,7 @@ Settings for the server functions, with `supabase secrets set`:
 | `APP_BASE_URL` | Address of the app |
 | `APP_ALLOWED_ORIGINS` | Optional: more addresses that may call the functions |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | Optional: a Telegram bot of your own |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional: notifications in the browser. `pnpm push:keys` makes and saves them |
 
 `SUPABASE_SERVICE_ROLE_KEY` belongs only to the server functions. Never put it into the app.
 

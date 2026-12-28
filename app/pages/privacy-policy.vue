@@ -54,6 +54,19 @@ const isCaptchaOn = Boolean(useRuntimeConfig().public.turnstileSiteKey)
       and stops the messages.
     </p>
 
+    <h2 class="mt-10 text-xl font-semibold">Notifications in your browser</h2>
+
+    <p class="mt-4">
+      These are off until you turn them on in Settings. After that, Planify
+      sends reminders and news about changes to that browser through the
+      notification service of its maker, for example Google for Chrome. The
+      text is encrypted, so that service cannot read it. It can contain the
+      event title, time, location, meeting link and the name of the account.
+      We store the address your browser gives us, its name such as "Chrome on
+      Mac", and which notifications were already sent. This is deleted when you
+      turn it off, and the address stops working when you sign out.
+    </p>
+
     <h2 class="mt-10 text-xl font-semibold">AI assistants</h2>
 
     <p class="mt-4">

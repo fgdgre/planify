@@ -2,6 +2,7 @@ import type { Pinia } from 'pinia'
 import { onDbClientCreated } from '@shared/api/supabase'
 import { useUserStore } from '@entities/user'
 import { useSettingsStore } from '@features/settings'
+import { dropPushSubscription, keepPushOnlyFor } from '@shared/lib/push'
 import { emptyStores, rememberStores } from '@shared/lib/private-stores'
 import { ROUTES } from '@shared/constants/routes'
 
@@ -19,11 +20,13 @@ export default defineNuxtPlugin(({ $pinia }) => {
         userStore.setClear()
         settingsStore.setUserPreferences(null)
         emptyStores()
+        void dropPushSubscription().catch(() => undefined)
         return
       }
 
       if (session?.user) {
         userStore.setUser(session.user)
+        void keepPushOnlyFor(session.user.id).catch(() => undefined)
       }
 
       // A recovery link signs the user in; make sure they land on the form that

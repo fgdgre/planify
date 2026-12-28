@@ -971,9 +971,58 @@ export type Database = {
           user_id: string
         }[]
       }
+      connect_browser: {
+        Args: {
+          browser_auth: string
+          browser_endpoint: string
+          browser_label: string
+          browser_p256dh: string
+          owner_id: string
+        }
+        Returns: undefined
+      }
       dismiss_cancelled_event: {
         Args: { target_event_id: string }
         Returns: boolean
+      }
+      due_browser_news: {
+        Args: { max_rows?: number }
+        Returns: {
+          all_day: boolean
+          auth: string
+          clock: string
+          description: string
+          endpoint: string
+          event_id: string
+          link_id: string
+          notification_id: string
+          occurrence_count: number
+          p256dh: string
+          previous_start_at: string
+          start_at: string
+          time_zone: string
+          title: string
+          type: string
+        }[]
+      }
+      due_browser_reminders: {
+        Args: { max_rows?: number }
+        Returns: {
+          account_name: string
+          auth: string
+          clock: string
+          endpoint: string
+          event_id: string
+          lead_minutes: number
+          link_id: string
+          location: string
+          meeting_url: string
+          message_details: string[]
+          p256dh: string
+          start_at: string
+          time_zone: string
+          title: string
+        }[]
       }
       due_event_reminders: {
         Args: { max_rows?: number }

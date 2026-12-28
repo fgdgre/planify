@@ -31,7 +31,7 @@ const rows = [
   {
     label: 'Reminders',
     values: [
-      'In Telegram, up to three times before an event, with the meeting link and your notes',
+      'In Telegram or the browser, up to three times before an event, with the meeting link',
       'On your device or by email',
       'On your device or in the browser',
     ],

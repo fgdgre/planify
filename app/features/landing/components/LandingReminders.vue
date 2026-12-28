@@ -7,7 +7,7 @@ import { trackSection } from '@shared/lib/analytics'
     <div>
       <h2 class="text-[29px] leading-[1.08] font-bold tracking-[-0.03em] text-balance tablet:text-[46px]">Get reminded where you already read</h2>
       <p class="mt-4 text-[17px] leading-[1.55] text-pretty text-[#5c5573] tablet:text-xl">
-        Before a meeting, Telegram sends you the time, the link and your own note. You choose how early, and which news you want there.
+        Before a meeting, Telegram sends you the time, the link and your own note. You choose how early, and which news you want there. No Telegram? Your browser can remind you too.
       </p>
     </div>
     <div class="flex flex-col gap-4 text-[15px]">

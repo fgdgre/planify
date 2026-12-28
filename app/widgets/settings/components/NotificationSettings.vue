@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useNotificationPreferences } from '@entities/notification'
 import type { NotificationPreferenceKey } from '@entities/notification'
 import { useUserStore } from '@entities/user'
+import { BrowserChannel, useBrowserLink } from '@features/integrations/browser'
 import { TELEGRAM_MAX_REMINDERS, TelegramChannel, useTelegramLink } from '@features/integrations/telegram'
 import NotificationTypes from './NotificationTypes.vue'
 
@@ -25,13 +26,38 @@ const {
   setNotifications,
   disconnect,
 } = useTelegramLink()
+const {
+  state: browserState,
+  otherBrowsers,
+  options: browserOptions,
+  isBusy: isBrowserBusy,
+  isTestSent,
+  error: browserError,
+  load: loadBrowser,
+  turnOn,
+  turnOff,
+  remove: removeBrowser,
+  sendTest,
+  setNotifications: setBrowserNotifications,
+} = useBrowserLink()
+
+const channels = computed(() => [
+  { key: 'telegram' as const, label: 'Telegram', options: notificationOptions.value },
+  { key: 'browser' as const, label: 'Browser', options: browserOptions.value },
+])
+
+const setInChannel = (channel: 'telegram' | 'browser', keys: NotificationPreferenceKey[], isOn: boolean) =>
+  channel === 'telegram' ? setNotifications(keys, isOn) : setBrowserNotifications(keys, isOn)
 
 const setInApp = (keys: NotificationPreferenceKey[], isOn: boolean) => {
   if (user.value) setSwitches(user.value.id, Object.fromEntries(keys.map((key) => [key, isOn])))
 }
 
 watch(() => user.value?.id, (id) => id && load(id), { immediate: true })
-onMounted(loadTelegram)
+onMounted(() => {
+  void loadTelegram()
+  void loadBrowser()
+})
 </script>
 
 <template>
@@ -69,7 +95,7 @@ onMounted(loadTelegram)
           <div>
             <p class="text-sm font-medium">Show in messages</p>
             <p class="text-xs text-muted-foreground">
-              The title and time are always there. /today and /tomorrow leave out the account.
+              The title and time are always there. Browsers have room for the account name, the location and the meeting link.
             </p>
           </div>
 
@@ -99,7 +125,7 @@ onMounted(loadTelegram)
 
       <SupaInlineAlert v-if="error" color="error" icon="lucide:triangle-alert" :message="error" />
 
-      <NotificationTypes :switches="switches" :loading="loading" :telegram="notificationOptions" @app="setInApp" @telegram="setNotifications" />
+      <NotificationTypes :switches="switches" :loading="loading" :channels="channels" @app="setInApp" @channel="setInChannel" />
     </div>
 
     <div class="space-y-4">
@@ -112,7 +138,11 @@ onMounted(loadTelegram)
         <SupaInlineAlert color="error" icon="lucide:triangle-alert" :message="telegramError" />
       </div>
 
-      <div class="rounded-md border border-border">
+      <div v-if="browserError" data-testid="browser-error">
+        <SupaInlineAlert color="error" icon="lucide:triangle-alert" :message="browserError" />
+      </div>
+
+      <div class="divide-y divide-border rounded-md border border-border">
         <TelegramChannel
           :status="status"
           :connect-url="connectUrl"
@@ -120,6 +150,16 @@ onMounted(loadTelegram)
           :is-busy="isTelegramBusy"
           @connect="connect"
           @disconnect="disconnect"
+        />
+        <BrowserChannel
+          :state="browserState"
+          :others="otherBrowsers"
+          :is-busy="isBrowserBusy"
+          :is-test-sent="isTestSent"
+          @on="user && turnOn(user.id)"
+          @off="turnOff"
+          @test="sendTest"
+          @remove="removeBrowser"
         />
       </div>
     </div>
