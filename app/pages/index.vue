@@ -41,7 +41,7 @@ const faqs = [
   },
   {
     question: 'Can Planify remind me before a meeting?',
-    answer: 'Yes, in Telegram. Connect your Telegram chat in Settings and choose up to three times, from 5 minutes to 1 hour before an event. The message shows the title and time and, if you want, the place, the meeting link and your notes.',
+    answer: 'Yes, in Telegram, as a notification in your browser, or both. Turn them on in Settings and choose up to three times, from 5 minutes to 1 hour before an event. The message shows the title and time and, if you want, the place and the meeting link. Telegram also shows your notes.',
   },
   {
     question: 'Can I connect Claude or another AI assistant?',
@@ -92,7 +92,7 @@ useMarketingSeo({
         'A color for each account',
         'Notes written inside calendar events',
         'Notifications for new events, invitations and cancellations',
-        'Reminders in Telegram before events start',
+        'Reminders in Telegram and in the browser before events start',
         'A connection for AI assistants that support MCP',
         'Join buttons for Google Meet, Zoom and Teams links',
       ],

@@ -7,6 +7,9 @@ import { formStubs } from './helpers/form-stubs'
 const link = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock('@features/integrations/telegram/composables/telegram-link', () => ({ useTelegramLink: () => link.current }))
 
+const browser = vi.hoisted(() => ({ current: null as unknown }))
+vi.mock('@features/integrations/browser/composables/browser-link', () => ({ useBrowserLink: () => browser.current }))
+
 const preferences = vi.hoisted(() => ({ current: null as unknown }))
 vi.mock('@entities/notification', async () => ({
   ...(await import('@entities/notification/constants/types')),
@@ -72,6 +75,24 @@ const useLink = (overrides: Record<string, unknown> = {}) => {
   return actions
 }
 
+const useBrowser = (overrides: Record<string, unknown> = {}) => {
+  const actions = { load: vi.fn(), turnOn: vi.fn(), turnOff: vi.fn(), remove: vi.fn(), sendTest: vi.fn(), setNotifications: vi.fn() }
+  browser.current = {
+    state: ref('off'),
+    otherBrowsers: ref([]),
+    options: ref([
+      { value: 'event_created', checked: false, disabled: false },
+      { value: 'event_cancelled', checked: true, disabled: false },
+    ]),
+    isBusy: ref(false),
+    isTestSent: ref(false),
+    error: ref(null),
+    ...actions,
+    ...overrides,
+  }
+  return actions
+}
+
 const useSwitches = (overrides: Record<string, boolean> = {}) => {
   const setSwitches = vi.fn()
   const switches = ref({ event_created: true, event_invited: true, event_moved: true, event_cancelled: true, event_deleted: true, account_connected: true, account_disconnected: true, account_reconnect: true, preferences_updated: true, ...overrides })
@@ -85,6 +106,7 @@ describe('NotificationSettings', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     useSwitches()
+    useBrowser()
     link.current = null
   })
 
@@ -268,5 +290,70 @@ describe('NotificationSettings', () => {
     useLink()
 
     expect(mountCard().find('[data-testid="telegram-error"]').exists()).toBe(false)
+  })
+
+  describe('this browser', () => {
+    beforeEach(() => useLink())
+
+    it('turns on for the signed-in user', async () => {
+      const { load, turnOn } = useBrowser()
+      const card = mountCard()
+      expect(load).toHaveBeenCalledTimes(1)
+      expect(card.find('[data-testid="browser-test"]').exists()).toBe(false)
+
+      await card.get('[data-testid="browser-on"]').trigger('click')
+      expect(turnOn).toHaveBeenCalledWith('user-1')
+    })
+
+    it('says that it waits, because the first time takes some seconds', () => {
+      useBrowser({ state: ref('waiting'), isBusy: ref(true) })
+      expect(mountCard().get('[data-testid="browser-status"]').text()).toContain('Waiting for your browser')
+    })
+
+    it('offers a test and a way to turn off once it is on', async () => {
+      const { sendTest, turnOff } = useBrowser({ state: ref('on') })
+      const card = mountCard()
+
+      await card.get('[data-testid="browser-test"]').trigger('click')
+      await card.get('[data-testid="browser-off"]').trigger('click')
+      expect(sendTest).toHaveBeenCalledTimes(1)
+      expect(turnOff).toHaveBeenCalledTimes(1)
+      expect(card.find('[data-testid="browser-on"]').exists()).toBe(false)
+    })
+
+    it('tells how to allow it when it is blocked, and offers nothing when it is impossible', () => {
+      useBrowser({ state: ref('blocked') })
+      expect(mountCard().get('[data-testid="browser-status"]').text()).toContain('allow notifications for Planify')
+
+      useBrowser({ state: ref('unsupported') })
+      expect(mountCard().find('[data-testid="browser-on"]').exists()).toBe(false)
+    })
+
+    it('lists the other browsers and removes one', async () => {
+      const { remove } = useBrowser({ otherBrowsers: ref([{ id: 'b', label: 'Edge on Windows', isThis: false }]) })
+      const other = mountCard().get('[data-testid="other-browser"]')
+      expect(other.text()).toContain('Edge on Windows')
+
+      await other.get('button').trigger('click')
+      expect(remove).toHaveBeenCalledWith('b')
+    })
+
+    it('has its own column of types, apart from Telegram', async () => {
+      const { setNotifications } = useBrowser()
+      const card = mountCard()
+      const created = card.get<HTMLInputElement>('[data-testid="browser-notification-event_created"]')
+      expect(created.element.checked).toBe(false)
+      expect(card.get<HTMLInputElement>('[data-testid="telegram-notification-event_created"]').element.checked).toBe(true)
+
+      await created.setValue(true)
+      expect(setNotifications).toHaveBeenCalledWith(['event_created'], true)
+      await card.get('[data-testid="browser-all-events"]').trigger('change')
+      expect(setNotifications).toHaveBeenLastCalledWith(['event_created', 'event_cancelled'], true)
+    })
+
+    it('shows what went wrong', () => {
+      useBrowser({ error: ref('Turn it on again.') })
+      expect(mountCard().get('[data-testid="browser-error"]').text()).toBe('Turn it on again.')
+    })
   })
 })

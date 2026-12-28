@@ -229,7 +229,7 @@ const demoUnavailableError = () =>
 function createFakeFunctions() {
   return {
     /** Accepts `name?query` since the real invoke has no query option; the query is irrelevant here. */
-    invoke: async (nameWithQuery: string, options?: { method?: string }) => {
+    invoke: async (nameWithQuery: string, options?: { method?: string; body?: unknown }) => {
       const name = nameWithQuery.split('?')[0]
 
       if (name === API.FUNCTIONS.TELEGRAM_LINK && options?.method === 'GET') {
@@ -239,6 +239,17 @@ function createFakeFunctions() {
             username: null,
             leadMinutes: [15],
             messageDetails: ['account_name', 'account_email', 'location', 'meeting', 'notes'],
+            notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'account_reconnect'],
+          },
+          error: null,
+        }
+      }
+
+      if (name === API.FUNCTIONS.BROWSER_LINK && (options?.body as { action?: string } | undefined)?.action === 'status') {
+        return {
+          data: {
+            publicKey: 'demo',
+            browsers: [],
             notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'account_reconnect'],
           },
           error: null,

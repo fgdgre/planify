@@ -25,6 +25,7 @@ export const API = {
     GOOGLE_LIST_CALENDARS: 'google-list-calendars',
     GOOGLE_SYNC_EVENTS: 'google-sync-events',
     TELEGRAM_LINK: 'telegram-link',
+    BROWSER_LINK: 'browser-link',
   },
   CHANNELS: {
     NOTIFICATIONS: (userId: string) => `notifications:${userId}`,

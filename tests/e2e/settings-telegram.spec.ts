@@ -41,4 +41,28 @@ test.describe('Telegram setting', () => {
     await expect(page.locator('#event-colors').getByText('Work', { exact: true })).toHaveCount(1)
     await expect(page.locator('#event-colors input[type="text"]')).toHaveCount(0)
   })
+
+  test('shows the browser channel and never asks for the permission in the demo', async ({ page }) => {
+    await page.goto('/demo/settings')
+
+    await expect(page.getByTestId('browser-status')).toContainText('Off.')
+    await expect(page.getByTestId('browser-notification-event_moved')).toBeChecked()
+    await expect(page.getByTestId('browser-notification-event_deleted')).not.toBeChecked()
+
+    await page.getByTestId('browser-on').click()
+    await expect(page.getByTestId('browser-error')).toHaveText('Browser notifications are not available in the demo.')
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0)
+  })
+
+  for (const width of [320, 390, 768]) {
+    test(`three columns of switches fit at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/demo/settings')
+      const boxes = await Promise.all(['notification-event_created', 'telegram-notification-event_created', 'browser-notification-event_created'].map(async (id) => (await page.getByTestId(id).locator('..').boundingBox())!))
+
+      expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1)
+      expect(boxes[2]!.x + boxes[2]!.width).toBeLessThanOrEqual(width - 16)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    })
+  }
 })
