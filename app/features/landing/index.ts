@@ -11,6 +11,7 @@ export { default as LandingComparison } from './components/LandingComparison.vue
 export { default as LandingPageShell } from './components/LandingPageShell.vue'
 export { default as LandingArticle } from './components/LandingArticle.vue'
 export { default as LandingFaq } from './components/LandingFaq.vue'
+export { default as LandingHelp } from './components/LandingHelp.vue'
 export { default as LandingRelated } from './components/LandingRelated.vue'
 export { MARKETING_PAGES } from './pages'
 export type { MarketingPageLink } from './pages'

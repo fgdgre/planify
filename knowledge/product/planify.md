@@ -13,5 +13,8 @@ Planify is a free web calendar for people who have several Google accounts: free
 
 - It never changes, moves or deletes anything in Google Calendar.
 - It does not support Outlook or iCloud.
-- It has no paid plan.
 - Notes are private. They are not shared with other guests of a meeting.
+
+## Price
+
+Planify is free today. The public texts say exactly that.

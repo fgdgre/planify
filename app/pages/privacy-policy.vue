@@ -126,6 +126,12 @@ const isCaptchaOn = Boolean(useRuntimeConfig().public.turnstileSiteKey)
     </p>
 
     <p class="mt-4">
+      When you share an idea on our home page without an account, we store only
+      the text and the time. We do not know who wrote it, so please leave out
+      personal details.
+    </p>
+
+    <p class="mt-4">
       If you want your data removed, contact:
       ddemin20052016@gmail.com
     </p>

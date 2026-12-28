@@ -10,6 +10,7 @@ export const API = {
     ACTIVITY_LOG: 'activity_log',
     SETTINGS: 'settings',
     FEEDBACK: 'feedback',
+    VISITOR_IDEAS: 'visitor_ideas',
   },
   RPC: {
     FEEDBACK_CHECK_IN_DUE: 'feedback_check_in_due',

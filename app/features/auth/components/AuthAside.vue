@@ -6,7 +6,7 @@ const highlights = [
   { icon: 'lucide:notebook-pen', text: 'Notes inside every meeting' },
   { icon: 'lucide:bell', text: 'One feed of invites and changes' },
   { icon: 'lucide:lock', text: 'Only you can see your data' },
-  { icon: 'lucide:circle-check', text: 'Free, with no paid plan' },
+  { icon: 'lucide:circle-check', text: 'Free to use' },
 ]
 </script>
 

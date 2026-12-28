@@ -27,7 +27,7 @@ describe('AuthAside', () => {
       'Notes inside every meeting',
       'One feed of invites and changes',
       'Only you can see your data',
-      'Free, with no paid plan',
+      'Free to use',
     ])
     expect(items.every((item) => item.find('[data-icon]').exists())).toBe(true)
   })

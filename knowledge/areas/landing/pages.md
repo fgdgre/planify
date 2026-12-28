@@ -4,11 +4,11 @@ state: draft
 title: The public pages
 words: [landing, home page, marketing, website, faq, comparison, competitors, google calendar vs planify, pricing table, guide]
 covers: [app/pages/index.vue, app/pages/guides/**, app/pages/features/**, app/pages/for/**, app/features/landing/**, app/pages/privacy-policy.vue, app/pages/terms-of-service.vue]
-relates: [platform.demo, landing.search-engines, product.people]
+relates: [platform.feedback, platform.demo, landing.search-engines, product.people]
 sources: [61, 71, 102]
 ---
 
-The home page shows the promise first and then the real app at work. After that come only things the tour does not show: finding free time, reminders and the assistant. It ends with privacy, who Planify fits and does not fit, and questions. The comparison with other calendars is in the guide about merging calendars. Four more pages go deeper: meeting notes, change notifications, freelancers, and how to merge Google calendars.
+The home page shows the promise first and then the real app at work. After that come only things the tour does not show: finding free time, reminders and the assistant. It ends with privacy, who Planify fits and does not fit, questions, and a section where visitors can leave an idea or open the code. The comparison with other calendars is in the guide about merging calendars. Four more pages go deeper: meeting notes, change notifications, freelancers, and how to merge Google calendars.
 
 ## Rules for the texts
 

@@ -5,6 +5,7 @@ import {
   LandingFaq,
   LandingFit,
   LandingFreeTime,
+  LandingHelp,
   LandingHero,
   LandingPageShell,
   LandingPrivacy,
@@ -24,7 +25,7 @@ const faqs = [
   },
   {
     question: 'Is Planify free?',
-    answer: 'Yes. Planify is free to use and there is no paid plan.',
+    answer: 'Yes. Planify is free today, with everything you see here.',
   },
   {
     question: 'How is this different from sharing calendars in Google Calendar?',
@@ -114,5 +115,6 @@ useMarketingSeo({
     <div id="faq" class="scroll-mt-16 pt-px pb-14 tablet:pb-24">
       <LandingFaq :faqs title="Questions" is-wide />
     </div>
+    <LandingHelp />
   </LandingPageShell>
 </template>

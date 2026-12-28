@@ -27,7 +27,7 @@ A calm web calendar for people with several Google accounts. It shows all of the
 - **Reminders in Telegram.** Up to three times before an event, with the link and your note.
 - **A connection for AI assistants.** Claude, or another assistant that supports MCP, can answer questions about your events and notes. It only reads until you allow more, and you can restore what it changed.
 
-Planify never changes, moves or deletes anything in Google Calendar. It is free, and there is no paid plan.
+Planify never changes, moves or deletes anything in Google Calendar. It is free today.
 
 <table>
 <tr>
