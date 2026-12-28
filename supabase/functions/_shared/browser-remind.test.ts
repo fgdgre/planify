@@ -17,7 +17,7 @@ const news = (id: string, link: string): DueBrowserNews => ({
   start_at: null, all_day: false, occurrence_count: null,
 })
 
-const setup = (due: { reminders?: DueBrowserReminder[]; news?: DueBrowserNews[] }, answers: Record<string, PushResult> = {}, recordFails = false) => {
+const setup = (due: { reminders?: DueBrowserReminder[]; news?: DueBrowserNews[] }, answers: Record<string, PushResult> = {}, recordFails = false, isTimeUp: (log: string[]) => boolean = () => false) => {
   const log: string[] = []
   const messages: { link: string; message: PushMessage; ttl: number }[] = []
   const recorded = (line: string) => {
@@ -31,6 +31,7 @@ const setup = (due: { reminders?: DueBrowserReminder[]; news?: DueBrowserNews[] 
     run: () => sendDueToBrowsers({
       now: NOW,
       appOrigin: APP,
+      isTimeUp: () => isTimeUp(log),
       store: {
         dueReminders: () => Promise.resolve(due.reminders ?? []),
         dueNews: () => Promise.resolve(due.news ?? []),
@@ -90,4 +91,11 @@ Deno.test('a failed record does not stop the run', async () => {
   const { run } = setup({ reminders: [reminder('a', 'home'), reminder('b', 'home')] }, {}, true)
 
   assertEquals(await run(), { sent: 2, gone: 0, failed: 0, unrecorded: 2 })
+})
+
+Deno.test('a run that takes too long stops, so the next one cannot send the same again', async () => {
+  const { run, log } = setup({ reminders: [reminder('a', 'home'), reminder('b', 'home')] }, {}, false, (log) => log.includes('reminder:a:home'))
+
+  assertEquals((await run()).sent, 1)
+  assertEquals(log, ['send:home', 'reminder:a:home'])
 })

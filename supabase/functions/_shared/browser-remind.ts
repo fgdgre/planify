@@ -27,11 +27,12 @@ const groupByBrowser = (items: DueBrowserNews[]) => {
   return [...groups.values()]
 }
 
-export async function sendDueToBrowsers({ store, send, appOrigin, now }: {
+export async function sendDueToBrowsers({ store, send, appOrigin, now, isTimeUp }: {
   store: BrowserStore
   send(link: BrowserLink, message: PushMessage, ttl: number): Promise<PushResult>
   appOrigin: string
   now: Date
+  isTimeUp?: () => boolean
 }): Promise<BrowserRun> {
   const [reminders, news] = await Promise.all([store.dueReminders(), store.dueNews()])
   const run: BrowserRun = { sent: 0, gone: 0, failed: 0, unrecorded: 0 }
@@ -53,6 +54,7 @@ export async function sendDueToBrowsers({ store, send, appOrigin, now }: {
   ]
 
   for (const { link, message, ttl, record } of deliveries) {
+    if (isTimeUp?.()) break
     if (gone.has(link.link_id)) continue
 
     const result = await send(link, message, ttl)

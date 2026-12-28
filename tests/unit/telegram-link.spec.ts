@@ -137,23 +137,23 @@ describe('useTelegramLink', () => {
   it('marks the reminder times in use', async () => {
     const telegram = await loaded(TWO_REMINDERS)
 
-    expect(optionsOf(telegram)).toEqual(['5 min', '10 min on', '15 min', '30 min', '1 hour on'])
+    expect(optionsOf(telegram)).toEqual(['1 min', '5 min', '10 min on', '15 min', '30 min', '1 hour on'])
   })
 
   it('locks the last reminder so there is always one', async () => {
     const telegram = await loaded(LINKED)
 
-    expect(optionsOf(telegram)).toEqual(['5 min', '10 min', '15 min on locked', '30 min', '1 hour'])
+    expect(optionsOf(telegram)).toEqual(['1 min', '5 min', '10 min', '15 min on locked', '30 min', '1 hour'])
   })
 
   it('locks the free choices once three reminders are picked', async () => {
     const telegram = await loaded(THREE_REMINDERS)
 
-    expect(optionsOf(telegram)).toEqual(['5 min on', '10 min locked', '15 min locked', '30 min on', '1 hour on'])
+    expect(optionsOf(telegram)).toEqual(['1 min locked', '5 min on', '10 min locked', '15 min locked', '30 min on', '1 hour on'])
   })
 
   it('locks every choice until the status has loaded', () => {
-    expect(optionsOf(start())).toEqual(['5 min locked', '10 min locked', '15 min locked', '30 min locked', '1 hour locked'])
+    expect(optionsOf(start())).toEqual(['1 min locked', '5 min locked', '10 min locked', '15 min locked', '30 min locked', '1 hour locked'])
   })
 
   it('adds a reminder and keeps the list ordered from the farthest', async () => {

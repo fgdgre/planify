@@ -17,6 +17,7 @@ type ReminderContext = {
   send(chatId: number, message: OutgoingMessage): Promise<SendResult>
   appOrigin: string
   now: Date
+  isTimeUp?: () => boolean
 }
 
 export async function sendOrSimplify(
@@ -30,12 +31,13 @@ export async function sendOrSimplify(
   return send(chatId, { text: stripTags(message.text) })
 }
 
-export async function sendDueReminders({ store, send, appOrigin, now }: ReminderContext): Promise<ReminderRun> {
+export async function sendDueReminders({ store, send, appOrigin, now, isTimeUp }: ReminderContext): Promise<ReminderRun> {
   const reminders = await store.due()
   const run: ReminderRun = { due: reminders.length, sent: 0, blocked: 0, failed: 0, unrecorded: 0 }
   const disconnected = new Set<string>()
 
   for (const [index, reminder] of reminders.entries()) {
+    if (isTimeUp?.()) break
     if (disconnected.has(reminder.user_id)) continue
 
     const result = await sendOrSimplify(send, reminder.chat_id, buildReminderMessage(reminder, appOrigin, now))

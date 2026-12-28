@@ -41,7 +41,7 @@ const faqs = [
   },
   {
     question: 'Can Planify remind me before a meeting?',
-    answer: 'Yes, in Telegram, as a notification in your browser, or both. Turn them on in Settings and choose up to three times, from 5 minutes to 1 hour before an event. The message shows the title and time and, if you want, the place and the meeting link. Telegram also shows your notes.',
+    answer: 'Yes, in Telegram, as a notification in your browser, or both. Turn them on in Settings and choose up to three times, from 1 minute to 1 hour before an event. The message shows the title and time and, if you want, the place and the meeting link. Telegram also shows your notes.',
   },
   {
     question: 'Can I connect Claude or another AI assistant?',

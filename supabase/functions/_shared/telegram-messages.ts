@@ -91,7 +91,8 @@ export const anchor = (url: string, text: string) => (isHttpsUrl(url) ? `<a href
 
 export const settingsButton = (appOrigin: string): MessageButton => ({ text: 'Open Settings', url: `${appOrigin}/app/settings/` })
 
-const leadLabel = (leadMinutes: number) => (leadMinutes === 60 ? '1 hour' : `${leadMinutes} minutes`)
+const leadLabel = (leadMinutes: number) =>
+  leadMinutes === 60 ? '1 hour' : `${leadMinutes} ${leadMinutes === 1 ? 'minute' : 'minutes'}`
 
 const DETAIL_LABELS: Record<string, string> = {
   account_name: 'account name',

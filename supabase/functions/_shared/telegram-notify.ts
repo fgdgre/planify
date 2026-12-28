@@ -45,6 +45,7 @@ type NotificationContext = {
   store: NotificationStore
   send(chatId: number, message: OutgoingMessage): Promise<SendResult>
   appOrigin: string
+  isTimeUp?: () => boolean
 }
 
 const LINE_LENGTH = 200
@@ -153,12 +154,13 @@ const groupByUser = (items: DueNotification[]) => {
   return [...groups.values()]
 }
 
-export async function sendDueNotifications({ store, send, appOrigin }: NotificationContext): Promise<NotificationRun> {
+export async function sendDueNotifications({ store, send, appOrigin, isTimeUp }: NotificationContext): Promise<NotificationRun> {
   const due = await store.due()
   const run: NotificationRun = { due: due.length, sent: 0, blocked: 0, failed: 0, unrecorded: 0 }
   const groups = groupByUser(due)
 
   for (const [index, items] of groups.entries()) {
+    if (isTimeUp?.()) break
     const { user_id: userId, chat_id: chatId } = items[0]!
     const result = await sendOrSimplify(send, chatId, buildNotificationsMessage(items, appOrigin))
 

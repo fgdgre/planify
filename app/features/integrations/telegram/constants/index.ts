@@ -1,4 +1,4 @@
-export const TELEGRAM_LEAD_MINUTES = [5, 10, 15, 30, 60] as const
+export const TELEGRAM_LEAD_MINUTES = [1, 5, 10, 15, 30, 60] as const
 
 export const TELEGRAM_MAX_REMINDERS = 3
 

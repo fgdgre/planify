@@ -57,8 +57,9 @@ Deno.test('normalizeLeadMinutes keeps one to three offered choices, farthest fir
   assertEquals(MAX_REMINDERS, 3)
   assertEquals(normalizeLeadMinutes(DEFAULT_LEAD_MINUTES), [15])
   assertEquals(normalizeLeadMinutes([10, 60]), [60, 10])
+  assertEquals(normalizeLeadMinutes([1, 10]), [10, 1])
   assertEquals(normalizeLeadMinutes([5, 30, 15]), [30, 15, 5])
-  assertEquals(normalizeLeadMinutes([...LEAD_MINUTES_OPTIONS].slice(0, MAX_REMINDERS)), [15, 10, 5])
+  assertEquals(normalizeLeadMinutes([...LEAD_MINUTES_OPTIONS].slice(0, MAX_REMINDERS)), [10, 5, 1])
 })
 
 Deno.test('normalizeLeadMinutes drops repeats before counting', () => {

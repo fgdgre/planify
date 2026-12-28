@@ -38,4 +38,4 @@ One pair of keys proves that a message comes from Planify. `pnpm push:keys` make
 
 ## Limits
 
-A computer that is switched off gets nothing, and the browser has to run, so Telegram is the better channel for the phone. The job runs every 5 minutes, so a reminder can come up to 5 minutes late. On an iPhone this works only for a site on the Home Screen, which we do not support yet.
+A computer that is switched off gets nothing, and the browser has to run, so Telegram is the better channel for the phone. On an iPhone this works only for a site on the Home Screen, which we do not support yet.
