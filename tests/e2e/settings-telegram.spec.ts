@@ -74,6 +74,8 @@ for (const width of [320, 1280]) {
     const email = page.getByTestId('account-email')
     await expect(email).not.toHaveValue('')
     await expect(page.getByTestId('account-email-save')).toHaveCount(0)
+    await expect(page.getByTestId('sign-in-ways')).toContainText('Email and password')
+    await expect(page.getByTestId('sign-in-remove')).toHaveCount(0)
 
     await email.fill('new@example.com')
     await page.getByTestId('account-email-save').click()
