@@ -12,7 +12,7 @@ A person can connect a Telegram chat and get a message before each event with th
 
 ## When a reminder is sent
 
-One to three times before the event: 5, 10, 15, 30 or 60 minutes, 15 by default. A job looks for due reminders every 5 minutes, so a message can come up to 5 minutes later than chosen. With the choice "5 minutes before" it can arrive just as the event starts. Each reminder is sent once; only after a crash it may come twice. All-day, cancelled and declined events get none.
+One to three times before the event: 1, 5, 10, 15, 30 or 60 minutes, 15 by default. A job looks for due reminders every minute, so a message comes in the minute it was asked for. Each reminder is sent once; only after a crash it may come twice. All-day, cancelled and declined events get none.
 
 ## News in Telegram
 

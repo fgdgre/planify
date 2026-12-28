@@ -30,6 +30,7 @@ const setup = (
   answers: Record<number, SendResult | SendResult[]> = {},
   recordFails = false,
   appOrigin = APP,
+  isTimeUp: (log: string[]) => boolean = () => false,
 ) => {
   const log: string[] = []
   const sent: { chatId: number; message: OutgoingMessage }[] = []
@@ -41,6 +42,7 @@ const setup = (
       sendDueReminders({
         now: NOW,
         appOrigin,
+        isTimeUp: () => isTimeUp(log),
         store: {
           due: () => Promise.resolve(reminders),
           record: (reminder) => {
@@ -121,4 +123,11 @@ Deno.test('a reminder without buttons is not sent twice after a failure', async 
 
   assertEquals((await run()).failed, 1)
   assertEquals(log, ['send:1'])
+})
+
+Deno.test('a run that takes too long stops, so the next one cannot send the same again', async () => {
+  const { run, log } = setup([due('a', 'u1', 1), due('b', 'u2', 2)], {}, false, APP, (log) => log.includes('record:a'))
+
+  assertEquals(await run(), { due: 2, sent: 1, blocked: 0, failed: 0, unrecorded: 0 })
+  assertEquals(log, ['send:1', 'record:a'])
 })

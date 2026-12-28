@@ -1,4 +1,4 @@
-import { requireCronSecret } from '../_shared/cron.ts'
+import { createRunLimit, requireCronSecret } from '../_shared/cron.ts'
 import { createAdminClient, getEnv } from '../_shared/google.ts'
 import { HttpError, errorResponse, jsonResponse } from '../_shared/http.ts'
 import { getDefaultAppOrigin } from '../_shared/origins.ts'
@@ -9,6 +9,8 @@ import { sendDueReminders } from '../_shared/telegram-remind.ts'
 import { createNotificationStore, createReminderStore } from '../_shared/telegram-store.ts'
 
 Deno.serve(async (req) => {
+  const isTimeUp = createRunLimit()
+
   try {
     if (req.method !== 'POST') {
       throw new HttpError(405, 'method_not_allowed')
@@ -21,8 +23,8 @@ Deno.serve(async (req) => {
     const appOrigin = getDefaultAppOrigin()
     const send = (chatId: number, message: OutgoingMessage) => sendMessage(token, chatId, message)
 
-    const reminders = await sendDueReminders({ store: createReminderStore(admin), send, appOrigin, now: new Date() })
-    const notifications = await sendDueNotifications({ store: createNotificationStore(admin), send, appOrigin })
+    const reminders = await sendDueReminders({ store: createReminderStore(admin), send, appOrigin, now: new Date(), isTimeUp })
+    const notifications = await sendDueNotifications({ store: createNotificationStore(admin), send, appOrigin, isTimeUp })
 
     return jsonResponse({ reminders, notifications })
   } catch (error) {

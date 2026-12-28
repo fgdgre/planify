@@ -1,5 +1,5 @@
 export const LINK_TOKEN_TTL_MINUTES = 15
-export const LEAD_MINUTES_OPTIONS = [5, 10, 15, 30, 60] as const
+export const LEAD_MINUTES_OPTIONS = [1, 5, 10, 15, 30, 60] as const
 export const DEFAULT_LEAD_MINUTES: LeadMinutes[] = [15]
 export const MAX_REMINDERS = 3
 

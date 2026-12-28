@@ -313,6 +313,7 @@ Deno.test('the agenda says so when the day is empty', () => {
 Deno.test('the connected message names every lead time', () => {
   assertEquals(connectedMessage([15]).text.includes('I will remind you 15 minutes before each event.'), true)
   assertEquals(connectedMessage([60]).text.includes('I will remind you 1 hour before each event.'), true)
+  assertEquals(connectedMessage([10, 1]).text.includes('I will remind you 10 minutes and 1 minute before each event.'), true)
   assertEquals(connectedMessage([60, 10]).text.includes('I will remind you 1 hour and 10 minutes before each event.'), true)
   assertEquals(connectedMessage([60, 30, 5]).text.includes('I will remind you 1 hour, 30 minutes and 5 minutes before each event.'), true)
 })
