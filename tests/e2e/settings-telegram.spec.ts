@@ -66,3 +66,19 @@ test.describe('Telegram setting', () => {
     })
   }
 })
+
+for (const width of [320, 1280]) {
+  test(`the email of the account can be typed over at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/demo/settings')
+    const email = page.getByTestId('account-email')
+    await expect(email).not.toHaveValue('')
+    await expect(page.getByTestId('account-email-save')).toHaveCount(0)
+
+    await email.fill('new@example.com')
+    await page.getByTestId('account-email-save').click()
+
+    await expect(page.getByTestId('account-email-error')).toContainText('cannot be changed in the demo')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  })
+}

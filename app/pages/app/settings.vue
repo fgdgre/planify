@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AccountEmail } from '@features/auth'
 import { ClockSettings, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
@@ -23,6 +24,7 @@ const CATEGORIES = [
   { value: 'appearance', label: 'Appearance' },
   { value: 'date-and-time', label: 'Date and time' },
   { value: 'notifications', label: 'Notifications' },
+  { value: 'account', label: 'Account' },
   { value: FEEDBACK_SECTION_ID, label: 'Feedback' },
 ]
 
@@ -128,6 +130,21 @@ watch(() => route.hash, showFeedbackWhenAsked)
           <h2 class="text-2xl font-semibold">Notifications</h2>
 
           <NotificationSettings />
+        </section>
+
+        <section id="account" class="scroll-mt-20 space-y-8 border-t border-border pt-10 desk:scroll-mt-4">
+          <h2 class="text-2xl font-semibold">Account</h2>
+
+          <div class="space-y-4">
+            <div>
+              <h3 class="text-base font-medium">Email</h3>
+              <p class="text-sm text-muted-foreground mt-1">
+                The address you sign in with. To change it, you confirm the old and the new address.
+              </p>
+            </div>
+
+            <AccountEmail />
+          </div>
         </section>
 
         <section :id="FEEDBACK_SECTION_ID" class="scroll-mt-20 space-y-8 border-t border-border pt-10 desk:scroll-mt-4">

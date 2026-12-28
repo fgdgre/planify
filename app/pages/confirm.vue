@@ -13,11 +13,12 @@ const route = useRoute()
 const hasLinkError = computed(() =>
   Boolean(route.query.error || route.query.error_code || /(^#|&)error(_code)?=/.test(route.hash)),
 )
+const isHalfDone = computed(() => !hasLinkError.value && /(^#|&)message=/.test(route.hash))
 const isFromEmailLink = computed(() => !hasLinkError.value && Boolean(route.query.code || route.query.token_hash))
 
 // If a session becomes available (e.g. user signs in on another tab), redirect.
 watchEffect(() => {
-  if (userStore.user) navigateTo(ROUTES.HOME)
+  if (userStore.user && !isHalfDone.value) navigateTo(ROUTES.HOME)
 })
 
 onMounted(() => {
@@ -42,6 +43,10 @@ onMounted(() => {
         >
           Go to sign in
         </NuxtLink>
+      </template>
+      <template v-else-if="isHalfDone">
+        <div data-testid="confirm-half-done">This address is confirmed</div>
+        <p class="text-sm text-muted-foreground">Now open the link we sent to your other address.</p>
       </template>
       <template v-else-if="isFromEmailLink">
         <div class="flex gap-2 items-center justify-center">
