@@ -8,6 +8,15 @@ events=$(curl -sf "$api/rest/v1/calendar_events?select=id" -H "apikey: $key" -H 
 strangers=$(curl -s "$api/rest/v1/calendar_events?select=id" -H "apikey: $key" -H "Authorization: Bearer $key" | grep -c '"id"' || true)
 live=$(curl -s -o /dev/null -w '%{http_code}' "$api/realtime/v1/websocket")
 functions=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$api/functions/v1/google-sync-events" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}')
+idea() { curl -s -o /dev/null -w '%{http_code}' -X POST "$api/rest/v1/visitor_ideas" -H "apikey: $key" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -H 'Prefer: return=minimal' -d "$2"; }
+sent=$(idea "$key" '{"message":"Show the weather"}')
+empty=$(idea "$key" '{"message":"   "}')
+forged=$(idea "$key" '{"message":"Old idea","created_at":"2020-01-01T00:00:00Z"}')
+read=$(curl -s -o /dev/null -w '%{http_code}' "$api/rest/v1/visitor_ideas?select=message" -H "apikey: $key" -H "Authorization: Bearer $key")
+count=1; while [ $count -lt 20 ]; do idea "$key" '{"message":"One more"}' >/dev/null; count=$((count + 1)); done
+flood=$(idea "$key" '{"message":"One too many"}')
+echo "a visitor sends an idea: $sent, an empty one: $empty, a forged one: $forged, reads ideas: $read, the 21st in an hour: $flood"
 echo "live notifications answer $live, functions answer $functions"
 echo "the example person sees $events events, a visitor sees $strangers"
-[ "$events" -ge 10 ] && [ "$strangers" -eq 0 ] && [ "$live" -lt 500 ] && [ "$functions" -lt 500 ]
+[ "$events" -ge 10 ] && [ "$strangers" -eq 0 ] && [ "$live" -lt 500 ] && [ "$functions" -lt 500 ] &&
+  [ "$sent" -eq 201 ] && [ "$empty" -eq 400 ] && [ "$forged" -eq 401 ] && [ "$read" -eq 401 ] && [ "$flood" -eq 400 ]

@@ -747,6 +747,28 @@ export type Database = {
           },
         ]
       }
+      visitor_ideas: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          status?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
