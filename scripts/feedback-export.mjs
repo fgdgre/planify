@@ -25,13 +25,20 @@ export function projectRefFrom(env = process.env) {
   return match ? match[1] : null
 }
 
+const ideaColumns = `
+  created_at, 'a visitor', 'visitor', 'idea', null::smallint, message, '/', '{}'::jsonb, false, null`
+
 export function buildQuery({ peek }) {
   if (peek) {
     return `select ${columns('f')}
 from public.feedback f
 left join auth.users u on u.id = f.user_id
 where f.status = 'new'
-order by f.created_at`
+union all
+select ${ideaColumns}
+from public.visitor_ideas
+where status = 'new'
+order by created_at`
   }
 
   return `with p as (
@@ -39,11 +46,19 @@ order by f.created_at`
   set status = 'read'
   where status = 'new'
   returning *
+), i as (
+  update public.visitor_ideas
+  set status = 'read'
+  where status = 'new'
+  returning *
 )
 select ${columns('p')}
 from p
 left join auth.users u on u.id = p.user_id
-order by p.created_at`
+union all
+select ${ideaColumns}
+from i
+order by created_at`
 }
 
 export function rowsFrom(payload) {
@@ -84,7 +99,7 @@ const entry = (title, row) =>
   ].join('\n')
 
 export function toMarkdown(rows, now = new Date()) {
-  const messages = rows.filter((row) => row.source === 'settings')
+  const messages = rows.filter((row) => row.source === 'settings' || row.source === 'visitor')
   const answers = rows.filter((row) => row.kind === 'check_in')
   const dismissed = rows.filter((row) => row.kind === 'check_in_dismissed')
 

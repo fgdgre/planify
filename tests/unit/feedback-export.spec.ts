@@ -29,6 +29,21 @@ describe('feedback export', () => {
     expect(buildQuery({ peek: true })).toMatch(/where f\.status = 'new'/)
   })
 
+  it('reads the ideas of visitors too and marks them as read', () => {
+    expect(buildQuery({ peek: false })).toMatch(/update public\.visitor_ideas\s+set status = 'read'\s+where status = 'new'/)
+    expect(buildQuery({ peek: true })).toMatch(/from public\.visitor_ideas/)
+  })
+
+  it('lists an idea of a visitor without an account or an address', () => {
+    const idea = row({ source: 'visitor', kind: 'idea', account: 'a visitor', message: 'Show the weather', page: '/', context: {}, may_contact: false, reply_to: null })
+    const text = toMarkdown([idea], new Date('2026-12-15T17:40:00Z'))
+
+    expect(text).toContain('1 message,')
+    expect(text).toContain('### Idea · 2026-12-14 09:12 · /')
+    expect(text).toContain('> Show the weather')
+    expect(text).toContain('- Account: a visitor')
+  })
+
   it('gives the email only for messages that allow a reply', () => {
     expect(buildQuery({ peek: false })).toMatch(/case when p\.may_contact then u\.email end as reply_to/)
   })
