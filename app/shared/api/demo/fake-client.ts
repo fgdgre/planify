@@ -45,6 +45,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           html_link: null,
           meeting_url: null,
           recurring_event_id: null,
+          priority: null,
           etag: null,
           updated_at_google: null,
           synced_at: now(),
@@ -110,6 +111,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           reminder_lead_minutes: null,
           all_day: false,
           previous_start_at: null,
+          priority: null,
         }) satisfies Omit<Tables['notifications']['Row'], 'type' | 'source' | 'title'>,
     },
     notification_preferences: {
@@ -288,6 +290,18 @@ const seriesKey = (event: Record<string, unknown>) => {
   return series ? [event.google_account_id, event.calendar_id, series].join('|') : event.id
 }
 
+const setPriority = (tables: Record<string, FakeTable>, { target_event_id: id, new_priority: priority, whole_series: wholeSeries }: Record<string, unknown>) => {
+  const { rows } = tables.calendar_events!
+  const target = rows.find((event) => event.id === id)
+  if (!target) return 0
+
+  const changed = wholeSeries && target.recurring_event_id ? rows.filter((event) => seriesKey(event) === seriesKey(target)) : [target]
+  changed.forEach((event) => {
+    event.priority = priority ?? null
+  })
+  return changed.length
+}
+
 /**
  * An in-memory Supabase client for the public demo. It implements only what
  * the app calls (see the fake query builder) and keeps all data in the page, so
@@ -307,6 +321,7 @@ export function createFakeClient(seed: DemoSeed = createSeed(new Date())): DbCli
     rpc: async (name: string, args: Record<string, unknown>) => {
       const filtered = runFakeFilter(tables, name, args)
       if (filtered) return filtered
+      if (name === 'set_event_priority') return { data: setPriority(tables, args), error: null }
       if (name !== 'dismiss_cancelled_event') return { data: null, error: { message: `Fake database: unknown function "${name}"` } }
       const events = tables.calendar_events!
       const target = events.rows.find((event) => event.id === args.target_event_id && event.status === 'cancelled')

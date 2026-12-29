@@ -1,3 +1,4 @@
+import { priorityLine } from './priority.ts'
 import { noteToTelegramHtml, stripTags } from './telegram-note.ts'
 import { FALLBACK_TIME_ZONE, dayBounds, formatDay, formatTime, localDate, resolveTimeZone, shiftDate } from './telegram-time.ts'
 
@@ -21,6 +22,7 @@ export type ReminderEvent = AccountLine & {
   note_title: string | null
   note_content: string | null
   organizer: string | null
+  priority?: string | null
 }
 
 export type AgendaEvent = {
@@ -152,7 +154,7 @@ export function buildReminderMessage(event: ReminderEvent, appOrigin: string, no
     accountLine(event),
     `<b>${titleOf(event.title, REMINDER_LINE_LENGTH)}</b> - ${minutes ? `Starts in ${minutes} min` : 'Starts now'}`,
   ]
-  const about = [`⏰ ${hours} (${timeZone})`]
+  const about = [priorityLine(event.priority), `⏰ ${hours} (${timeZone})`]
   const notes: string[] = []
 
   if (shows('location') && event.location?.trim()) about.push(`📍 ${escapeHtml(cut(event.location, REMINDER_LINE_LENGTH))}`)

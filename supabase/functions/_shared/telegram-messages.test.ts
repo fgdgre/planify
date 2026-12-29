@@ -377,3 +377,12 @@ Deno.test('the agenda cuts long titles and stops after 30 events', () => {
   assertEquals(lines.slice(2).indexOf('…and 4 more'), 30)
   assertEquals(lines.length, 2 + 30 + 1)
 })
+
+Deno.test('a reminder names only a priority that stands out', () => {
+  const textOf = (priority?: string) => buildReminderMessage(reminder({ priority }), APP, NOW).text
+
+  assertEquals(textOf('high').includes('❗ High priority'), true)
+  assertEquals(textOf('low').includes('🔽 Low priority'), true)
+  assertEquals(textOf('normal').includes('priority'), false)
+  assertEquals(textOf().includes('priority'), false)
+})

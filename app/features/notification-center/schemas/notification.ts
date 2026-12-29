@@ -19,6 +19,7 @@ export const notificationSchema = z.object({
   reminder_lead_minutes: z.number().int().nullable().default(null),
   all_day: z.boolean().default(false),
   previous_start_at: z.string().nullable().default(null),
+  priority: z.string().nullable().default(null),
 })
 
 export const notificationsResponseSchema = z.array(notificationSchema)
