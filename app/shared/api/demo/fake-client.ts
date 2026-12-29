@@ -142,6 +142,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           reminder_lead_minutes: null,
           all_day: false,
           previous_start_at: null,
+          conflict: null,
           priority: null,
         }) satisfies Omit<Tables['notifications']['Row'], 'type' | 'source' | 'title'>,
     },

@@ -24,6 +24,7 @@ export type BrowserNews = Shown & {
   previous_start_at?: string | null
   all_day: boolean
   occurrence_count: number | null
+  conflict?: string | null
 }
 
 const TITLE_LENGTH = 120
@@ -88,8 +89,8 @@ const timesOf = (item: BrowserNews) => {
   return linesOf(count > 1 ? `${count} events from ${when}` : when, item.previous_start_at && `Before: ${whenOf(item, item.previous_start_at)}`)
 }
 
-const adviceOf = ({ type, description }: BrowserNews) =>
-  type === 'event_conflict' ? (description ?? '').split('\n').map((line) => cut(line, ADVICE_LENGTH)) : []
+const adviceOf = ({ type, description, conflict }: BrowserNews) =>
+  ((type === 'event_conflict' ? description : conflict) ?? '').split('\n').slice(0, LINES_SHOWN).map((line) => cut(line, ADVICE_LENGTH))
 
 const headline = (item: BrowserNews) => {
   const label = LABELS[item.type]
@@ -118,7 +119,7 @@ export function newsMessage(items: BrowserNews[], appOrigin: string): PushMessag
   const leftOut = items.length - LINES_SHOWN
   return {
     title: `${items.length} updates in Planify`,
-    body: linesOf(...items.slice(0, LINES_SHOWN).map((item) => cut(headline(item), LINE_LENGTH)), leftOut > 0 && `and ${leftOut} more`),
+    body: linesOf(...items.slice(0, LINES_SHOWN).map((item) => `${cut(headline(item), LINE_LENGTH)}${item.conflict ? ' (overlaps another event)' : ''}`), leftOut > 0 && `and ${leftOut} more`),
     url: `${appOrigin}/app/notifications/`,
     tag,
   }

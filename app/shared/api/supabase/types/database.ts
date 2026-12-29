@@ -795,6 +795,7 @@ export type Database = {
           author_email: string | null
           author_name: string | null
           calendar_event_id: string | null
+          conflict: string | null
           created_at: string
           description: string | null
           event_start_at: string | null
@@ -817,6 +818,7 @@ export type Database = {
           author_email?: string | null
           author_name?: string | null
           calendar_event_id?: string | null
+          conflict?: string | null
           created_at?: string
           description?: string | null
           event_start_at?: string | null
@@ -838,6 +840,7 @@ export type Database = {
           author_email?: string | null
           author_name?: string | null
           calendar_event_id?: string | null
+          conflict?: string | null
           created_at?: string
           description?: string | null
           event_start_at?: string | null
@@ -1116,6 +1119,7 @@ export type Database = {
           all_day: boolean
           auth: string
           clock: string
+          conflict: string
           description: string
           endpoint: string
           event_id: string
@@ -1181,6 +1185,7 @@ export type Database = {
           all_day: boolean
           author: string
           chat_id: number
+          conflict: string
           description: string
           event_id: string
           event_link: string

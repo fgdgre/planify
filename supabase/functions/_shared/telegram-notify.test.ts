@@ -283,3 +283,12 @@ Deno.test('a conflict with an own event has no Google button, and in a list it s
   assertEquals(list.includes('At the same time · Wed, 23 Dec, 10:00'), true)
   assertEquals(list.includes('You said yes to both.'), false)
 })
+
+Deno.test('news about an event says what it overlaps, alone and in a list', () => {
+  const moved = news('a', { type: 'event_moved', conflict: 'Overlaps "Call" (you said yes), which has the higher priority.\nOverlaps "A <b>" (own event). Both have the same priority.', event_link: 'https://www.google.com/calendar/event?eid=abc' })
+  const { text, buttons } = buildNotificationsMessage([moved], APP)
+
+  assertEquals(text.includes('⚡ Overlaps "Call" (you said yes), which has the higher priority.\n⚡ Overlaps "A &lt;b&gt;" (own event).'), true)
+  assertEquals(buttons?.map((button) => button.text), ['Open in Planify', 'Open in Google'])
+  assertEquals(buildNotificationsMessage([moved, news('b')], APP).text.split('⚡').length, 3)
+})

@@ -116,3 +116,9 @@ Deno.test('a conflict says what to do under both names', () => {
   assertEquals(message.body, 'Fri, 18 Dec, 14:00\nYou said yes to both.\nCall: high priority, you said yes\nReview: normal priority, you said yes')
   assertEquals(message.url, `${APP}/app/calendar/?eventId=e2&date=2026-12-18`)
 })
+
+Deno.test('news about an event says what it overlaps', () => {
+  const conflict = 'Overlaps "Call" (you said yes), which has the higher priority.'
+  assertEquals(newsMessage([news({ conflict })], APP).body, `Fri, 18 Dec, 14:00\n${conflict}`)
+  assertEquals(newsMessage([news({ conflict }), news({ title: 'Other' })], APP).body, 'Invitation: Planning (overlaps another event)\nInvitation: Other')
+})

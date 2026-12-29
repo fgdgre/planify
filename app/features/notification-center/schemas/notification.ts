@@ -20,6 +20,7 @@ export const notificationSchema = z.object({
   all_day: z.boolean().default(false),
   previous_start_at: z.string().nullable().default(null),
   priority: z.string().nullable().default(null),
+  conflict: z.string().nullable().default(null),
 })
 
 export const notificationsResponseSchema = z.array(notificationSchema)

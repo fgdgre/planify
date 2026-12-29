@@ -8,7 +8,7 @@ begin
 end;
 $$;
 
-grant execute on function pg_temp.expect(text, anyelement, anyelement) to authenticated;
+grant execute on function pg_temp.expect(text, anyelement, anyelement) to authenticated, service_role;
 
 create temp table me as select '00000000-0000-4000-8000-000000000001'::uuid as id, 'a0000000-0000-4000-8000-000000000001'::uuid as client, 'a0000000-0000-4000-8000-000000000002'::uuid as studio;
 
@@ -28,6 +28,7 @@ $$;
 
 create function pg_temp.check_now(tell boolean default true) returns bigint language plpgsql as $$
 begin
+  delete from public.notifications n where n.user_id = (select id from me) and n.type in ('event_created', 'event_invited', 'event_moved');
   perform private.check_conflicts((select id from me), tell);
   return pg_temp.told();
 end;
@@ -120,14 +121,64 @@ select pg_temp.add('Quiet one', '60 days', '1 hour', client, 'accepted'), pg_tem
 select pg_temp.expect('a quiet check', pg_temp.check_now(false), 1::bigint);
 select pg_temp.expect('is remembered', pg_temp.check_now(), 1::bigint);
 
+create function pg_temp.news(wanted_title text) returns text language sql as $$
+  select n.type || ': ' || coalesce(n.conflict, 'nothing') from public.notifications n where n.title = wanted_title and n.user_id = (select id from me)
+$$;
+
+delete from public.calendar_events where user_id = (select id from me);
+delete from public.notifications where user_id = (select id from me);
+insert into made select 'budget', pg_temp.add('Budget', '70 days', '1 hour', client, 'accepted', importance => 'high') from me;
+update public.notifications set read_at = now() where title = 'Budget';
+insert into made select 'portfolio', pg_temp.add('Portfolio', '70 days 30 minutes', '1 hour', studio, 'needsAction') from me;
+select private.check_conflicts((select id from me));
+select pg_temp.expect('a new event brings its conflict along', pg_temp.news('Portfolio'), 'event_created: Overlaps "Budget" (you said yes), which has the higher priority.');
+select pg_temp.expect('and there is no second message', pg_temp.told(), 0::bigint);
+select pg_temp.expect('news that was read stays as it was', pg_temp.news('Budget'), 'event_created: nothing');
+
+select pg_temp.add('Third', '70 days 45 minutes', '1 hour', null, null, importance => 'high') from me;
+select private.check_conflicts((select id from me));
+select pg_temp.expect('one message holds several conflicts', (select count(*) from regexp_split_to_table(pg_temp.news('Third'), E'\n')), 2::bigint);
+select pg_temp.expect('it says when both are equal', position('Overlaps "Budget" (you said yes). Both have the same priority.' in pg_temp.news('Third')) > 0, true);
+select pg_temp.expect('or when the new one matters more', position('Overlaps "Portfolio" (no answer yet). This one has the higher priority.' in pg_temp.news('Third')) > 0, true);
+
+delete from public.calendar_events where title = 'Third';
+delete from public.notifications where user_id = (select id from me);
+update public.calendar_events set start_at = start_at + interval '5 minutes' where title = 'Portfolio';
+select private.check_conflicts((select id from me));
+select pg_temp.expect('without news there is a message of its own', pg_temp.told(), 1::bigint);
+
+delete from public.notifications where user_id = (select id from me);
+select pg_temp.add('Series', '80 days', '1 hour', client, 'accepted', 'long') , pg_temp.add('Series', '87 days', '1 hour', client, 'accepted', 'long') from me;
+update public.calendar_events set start_at = start_at + interval '17 days', end_at = end_at + interval '17 days' where title = 'Budget';
+select pg_temp.add('Later clash', '87 days', '1 hour', studio, 'accepted') from me;
+update public.notifications set read_at = now() where title <> 'Series';
+delete from public.event_conflicts;
+select private.check_conflicts((select id from me));
+select pg_temp.expect('a new series takes the conflict of a later date', position('Overlaps "Later clash"' in pg_temp.news('Series')) > 0, true);
+
+insert into public.telegram_links (user_id, chat_id, linked_at, notification_types) select id, 77, now() - interval '1 day', '{event_moved,event_conflict}' from me
+on conflict (user_id) do update set chat_id = 77, linked_at = excluded.linked_at, notification_types = excluded.notification_types;
+delete from private.conflict_checks;
+select pg_temp.expect('Telegram sends a conflict although new events are off', (select conflict is not null from public.due_telegram_notifications(50) where title = 'Series'), true);
+update public.telegram_links set notification_types = '{event_created}' where chat_id = 77;
+select pg_temp.expect('Telegram leaves it out when conflicts are off', (select conflict from public.due_telegram_notifications(50) where title = 'Series'), null::text);
+insert into private.conflict_checks (user_id) select id from me;
+select pg_temp.expect('news waits for the check', (select count(*) from public.due_telegram_notifications(50)), 0::bigint);
+update public.notifications set created_at = now() - interval '11 minutes';
+select pg_temp.expect('but not forever', (select count(*) > 0 from public.due_telegram_notifications(50)), true);
+set local role service_role;
+select pg_temp.expect('the function that sends may ask', (select count(*) > 0 from public.due_telegram_notifications(50)), true);
+select pg_temp.expect('the one for browsers too', (select count(*) from public.due_browser_news(50)), 0::bigint);
+reset role;
+
 insert into public.notification_preferences (user_id, event_conflict) select id, false from me on conflict (user_id) do update set event_conflict = false;
 select pg_temp.add('Off one', '61 days', '1 hour', client, 'accepted'), pg_temp.add('Off two', '61 days', '1 hour', studio, 'accepted') from me;
 select pg_temp.expect('switched off', pg_temp.check_now(), 1::bigint);
 
 delete from private.conflict_checks;
-update public.calendar_events set synced_at = now(), title = 'Another title' where user_id = (select id from me);
+update public.calendar_events set synced_at = now(), description = 'Another text' where user_id = (select id from me);
 select pg_temp.expect('a sync without news needs no check', (select count(*) from private.conflict_checks), 0::bigint);
-update public.calendar_events set response_status = 'accepted' where id = (select id from made where name = 'maybe');
+update public.calendar_events set response_status = 'tentative' where title = 'Series';
 select pg_temp.expect('a new answer asks for a check', (select count(*) from private.conflict_checks where not is_quiet), 1::bigint);
 select private.check_due_conflicts();
 select pg_temp.expect('a fresh change waits', (select count(*) from private.conflict_checks), 1::bigint);

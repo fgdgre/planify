@@ -35,6 +35,7 @@ export type DueNotification = AccountLine & {
   time_zone: string | null
   priority?: string | null
   event_link?: string | null
+  conflict?: string | null
 }
 
 export interface NotificationStore {
@@ -101,6 +102,9 @@ const fallbackButton = (item: DueNotification, appOrigin: string) =>
 const adviceOf = (item: DueNotification) =>
   (item.description ?? '').split('\n').map((line, index) => `${index ? '• ' : ''}${escapeHtml(cut(line, LINE_LENGTH))}`)
 
+const conflictsOf = ({ conflict }: DueNotification) =>
+  (conflict ?? '').split('\n').filter(Boolean).map((line) => `⚡ ${escapeHtml(cut(line, LINE_LENGTH))}`)
+
 const googleButton = ({ event_link: link, account_email: email }: DueNotification): MessageButton => {
   if (!isHttpsUrl(link)) return { text: '', url: '' }
 
@@ -129,6 +133,8 @@ const single = (item: DueNotification, timeZone: string, appOrigin: string): Out
     lines.push(escapeHtml(cut(item.description, LINE_LENGTH)))
   }
 
+  lines.push(...conflictsOf(item))
+
   const url = linkOf(item, timeZone, appOrigin)
 
   return withButtons(joinBlocks([heading, lines]), [
@@ -147,7 +153,7 @@ const row = (item: DueNotification, timeZone: string, appOrigin: string) => {
     ? [label, when].filter(Boolean).join(' · ')
     : escapeHtml(cut(item.description ?? '', LIST_LINE_LENGTH))
 
-  const details = [priorityLine(item.priority), about, item.type === 'event_conflict' ? '' : accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))
+  const details = [priorityLine(item.priority), about, ...conflictsOf(item), item.type === 'event_conflict' ? '' : accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))
 
   return [`${icon} ${url ? anchor(url, title) : title}`, ...details].join('\n')
 }

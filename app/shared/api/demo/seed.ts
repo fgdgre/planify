@@ -269,6 +269,7 @@ export function createSeed(now: Date): DemoSeed {
       reminder_lead_minutes: null,
       all_day: false,
       previous_start_at: null,
+      conflict: null,
       priority: spec.priority ?? null,
     }
   }
@@ -292,6 +293,7 @@ export function createSeed(now: Date): DemoSeed {
       reminder_lead_minutes: null,
       all_day: false,
       previous_start_at: null,
+      conflict: null,
       priority: null,
       ...fields,
     }
@@ -304,13 +306,8 @@ export function createSeed(now: Date): DemoSeed {
     eventNotification(1, 'event_invited', 'studio-demo', jordan, 25, false),
     { ...eventNotification(2, 'event_invited', 'yoga', ['Studio Flow', 'hello@studioflow.com'], 70, false), type: 'event_cancelled' },
     {
-      ...eventNotification(8, 'event_created', 'design-sync', jordan, 100, true),
-      type: 'event_conflict',
-      source: 'app',
-      title: 'Client call and Design sync',
-      description: 'You said yes to "Client call". You said maybe to "Design sync". Keep "Client call", it has the higher priority.\nClient call: high priority, you said yes\nDesign sync: normal priority, you said maybe',
-      author_name: null,
-      author_email: null,
+      ...eventNotification(8, 'event_invited', 'design-sync', jordan, 100, true),
+      conflict: 'Overlaps "Client call" (you said yes), which has the higher priority.',
     },
     eventNotification(3, 'event_invited', 'workshop', jordan, 130, false),
     eventNotification(4, 'event_created', 'client-call', alex, 60 * 26, true),

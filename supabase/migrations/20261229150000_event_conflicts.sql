@@ -42,7 +42,8 @@ alter table public.notifications
     'account_disconnected',
     'account_reconnect',
     'preferences_updated'
-  ));
+  )),
+  add column conflict text;
 
 alter table public.notification_preferences
   add column event_conflict boolean not null default true;
@@ -161,6 +162,32 @@ as $$
   select array_position(array['low', 'normal', 'high'], priority)
 $$;
 
+create function private.answer_in_words(is_own boolean, answer text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when is_own then 'own event'
+    when answer = 'accepted' then 'you said yes'
+    when answer = 'tentative' then 'you said maybe'
+    else 'no answer yet'
+  end
+$$;
+
+create function private.waits_for_conflict_check(target_user_id uuid, notification_type text, notified_at timestamptz)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select notification_type in ('event_created', 'event_invited', 'event_moved')
+    and notified_at > now() - interval '10 minutes'
+    and exists (select 1 from private.conflict_checks c where c.user_id = target_user_id)
+$$;
+
 create function private.notify_conflict(target_user_id uuid, first_id uuid, second_id uuid, shared_from timestamptz)
 returns void
 language plpgsql
@@ -174,10 +201,14 @@ declare
   other record;
   names text;
   advice text;
+  news record;
+  concerned record;
+  clashing record;
 begin
   for pair in
     select
       e.id,
+      private.conflict_key(e) as key,
       e.start_at,
       left(coalesce(nullif(btrim(e.title), ''), 'Untitled event'), 80) as title,
       e.google_account_id is null as is_own,
@@ -198,6 +229,40 @@ begin
   end loop;
 
   if other is null then
+    return;
+  end if;
+
+  select n.id, private.conflict_key(e) as key into news
+  from public.notifications n
+  join public.calendar_events e on e.id = n.calendar_event_id
+  where n.user_id = target_user_id
+    and n.type in ('event_created', 'event_invited', 'event_moved')
+    and n.read_at is null
+    and n.created_at > now() - interval '15 minutes'
+    and private.conflict_key(e) in (keep.key, other.key)
+    and not exists (select 1 from public.telegram_deliveries d where d.notification_id = n.id)
+    and not exists (select 1 from public.browser_news d where d.notification_id = n.id)
+  order by n.created_at desc, e.start_at desc, n.id
+  limit 1;
+
+  if news.id is not null then
+    if news.key = keep.key then
+      concerned := keep;
+      clashing := other;
+    else
+      concerned := other;
+      clashing := keep;
+    end if;
+
+    advice := format('Overlaps "%s" (%s)', clashing.title, private.answer_in_words(clashing.is_own, clashing.answer)) || case
+      when keep.priority = other.priority then '. Both have the same priority.'
+      when concerned.id = keep.id then '. This one has the higher priority.'
+      else ', which has the higher priority.'
+    end;
+
+    update public.notifications n
+    set conflict = concat_ws(E'\n', n.conflict, advice)
+    where n.id = news.id;
     return;
   end if;
 
@@ -227,12 +292,7 @@ begin
   end;
 
   select advice || E'\n' || string_agg(
-    format('%s: %s priority, %s', part.title, part.priority, case
-      when part.is_own then 'own event'
-      when part.answer = 'accepted' then 'you said yes'
-      when part.answer = 'tentative' then 'you said maybe'
-      else 'no answer yet'
-    end),
+    format('%s: %s priority, %s', part.title, part.priority, private.answer_in_words(part.is_own, part.answer)),
     E'\n' order by part.start_at, part.title
   ) into advice
   from (values (keep.title, keep.priority, keep.is_own, keep.answer, keep.start_at), (other.title, other.priority, other.is_own, other.answer, other.start_at)) as part (title, priority, is_own, answer, start_at);
@@ -401,11 +461,15 @@ revoke all on function
   private.conflict_key(public.calendar_events),
   private.current_conflicts(uuid),
   private.priority_rank(text),
+  private.answer_in_words(boolean, text),
+  private.waits_for_conflict_check(uuid, text, timestamptz),
   private.notify_conflict(uuid, uuid, uuid, timestamptz),
   private.check_conflicts(uuid, boolean),
   private.ask_for_conflict_check(),
   private.check_due_conflicts()
 from public, anon, authenticated, service_role;
+
+grant execute on function private.waits_for_conflict_check(uuid, text, timestamptz) to service_role;
 
 revoke all on function public.keep_both_events(uuid, uuid, boolean) from public, anon;
 grant execute on function public.keep_both_events(uuid, uuid, boolean) to authenticated;
@@ -460,7 +524,8 @@ returns table (
   account_name text,
   account_email text,
   priority text,
-  event_link text
+  event_link text,
+  conflict text
 )
 language sql
 stable
@@ -484,14 +549,19 @@ as $$
     public.account_label(settings.preferences, google_accounts.id, google_accounts.display_name),
     google_accounts.email,
     notifications.priority,
-    case when notifications.type = 'event_conflict' then calendar_events.html_link end
+    case when notifications.type = 'event_conflict' or notifications.conflict is not null then calendar_events.html_link end,
+    case when 'event_conflict' = any (telegram_links.notification_types) then notifications.conflict end
   from public.telegram_links
   inner join public.notifications on notifications.user_id = telegram_links.user_id
   left join public.calendar_events on calendar_events.id = notifications.calendar_event_id
   left join public.google_accounts on google_accounts.id = calendar_events.google_account_id
   left join public.settings on settings.user_id = telegram_links.user_id
   where telegram_links.chat_id is not null
-    and notifications.type = any (telegram_links.notification_types)
+    and (
+      notifications.type = any (telegram_links.notification_types)
+      or (notifications.conflict is not null and 'event_conflict' = any (telegram_links.notification_types))
+    )
+    and not private.waits_for_conflict_check(notifications.user_id, notifications.type, notifications.created_at)
     and notifications.read_at is null
     and notifications.created_at >= telegram_links.linked_at
     and notifications.created_at >= current_timestamp - interval '1 hour'
@@ -506,7 +576,9 @@ $$;
 revoke all on function public.due_telegram_notifications(integer) from public, anon, authenticated;
 grant execute on function public.due_telegram_notifications(integer) to service_role;
 
-create or replace function public.due_browser_news(max_rows integer default 500)
+drop function public.due_browser_news(integer);
+
+create function public.due_browser_news(max_rows integer default 500)
 returns table (
   link_id uuid,
   endpoint text,
@@ -523,7 +595,8 @@ returns table (
   occurrence_count integer,
   time_zone text,
   clock text,
-  priority text
+  priority text,
+  conflict text
 )
 language sql
 stable
@@ -545,12 +618,17 @@ as $$
     n.occurrence_count,
     s.preferences ->> 'timeZone',
     s.preferences ->> 'clock',
-    n.priority
+    n.priority,
+    case when 'event_conflict' = any (coalesce(c.notification_types, '{event_created,event_invited,event_moved,event_cancelled,event_conflict,account_reconnect}')) then n.conflict end
   from public.browser_links b
   left join public.browser_settings c on c.user_id = b.user_id
   inner join public.notifications n on n.user_id = b.user_id
   left join public.settings s on s.user_id = b.user_id
-  where n.type = any (coalesce(c.notification_types, '{event_created,event_invited,event_moved,event_cancelled,event_conflict,account_reconnect}'))
+  where (
+      n.type = any (coalesce(c.notification_types, '{event_created,event_invited,event_moved,event_cancelled,event_conflict,account_reconnect}'))
+      or (n.conflict is not null and 'event_conflict' = any (coalesce(c.notification_types, '{event_created,event_invited,event_moved,event_cancelled,event_conflict,account_reconnect}')))
+    )
+    and not private.waits_for_conflict_check(n.user_id, n.type, n.created_at)
     and n.read_at is null
     and n.created_at >= greatest(b.created_at, now() - interval '1 hour')
     and not exists (

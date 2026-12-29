@@ -18,9 +18,11 @@ Declining one of the two in Google solves the conflict. Planify never answers fo
 
 ## What it suggests
 
-Keep the event with the higher priority. With the same priority Planify does not guess and asks the person. The advice also says what was answered to both. It is written once, in the database, so the app, Telegram and the browser say the same.
+Keep the event with the higher priority. With the same priority Planify does not guess and asks the person. The advice also says what was answered. It is written once, in the database, so the app, Telegram and the browser say the same.
 
-A click on the message opens the event that would have to go, because that is the one to decide about.
+## One change, one message
+
+A conflict is part of the news about the event that caused it: "New event", "Invitation" or "Moved" says what the event overlaps. Two messages about one change were tried first and felt like noise. There is a message of its own only when there is no such news: the person moved their own event, changed an answer, has read the news already or has switched it off. A click on it opens the event that would have to go, because that is the one to decide about.
 
 ## One message for a pair
 
@@ -30,7 +32,7 @@ The database remembers a pair by its two meetings and not by their dates, so two
 
 ## Why not at once
 
-A change only asks for a check. A job looks half a minute after the last change. One sync can move two meetings one after the other, and a check in between would report a conflict that is gone a second later.
+A change only asks for a check. A job looks half a minute after the last change. One sync can move two meetings one after the other, and a check in between would report a conflict that is gone a second later. Telegram and the browser wait for the check with news about events, at most ten minutes, so they send one complete message.
 
 Events that arrive with a newly connected account are remembered without a message. Otherwise the first minute would bring dozens of them.
 
