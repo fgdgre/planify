@@ -11,13 +11,15 @@ let db = createFakeClient(createSeed(new Date()))
 vi.mock('@shared/api/supabase', () => ({ useDb: () => db }))
 vi.mock('@shared/lib/toast', () => ({ useToast: () => ({ showErrorToast: vi.fn(), showSuccessToast: vi.fn() }) }))
 vi.mock('@entities/user', () => ({ useUserStore: () => ({ user: { id: DEMO_USER_ID } }) }))
+vi.mock('@features/event-templates', () => import('../../app/features/event-templates/helpers/template-form'))
 vi.mock('@entities/calendar', async () => ({
   ...(await vi.importActual<object>('../../app/entities/calendar/helpers/event-days')),
   RepeatField: (await import('../../app/entities/calendar/components/RepeatField.vue')).default,
 }))
 
 const { useEventTemplates } = await import('../../app/features/event-templates/composables/event-templates')
-const { emptyTemplate, formOf, lengthLabel, templateErrors, templateFromEvent } = await import('../../app/features/event-templates/helpers/template-form')
+const { emptyTemplate, formOf, lengthLabel, templateErrors, templateFromEvent, templateTime } = await import('../../app/features/event-templates/helpers/template-form')
+const { templateFromForm } = await import('../../app/widgets/calendar/helpers/template-from-form')
 const { default: SupaChoices } = await import('../../app/shared/ui/segmented/SupaChoices.vue')
 const { default: RepeatField } = await import('../../app/entities/calendar/components/RepeatField.vue')
 
@@ -66,6 +68,29 @@ describe('event templates', () => {
 
   it('name their length in words', () => {
     expect([15, 60, 90, 1440, 2880].map(lengthLabel)).toEqual(['15 min', '1 h', '1 h 30 min', '1 day', '2 days'])
+  })
+})
+
+describe('a template from a half-written event', () => {
+  const day = new Date(2027, 0, 6)
+  const form = { title: 'Gym', description: 'Bring water', location: 'Club', date: { start: day, end: day }, all_day: false, startTime: '18:00', endTime: '19:30', priority: 'high' as const, repeat: 'RRULE:FREQ=DAILY', showNoteForm: false, noteId: '', noteTitle: '', noteContent: '' }
+
+  it('takes over everything except the date', () => {
+    expect(templateFromForm(form)).toMatchObject({ id: null, name: 'Gym', title: 'Gym', description: 'Bring water', location: 'Club', allDay: false, startTime: '', minutes: 90, repeat: 'RRULE:FREQ=DAILY', priority: 'high', note: 'none' })
+    expect(templateFromForm({ ...form, all_day: true, date: { start: day, end: new Date(2027, 0, 7) } })).toMatchObject({ allDay: true, minutes: 2880 })
+  })
+
+  it('keeps the note, but not a title Planify made up', () => {
+    const written = { ...form, showNoteForm: true, noteTitle: 'Note Gym (Jan 6, 2027)', noteContent: '<p>Plan</p>' }
+    expect(templateFromForm(written)).toMatchObject({ note: 'new', noteTitle: '', noteContent: '<p>Plan</p>' })
+    expect(templateFromForm({ ...written, noteTitle: 'Training' })).toMatchObject({ noteTitle: 'Training' })
+    expect(templateFromForm({ ...written, noteId: 'n1' })).toMatchObject({ note: 'linked', noteId: 'n1', noteContent: '' })
+  })
+
+  it('says how long an event takes', () => {
+    expect(templateTime({ allDay: false, minutes: 45, startTime: '' })).toBe('45 min')
+    expect(templateTime({ allDay: false, minutes: 90, startTime: '18:00' })).toBe('1 h 30 min, usually at 18:00')
+    expect(templateTime({ allDay: true, minutes: 1440, startTime: '' })).toBe('1 day')
   })
 })
 

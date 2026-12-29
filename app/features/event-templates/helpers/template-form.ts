@@ -1,5 +1,6 @@
 import type { Database } from '@shared/api/supabase/types/database'
 import { isPriority, type EventPriority } from '@shared/lib/priority'
+import { timeOf as clockTime } from '@shared/lib/clock'
 import { firstDayOf, lastDayOf, dayToDate, endOf, startOf, type CalendarEventDisplay } from '@entities/calendar'
 
 type Tables = Database['public']['Tables']['event_templates']
@@ -15,7 +16,7 @@ export interface TemplateForm {
   allDay: boolean
   startTime: string
   minutes: number
-  rule: string | null
+  repeat: string | null
   priority: EventPriority | ''
   note: TemplateNote
   noteId: string | null
@@ -37,7 +38,7 @@ export const emptyTemplate = (): TemplateForm => ({
   allDay: false,
   startTime: '',
   minutes: 60,
-  rule: null,
+  repeat: null,
   priority: '',
   note: 'none',
   noteId: null,
@@ -55,6 +56,9 @@ export const lengthLabel = (minutes: number) => {
 
 export const lengthItems = (allDay: boolean, current: number) =>
   [...new Set([...(allDay ? DAYS : LENGTHS), current])].sort((one, two) => one - two).map((minutes) => ({ value: String(minutes), label: lengthLabel(minutes) }))
+
+export const templateTime = ({ allDay, minutes, startTime }: Pick<TemplateForm, 'allDay' | 'minutes' | 'startTime'>) =>
+  [lengthLabel(minutes), !allDay && startTime && `usually at ${clockTime(new Date(`2026-01-01T${startTime}`))}`].filter(Boolean).join(', ')
 
 const plainText = (text: string) => {
   if (!/<[a-z][^>]*>/i.test(text)) return text
@@ -78,7 +82,7 @@ export const templateFromEvent = (event: CalendarEventDisplay): TemplateForm => 
     allDay: event.all_day,
     startTime: event.all_day ? '' : timeOf(startOf(event)),
     minutes: Math.min(Math.max(minutes, 1), 31 * DAY),
-    rule: event.recurrence_rule ?? null,
+    repeat: event.recurrence_rule ?? null,
     priority: event.priority ?? '',
   }
 }
@@ -92,7 +96,7 @@ export const formOf = (template: EventTemplate): TemplateForm => ({
   allDay: template.all_day,
   startTime: template.start_time ?? '',
   minutes: template.duration_minutes,
-  rule: template.recurrence_rule,
+  repeat: template.recurrence_rule,
   priority: isPriority(template.priority) ? template.priority : '',
   note: template.note_id ? 'linked' : template.note_title || template.note_content ? 'new' : 'none',
   noteId: template.note_id,
@@ -114,7 +118,7 @@ export const rowOf = (form: TemplateForm): Omit<Tables['Insert'], 'id' | 'user_i
   all_day: form.allDay,
   start_time: form.allDay ? null : form.startTime || null,
   duration_minutes: form.minutes,
-  recurrence_rule: form.rule,
+  recurrence_rule: form.repeat,
   priority: form.priority || null,
   note_id: form.note === 'linked' ? form.noteId : null,
   note_title: form.note === 'new' ? form.noteTitle.trim() || null : null,
