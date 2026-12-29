@@ -18,8 +18,9 @@ const gridRef = useTemplateRef('gridRef')
 useTourTarget('calendarGrid', gridRef)
 useCalendarSwipe(gridRef, calendarApp)
 
-const { events, newEvent, viewRange } = storeToRefs(useCalendarStore())
-useDragToCreate(gridRef, newEvent, [events, viewRange], (date) => void openEventCreate({ date, all_day: false }))
+const calendarStore = useCalendarStore()
+const { events, newEvent, viewRange } = storeToRefs(calendarStore)
+useDragToCreate(gridRef, newEvent, [events, viewRange], (date) => void openEventCreate({ date, all_day: false }), calendarStore.moveNewEvent)
 useSyncOnReturn()
 
 const route = useRoute()

@@ -126,7 +126,7 @@ const setEndTime = (time: string) => {
 
     <template #note>
       <EventFormNote v-if="hasOpenNote" :title="form.noteTitle.trim() || 'Untitled note'" @show="emit('showNote')" @remove="emit('closeNote')" />
-      <button v-else type="button" class="min-h-9 w-full cursor-pointer text-left text-sm text-black/55 max-tablet:text-base hover:text-foreground pointer-coarse:min-h-11" data-testid="event-add-note" @click="emit('addNote')">
+      <button v-else type="button" class="min-h-9 w-full cursor-pointer text-left text-sm text-black/60 max-tablet:text-base hover:text-foreground pointer-coarse:min-h-11" data-testid="event-add-note" @click="emit('addNote')">
         {{ notes.length ? 'Add another note' : 'Add a note' }}
       </button>
       <div v-if="notes.length" class="space-y-2 pt-1 pb-2">

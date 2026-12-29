@@ -10,6 +10,7 @@ export const useCalendarStore = defineStore('calendar', () => {
   const viewRange = ref<ViewDateRange | null>(null)
   const selectedEvent = ref<CalendarEventDisplay | null>(null)
   const isEventModalOpen = ref(false)
+  const newEventMove = ref<{ start: Date; end: Date } | null>(null)
   const newEvent = ref<{ title: string; start: Date; end: Date } | null>(null)
 
   // event form modal state
@@ -29,6 +30,9 @@ export const useCalendarStore = defineStore('calendar', () => {
   }
   const setNewEvent = (value: { title: string; start: Date; end: Date } | null) => {
     newEvent.value = value
+  }
+  const moveNewEvent = (period: { start: Date; end: Date }) => {
+    newEventMove.value = period
   }
   const setEventModalOpen = (state: boolean) => {
     isEventModalOpen.value = state
@@ -57,6 +61,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     selectedEvent.value = null
     isEventModalOpen.value = false
     newEvent.value = null
+    newEventMove.value = null
     closeFormModal()
   }
 
@@ -72,6 +77,8 @@ export const useCalendarStore = defineStore('calendar', () => {
     setViewRange,
     newEvent,
     setNewEvent,
+    newEventMove,
+    moveNewEvent,
     setSelectedEvent,
     setEventModalOpen,
     openCreateModal,

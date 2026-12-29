@@ -4,6 +4,8 @@ state: draft
 title: The calendar page
 words: [day view, week view, month, list, agenda, create event, drag, drop, resize, move event, click on empty slot, search events, filter, hide account, working hours, night]
 covers: [app/widgets/calendar/composables/useCalendarApp.ts, app/entities/calendar/helpers/filters.ts, app/entities/calendar/helpers/range.ts, app/pages/app/calendar.vue, app/widgets/calendar/composables/drag-to-create.ts]
+
+While the form of a new event is open, its preview can be moved to another time or day and stretched at both ends. The form follows at once. This works with a mouse, on a phone the form covers the calendar.
 relates: [calendar.people-and-filters, calendar.no-google-writes, calendar.phones, calendar.event-details, settings.colors-and-names]
 sources: [54, 56, 57, 134]
 ---

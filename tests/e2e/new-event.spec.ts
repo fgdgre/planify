@@ -92,3 +92,59 @@ test('dates are chosen in the shared pickers, and Esc closes only the picker', a
   await expect(days).toHaveCount(0)
   await expect(page.getByTestId('event-form')).toBeVisible()
 })
+
+test('the new event is moved and stretched while its form is open', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1300 })
+  const { x, at } = await column(page, 0)
+  const next = (await page.locator('[data-time-grid-date]').nth(1).boundingBox())!
+  await page.mouse.click(x, at(17.2))
+  const when = page.getByTestId('event-form-when')
+  const preview = page.getByTestId('new-event-preview')
+  await expect(when).toContainText(/(17:00–18:00|5:00 PM–6:00 PM)/)
+  const day = (await when.textContent())!.slice(0, 6)
+
+  const drag = async (from: [number, number], to: [number, number]) => {
+    await page.mouse.move(...from)
+    await page.mouse.down()
+    await page.mouse.move(to[0], to[1], { steps: 6 })
+  }
+
+  await drag([x, at(17.98)], [x, at(19)])
+  await expect(when).toContainText(/(17:00–19:00|5:00 PM–7:00 PM)/)
+  await page.mouse.up()
+  await expect(page.getByTestId('event-form')).toBeVisible()
+
+  await drag([x, at(17.02)], [x, at(16.5)])
+  await page.mouse.up()
+  await expect(when).toContainText(/(16:30–19:00|4:30 PM–7:00 PM)/)
+
+  await drag([x, at(17.5)], [next.x + next.width / 2, at(18.5)])
+  await page.mouse.up()
+  await expect(when).toContainText(/(17:30–20:00|5:30 PM–8:00 PM)/)
+  expect((await when.textContent())!.slice(0, 6)).not.toBe(day)
+  await expect(preview).toContainText(/(17:30–20:00|5:30 PM–8:00 PM)/)
+
+  await drag([next.x + next.width / 2, at(18.5)], [x, at(17.5)])
+  await expect(when).toContainText(day)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(when).toContainText(/(17:30–20:00|5:30 PM–8:00 PM)/)
+  await expect(when).not.toContainText(day)
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('event-form')).toHaveCount(0)
+})
+
+test('the panel has its own color, and the page behind it stays clear and scrolls', async ({ page }) => {
+  const { x, at } = await column(page, 0)
+  await page.mouse.click(x, at(17.2))
+  const colorOf = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(await colorOf('aside:has([data-testid="event-form"])')).not.toBe('rgb(255, 255, 255)')
+  expect(await colorOf('[data-testid="sidebar-overlay"]')).toBe('rgba(0, 0, 0, 0)')
+
+  const top = async () => (await page.getByTestId('new-event-preview').boundingBox())!.y
+  const before = await top()
+  await page.mouse.move(x, 500)
+  await page.mouse.wheel(0, -200)
+  await expect.poll(top).toBeGreaterThan(before + 50)
+})
