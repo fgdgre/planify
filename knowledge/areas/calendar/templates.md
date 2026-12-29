@@ -24,9 +24,9 @@ Any event can become a template. Only its text and length are copied. Google doe
 
 ## Repeating own events
 
-An own event can repeat every day, on chosen days of the week or every month, until a last day. Every date is saved as an event of its own, like Google events are. That way reminders, notes, filters and priority work without a second set of rules. The price is a limit: up to 200 dates and at most a year ahead.
+An own event can repeat every day, on chosen days of the week, every month or every year, until a last day. Every date is saved as an event of its own, like Google events are. That way reminders, notes, filters and priority work without a second set of rules. The price is a limit: up to 200 dates and at most a year ahead. Birthdays and other yearly events can go ten years ahead.
 
-An event on the 31st uses the last day of a shorter month, so no month is left out.
+An event on the 31st uses the last day of a shorter month, so no month is left out. An event on 29 February uses the 28th in other years.
 
 All dates share one note. Twenty empty notes would help nobody.
 

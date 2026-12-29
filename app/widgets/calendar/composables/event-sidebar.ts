@@ -28,7 +28,7 @@ import { API } from '@shared/constants/api'
 import { NEW_NOTE } from '@shared/constants/note-panel'
 import type { EventTemplate } from '@features/event-templates'
 import { MAX_REPEAT_DATES, repeatDates } from '@shared/lib/recurrence'
-import { defaultRepeatUntil, fillFromTemplate } from '../helpers/template'
+import { defaultRepeatUntil, fillFromTemplate, isYearly, latestRepeatUntil, longestRepeatYears } from '../helpers/template'
 import { eventFormErrors, moveEndWithStart } from '../helpers/event-form'
 import { applyTime, dateToTimeStr } from '../helpers/event-time'
 import { useSuggestedNoteTitle } from './note-title'
@@ -411,6 +411,20 @@ export const useEventSidebar = () => {
     await fetchEvents()
   }
 
+  const setRepeat = (rule: string | null) => {
+    if (isYearly(rule) !== isYearly(formData.value.repeat)) formData.value.repeatUntil = defaultRepeatUntil(formData.value.date.start ?? new Date(), rule)
+    formData.value.repeat = rule
+  }
+
+  const lastDayError = (start: Date) => {
+    const { repeat, repeatUntil } = formData.value
+    if (!repeatUntil) return 'Choose the last day.'
+    if (repeatUntil <= latestRepeatUntil(start, repeat)) return ''
+
+    const years = longestRepeatYears(repeat)
+    return `Choose a last day within ${years} ${years === 1 ? 'year' : 'years'}.`
+  }
+
   const applyTemplate = async (template: EventTemplate) => {
     const keepsTime = Boolean(queryValue('eventStart')) && queryValue('eventAllDay') !== 'true'
     activeNoteId.value = null
@@ -733,6 +747,12 @@ export const useEventSidebar = () => {
     const { start, end } = formData.value.date as { start: Date; end: Date }
     const first = allDay ? { start, end } : { start: applyTime(start, startTime), end: applyTime(end, endTime) }
     const isSeries = activeMode.value === 'create' && Boolean(repeat)
+    const wrongLastDay = isSeries && lastDayError(start)
+    if (wrongLastDay) {
+      errorMessages.value = { repeat: wrongLastDay }
+      return
+    }
+
     const dates = isSeries ? repeatDates(first, repeat!, dayToDate(repeatUntil)) : [first]
     if (!dates.length || dates.length > MAX_REPEAT_DATES) {
       errorMessages.value = {
@@ -1047,6 +1067,7 @@ export const useEventSidebar = () => {
     openNotePanel,
     saving,
     selectedEvent,
+    setRepeat,
     showEvent,
     showFooter,
     sidebarTitle,

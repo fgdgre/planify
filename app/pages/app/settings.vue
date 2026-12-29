@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { INTERNAL_SOURCE_ID } from '@entities/calendar'
 import { AccountEmail, SignInWays } from '@features/auth'
-import { ClockSettings, EventColorSettings, PrioritySettings, TimeZoneSettings } from '@features/settings'
+import { ClockSettings, DefaultPriorityField, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
 import { TemplateSettings } from '@features/event-templates'
@@ -75,6 +76,16 @@ watch(() => route.hash, showFeedbackWhenAsked)
             />
           </div>
 
+          <div id="own-events" class="flex scroll-mt-20 flex-col gap-3 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-6 desk:scroll-mt-4">
+            <div>
+              <h3 class="text-base font-medium">Your own events</h3>
+              <p class="mt-1 text-sm text-muted-foreground">
+                Events you create in Planify. They have this priority until you choose another one for an event.
+              </p>
+            </div>
+            <DefaultPriorityField :source-id="INTERNAL_SOURCE_ID" class="w-full shrink-0 tablet:w-36" />
+          </div>
+
           <div id="assistants" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
             <div>
               <h3 class="text-base font-medium">AI assistants</h3>
@@ -99,17 +110,6 @@ watch(() => route.hash, showFeedbackWhenAsked)
             </div>
 
             <EventColorSettings />
-          </div>
-
-          <div id="event-priority" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
-            <div>
-              <h3 class="text-base font-medium">Event priority</h3>
-              <p class="text-sm text-muted-foreground mt-1">
-                The priority events of a calendar have until you choose another one for an event.
-              </p>
-            </div>
-
-            <PrioritySettings />
           </div>
         </section>
 

@@ -48,7 +48,7 @@ export function describeRecurrence(rule: string | null | undefined): string {
 
 export const MAX_REPEAT_DATES = 200
 
-export const REPEAT_FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY'] as const
+export const REPEAT_FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as const
 
 export interface Repeat {
   frequency: (typeof REPEAT_FREQUENCIES)[number]
@@ -104,6 +104,7 @@ export const repeatDates = ({ start, end }: Period, rule: string, until: Date): 
     const step = turn * repeat.interval
     if (repeat.frequency === 'DAILY') return [addDays(start, step)]
     if (repeat.frequency === 'MONTHLY') return [addMonths(start, step)]
+    if (repeat.frequency === 'YEARLY') return [addMonths(start, step * 12)]
     return days.map((day) => addDays(monday, step * 7 + WEEKDAYS.indexOf(day)))
   }
 

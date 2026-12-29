@@ -218,7 +218,7 @@ describe('the event form', () => {
   it('says when a repeating event has too many dates or none', async () => {
     const { errorMessages, formData, handleSubmit } = await openCreate()
     formData.value.repeat = 'RRULE:FREQ=DAILY'
-    formData.value.repeatUntil = '2027-12-22'
+    formData.value.repeatUntil = '2027-12-21'
     await settle()
     await handleSubmit()
     expect(errorMessages.value.repeat).toContain('more than 200 dates')
@@ -240,5 +240,30 @@ describe('the event form', () => {
 
     expect(deleteLaterDates).toHaveBeenCalledWith('e1')
     expect(isOpen.value).toBe(false)
+  })
+
+  it('gives a yearly event some years, and others some months', async () => {
+    const { formData, setRepeat } = await openCreate()
+    setRepeat('RRULE:FREQ=YEARLY')
+    expect(formData.value.repeatUntil).toBe('2031-12-22')
+
+    formData.value.repeatUntil = '2030-12-22'
+    setRepeat('RRULE:FREQ=YEARLY')
+    expect(formData.value.repeatUntil).toBe('2030-12-22')
+
+    setRepeat('RRULE:FREQ=MONTHLY')
+    expect(formData.value.repeatUntil).toBe('2027-03-22')
+  })
+
+  it('refuses a last day that is missing or too far away', async () => {
+    const { errorMessages, formData, handleSubmit, setRepeat } = await openCreate()
+    setRepeat('RRULE:FREQ=MONTHLY')
+    for (const [until, message] of [['', 'Choose the last day'], ['2028-03-01', 'within 1 year']] as const) {
+      formData.value.repeatUntil = until
+      await settle()
+      await handleSubmit()
+      expect(errorMessages.value.repeat).toContain(message)
+    }
+    expect(createSeries).not.toHaveBeenCalled()
   })
 })

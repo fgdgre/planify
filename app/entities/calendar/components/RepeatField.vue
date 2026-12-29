@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { repeatOf, ruleOf, WEEKDAY_LABELS, WEEKDAYS, weekdayOf, type Weekday } from '@shared/lib/recurrence'
+import { REPEAT_FREQUENCIES, repeatOf, ruleOf, WEEKDAY_LABELS, WEEKDAYS, weekdayOf, type Weekday } from '@shared/lib/recurrence'
 
 const CHOICES = [
   { value: 'none', label: 'Does not repeat' },
@@ -7,6 +7,7 @@ const CHOICES = [
   { value: 'WEEKLY-1', label: 'Every week' },
   { value: 'WEEKLY-2', label: 'Every 2 weeks' },
   { value: 'MONTHLY-1', label: 'Every month' },
+  { value: 'YEARLY-1', label: 'Every year' },
 ]
 
 const props = defineProps<{ start?: Date }>()
@@ -19,8 +20,9 @@ const firstDay = computed(() => weekdayOf(props.start ?? new Date()))
 const days = computed<Weekday[]>(() => (repeat.value?.days.length ? repeat.value.days : [firstDay.value]))
 
 const choose = (value: unknown) => {
-  const [frequency, interval] = String(value).split('-')
-  rule.value = frequency === 'DAILY' || frequency === 'WEEKLY' || frequency === 'MONTHLY' ? ruleOf({ frequency, interval: Number(interval), days: days.value }) : null
+  const [name, interval] = String(value).split('-')
+  const frequency = REPEAT_FREQUENCIES.find((known) => known === name)
+  rule.value = frequency ? ruleOf({ frequency, interval: Number(interval), days: days.value }) : null
 }
 
 const toggle = (day: Weekday) => {

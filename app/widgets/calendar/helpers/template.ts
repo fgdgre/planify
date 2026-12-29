@@ -1,5 +1,6 @@
 import type { EventTemplate } from '@features/event-templates'
 import { isPriority, type EventPriority } from '@shared/lib/priority'
+import { repeatOf } from '@shared/lib/recurrence'
 import { applyTime, dateToTimeStr } from './event-time'
 
 export interface TemplateTarget {
@@ -10,13 +11,24 @@ export interface TemplateTarget {
 
 const USUAL_START = '09:00'
 const REPEAT_MONTHS = 3
+const YEARLY_REPEAT_YEARS = 5
+const YEARLY_LONGEST_YEARS = 10
 
 export const toDateField = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
-export const defaultRepeatUntil = (start: Date) => toDateField(new Date(start.getFullYear(), start.getMonth() + REPEAT_MONTHS, start.getDate()))
+export const isYearly = (rule: string | null | undefined) => repeatOf(rule)?.frequency === 'YEARLY'
 
-export const latestRepeatUntil = (start: Date) => toDateField(new Date(start.getFullYear() + 1, start.getMonth(), start.getDate()))
+export const defaultRepeatUntil = (start: Date, rule?: string | null) =>
+  toDateField(
+    isYearly(rule)
+      ? new Date(start.getFullYear() + YEARLY_REPEAT_YEARS, start.getMonth(), start.getDate())
+      : new Date(start.getFullYear(), start.getMonth() + REPEAT_MONTHS, start.getDate()),
+  )
+
+export const longestRepeatYears = (rule: string | null) => (isYearly(rule) ? YEARLY_LONGEST_YEARS : 1)
+
+export const latestRepeatUntil = (start: Date, rule: string | null) => toDateField(new Date(start.getFullYear() + longestRepeatYears(rule), start.getMonth(), start.getDate()))
 
 export const fillFromTemplate = (template: EventTemplate, form: TemplateTarget, keepsTime: boolean) => {
   const day = form.date.start ?? new Date()
@@ -36,6 +48,6 @@ export const fillFromTemplate = (template: EventTemplate, form: TemplateTarget, 
     startTime: dateToTimeStr(start),
     endTime: dateToTimeStr(end),
     repeat: template.recurrence_rule,
-    repeatUntil: defaultRepeatUntil(start),
+    repeatUntil: defaultRepeatUntil(start, template.recurrence_rule),
   }
 }

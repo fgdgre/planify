@@ -40,6 +40,7 @@ const {
   openNotePanel,
   saving,
   selectedEvent,
+  setRepeat,
   showEvent,
   showFooter,
   sidebarTitle,
@@ -244,7 +245,7 @@ const handleNoteAction = (action: unknown) => {
         </div>
 
         <div v-if="isNew" class="space-y-2">
-          <RepeatField v-model="formData.repeat" :start="formData.date.start" />
+          <RepeatField :model-value="formData.repeat" @update:model-value="setRepeat" :start="formData.date.start" />
           <div v-if="formData.repeat" class="flex items-center justify-between gap-3">
             <label for="event-repeat-until" class="text-sm font-medium text-foreground">Last day</label>
             <input
@@ -253,7 +254,7 @@ const handleNoteAction = (action: unknown) => {
               type="date"
               required
               :min="formData.date.start && toDateField(formData.date.start)"
-              :max="formData.date.start && latestRepeatUntil(formData.date.start)"
+              :max="formData.date.start && latestRepeatUntil(formData.date.start, formData.repeat)"
               class="block min-h-9 min-w-0 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
               data-testid="event-repeat-until"
             />
