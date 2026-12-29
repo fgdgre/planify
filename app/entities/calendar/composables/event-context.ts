@@ -1,18 +1,9 @@
 import type { Ref } from 'vue'
 import { useDb } from '@shared/api/supabase'
-import { currentTime } from '@shared/api/demo'
 import { API } from '@shared/constants/api'
-import { mapCalendarEventRowToDisplay } from '../helpers'
-import { canClash } from '../helpers/conflicts'
 import { useConflictsStore } from '../stores/conflicts'
+import { useOverlaps, type EventOverlap } from './overlaps'
 import type { CalendarEventDisplay, EventGuest } from '../types'
-
-const MINUTE = 60_000
-
-export interface EventOverlap {
-  event: CalendarEventDisplay
-  minutes: number
-}
 
 interface Move {
   from: string
@@ -22,6 +13,7 @@ interface Move {
 export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefined>) => {
   const supabase = useDb()
   const conflicts = useConflictsStore()
+  const { loadOverlaps } = useOverlaps()
   const guests = ref<EventGuest[]>([])
   const overlaps = ref<EventOverlap[]>([])
   const moved = ref<Move | null>(null)
@@ -29,24 +21,6 @@ export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefin
   const loadGuests = async ({ id }: CalendarEventDisplay) => {
     const { data } = await supabase.from(API.TABLES.EVENT_GUESTS).select('*').eq('event_id', id).order('email')
     return data ?? []
-  }
-
-  const loadOverlaps = async (shown: CalendarEventDisplay): Promise<EventOverlap[]> => {
-    if (!canClash(shown, currentTime())) return []
-
-    const { data } = await supabase
-      .from(API.TABLES.CALENDAR_EVENTS)
-      .select('*')
-      .lte('start_at', shown.end_at)
-      .gte('end_at', shown.start_at)
-      .order('start_at')
-
-    return (data ?? []).map(mapCalendarEventRowToDisplay).flatMap((other) => {
-      if (other.meeting_key === shown.meeting_key || !canClash(other, currentTime())) return []
-
-      const shared = Math.min(Date.parse(other.end_at), Date.parse(shown.end_at)) - Math.max(Date.parse(other.start_at), Date.parse(shown.start_at))
-      return shared > 0 ? [{ event: other, minutes: Math.round(shared / MINUTE) }] : []
-    })
   }
 
   const loadMove = async (shown: CalendarEventDisplay): Promise<Move | null> => {

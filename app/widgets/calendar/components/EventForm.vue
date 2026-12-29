@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EventNoteTile, RepeatField } from '@entities/calendar'
+import { EventNoteTile, RepeatField, type CalendarEventDisplay } from '@entities/calendar'
 import type { EventTemplate } from '@features/event-templates'
 import type { Note } from '@shared/types/note'
 import { PRIORITY_ITEMS, priorityLabel, type EventPriority } from '@shared/lib/priority'
@@ -7,6 +7,7 @@ import { describeRecurrence } from '@shared/lib/recurrence'
 import { latestRepeatUntil, toDateField } from '../helpers/template'
 import { whenLabel, withEndTime } from '../helpers/event-time'
 import type { EventSidebarFormData } from '../composables/event-sidebar'
+import EventFormOverlap from './EventFormOverlap.vue'
 import EventFormRow from './EventFormRow.vue'
 
 type Section = 'template' | 'when' | 'repeat' | 'priority'
@@ -18,6 +19,7 @@ const props = defineProps<{
   errors: Record<string, string>
   isNew: boolean
   isOneDate: boolean
+  event?: CalendarEventDisplay | null
   notes: Note[]
   hasOpenNote: boolean
   defaultPriority: EventPriority
@@ -112,6 +114,7 @@ const setPriority = (value: string) => {
         <p v-if="errors.time" class="text-sm text-error" role="alert" data-testid="event-time-error">{{ errors.time }}</p>
       </div>
     </EventFormRow>
+    <EventFormOverlap :form="form" :event="event" />
     <p v-if="isOneDate" class="pb-2 pl-[30px] text-sm text-black/60" data-testid="event-one-date">You are changing this date only.</p>
 
     <EventFormRow v-if="isNew" icon="lucide:repeat" :summary="repeatSummary" :is-empty="!form.repeat" :is-open="isOpen('repeat')" test-id="event-form-repeat" @toggle="toggle('repeat')">

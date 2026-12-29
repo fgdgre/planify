@@ -4,7 +4,7 @@ import type { CalendarEventDisplay } from '../types'
 
 export const matters = (one: EventPriority, two: EventPriority) => Math.sign(PRIORITIES.indexOf(two) - PRIORITIES.indexOf(one))
 
-export const canClash = (event: CalendarEventDisplay, now: Date) =>
+export const canClash = (event: Pick<CalendarEventDisplay, 'all_day' | 'cancelled' | 'declined' | 'end_at'>, now: Date) =>
   !event.all_day && !event.cancelled && !event.declined && Date.parse(event.end_at) > now.getTime()
 
 export const conflictingIds = (events: CalendarEventDisplay[], kept: Set<string>, now: Date) => {

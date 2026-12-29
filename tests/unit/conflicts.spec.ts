@@ -1,6 +1,6 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeClient } from '@shared/api/demo/fake-client'
 import { createSeed } from '@shared/api/demo/seed'
@@ -17,6 +17,7 @@ vi.mock('@entities/google-account', () => ({ useGoogleCalendarStore: () => ({ ac
 const { conflictingIds, conflictAdvice } = await import('@entities/calendar/helpers/conflicts')
 const { useConflicts } = await import('@entities/calendar/composables/conflicts')
 const { mapCalendarEventRowToDisplay } = await import('@entities/calendar/helpers')
+const { default: EventFormOverlap } = await import('../../app/widgets/calendar/components/EventFormOverlap.vue')
 const { default: EventConflict } = await import('@entities/calendar/components/EventConflict.vue')
 
 const at = (hour: number, minute = 0) => new Date(2098, 0, 6, hour, minute).toISOString()
@@ -26,6 +27,11 @@ const NOW = new Date(at(8))
 
 const call = event('call', at(11), at(12))
 const sync = event('sync', at(11, 30), at(12, 30))
+
+vi.mock('@entities/calendar', async () => ({
+  ...(await import('@entities/calendar/composables/conflicts')),
+  ...(await import('@entities/calendar/composables/overlaps')),
+}))
 
 describe('events at the same time', () => {
   const ids = (events: CalendarEventDisplay[], kept: string[] = [], now = NOW) => [...conflictingIds(events, new Set(kept), now)].sort()
@@ -121,5 +127,47 @@ describe('the box in the event panel', () => {
     expect(kept.find('[data-testid="conflict-this"]').exists()).toBe(false)
     await kept.get('[data-testid="conflict-undo"]').trigger('click')
     expect(kept.emitted('keep')).toEqual([[false]])
+  })
+})
+
+describe('the warning in the event form', () => {
+  const day = new Date()
+  day.setDate(day.getDate() + 60)
+  const form = (over = {}) => ({ date: { start: day, end: day }, all_day: false, startTime: '10:00', endTime: '11:00', repeat: null, ...over })
+  const time = (hour: number, minute = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute).toISOString()
+
+  beforeEach(async () => {
+    setActivePinia(createPinia())
+    db = createFakeClient(createSeed(new Date()))
+    await db.from('calendar_events').insert([
+      { id: 'saved', title: 'Budget call', start_at: time(10, 30), end_at: time(11, 30), user_id: 'u', is_internal: true },
+      { id: 'other', title: 'Lunch', start_at: time(12), end_at: time(13), user_id: 'u', is_internal: true },
+    ])
+  })
+
+  const show = async (over = {}, event: CalendarEventDisplay | null = null) => {
+    const warning = mount(EventFormOverlap, { props: { form: form(over) as never, event }, global: { stubs: { SupaIcon: true } } })
+    const settle = () => vi.waitFor(async () => { await flushPromises(); expect(warning.vm.isReady).toBe(true) })
+    await settle()
+    return { warning, settle }
+  }
+
+  it('names what the chosen time overlaps, and follows the time', async () => {
+    const { warning, settle } = await show()
+    expect(warning.text()).toBe('Overlaps Budget call by 30 min')
+
+    await warning.setProps({ form: form({ startTime: '12:15', endTime: '13:15' }) as never })
+    await settle()
+    expect(warning.text()).toBe('Overlaps Lunch by 45 min')
+    await warning.setProps({ form: form({ startTime: '10:00', endTime: '13:00', repeat: 'RRULE:FREQ=DAILY' }) as never })
+    await settle()
+    expect(warning.text()).toBe('Overlaps Budget call by 60 min and Lunch by 60 min on the first date')
+  })
+
+  it('is quiet for free time, whole days and the event itself', async () => {
+    expect((await show({ startTime: '08:00', endTime: '09:00' })).warning.text()).toBe('')
+    expect((await show({ all_day: true })).warning.text()).toBe('')
+    expect((await show({ endTime: '' })).warning.text()).toBe('')
+    expect((await show({}, event('saved', time(10, 30), time(11, 30)))).warning.text()).toBe('')
   })
 })

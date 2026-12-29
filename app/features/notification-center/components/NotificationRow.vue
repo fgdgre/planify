@@ -30,8 +30,8 @@ defineEmits<{ open: []; read: [] }>()
             <template v-if="change.before"><s>{{ change.before }}</s>{{ ' ' }}</template>
             {{ [change.when, change.priority, change.repeats, change.dates, change.author].filter(Boolean).join(', ') }}
           </span>
-          <span v-if="change.advice" class="block text-sm leading-5 wrap-anywhere text-black/60">{{ change.advice }}</span>
-          <span v-else-if="source" class="flex items-center gap-1.5 text-sm leading-5 text-black/60">
+          <span v-if="change.advice" class="block text-sm leading-5 wrap-anywhere whitespace-pre-line text-warning-deep" data-testid="notification-conflict">{{ change.advice }}</span>
+          <span v-if="source && !change.isPair" class="flex items-center gap-1.5 text-sm leading-5 text-black/60">
             <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: source.color }" />
             <span class="truncate">{{ source.label }}</span>
           </span>

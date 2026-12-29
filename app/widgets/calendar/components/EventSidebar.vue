@@ -218,6 +218,7 @@ const handleNoteAction = (action: unknown) => {
         v-model="formData"
         :errors="errorMessages"
         :is-new="isNew"
+        :event="isNew ? null : selectedEvent"
         :is-one-date="!isNew && Boolean(selectedEvent?.repeats)"
         :notes="isNotePanelOpen ? [] : eventNotes"
         :has-open-note="isNotePanelOpen"

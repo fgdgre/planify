@@ -21,11 +21,21 @@ for (const width of [390, 1280]) {
   })
 }
 
-test('a conflict is one line of news, and its switch is in Settings', async ({ page }) => {
+test('an invitation says what it overlaps, and the switch is in Settings', async ({ page }) => {
   await page.goto('/demo/notifications')
-  await page.getByRole('button', { name: /Client call and Design sync/ }).first().click()
+  await page.getByRole('button', { name: /Design sync.*Overlaps "Client call"/s }).first().click()
   await expect(page.getByTestId('event-overlap')).toBeVisible()
 
   await page.goto('/demo/settings')
   await expect(page.getByText('Events at the same time').first()).toBeAttached()
+})
+
+test('the form warns before the event is saved', async ({ page }) => {
+  await page.goto('/demo/calendar?action=create')
+  await page.getByTestId('event-form-when').click()
+  await page.getByLabel('Start time').fill('16:30')
+  await page.getByLabel('End time').fill('17:30')
+  await expect(page.getByTestId('event-form-overlap')).toHaveText('Overlaps Dentist by 30 min')
+  await page.getByLabel('Start time').fill('19:00')
+  await expect(page.getByTestId('event-form-overlap')).toHaveCount(0)
 })

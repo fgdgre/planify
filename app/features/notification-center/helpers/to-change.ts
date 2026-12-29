@@ -22,6 +22,7 @@ export interface Change {
   dates: string | null
   priority: string | null
   advice: string | null
+  isPair: boolean
 }
 
 const ACTIONS: Record<string, string> = {
@@ -79,7 +80,8 @@ export const toChange = (notification: AppNotification, now: Date): Change => {
     author: notification.author_name,
     repeats: notification.recurring_event_id ? describeRecurrence(notification.recurrence_rule) : null,
     dates,
-    advice: type === 'event_conflict' ? notification.description?.split('\n')[0] ?? null : null,
+    isPair: type === 'event_conflict',
+    advice: type === 'event_conflict' ? notification.description?.split('\n')[0] ?? null : notification.conflict ?? null,
     priority: isPriority(shown) && shown !== DEFAULT_PRIORITY ? priorityLabel(shown) : null,
   }
 }
