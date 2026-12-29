@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planDay, upNext, weekOf } from '@entities/calendar/helpers/day-plan'
+import { pairKeyOf } from '@shared/lib/conflict-key'
 import type { CalendarEvent } from '@shared/types/calendar-event'
 
 const at = (hour: number, minute = 0, day = 22) => new Date(2026, 11, day, hour, minute)
@@ -34,6 +35,11 @@ describe('planDay', () => {
     const { events } = planDay(day, NOW)
 
     expect(events.map(({ overlaps }) => overlaps)).toEqual([null, null, { title: 'call', minutes: 30 }, null])
+  })
+
+  it('is quiet about a pair the person keeps', () => {
+    const kept = new Set([pairKeyOf('sync', 'call')])
+    expect(planDay(day, NOW, kept).events.every(({ overlaps }) => !overlaps)).toBe(true)
   })
 
   it('does not warn about conflicts that are over, declined or whole days', () => {

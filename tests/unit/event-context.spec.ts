@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createFakeClient } from '@shared/api/demo/fake-client'
@@ -6,6 +7,7 @@ import { createSeed } from '@shared/api/demo/seed'
 import type { CalendarEventDisplay } from '@entities/calendar'
 
 for (const [name, value] of Object.entries({ computed, ref, watch })) vi.stubGlobal(name, value)
+setActivePinia(createPinia())
 const seed = createSeed(new Date(Date.now() + 86_400_000))
 const db = createFakeClient(seed)
 vi.mock('@shared/api/supabase', () => ({ useDb: () => db }))
@@ -22,7 +24,7 @@ describe('what surrounds an event', () => {
     await flushPromises()
 
     expect(guests.value.map((guest) => guest.name)).toContain('Jordan Lee')
-    expect(overlaps.value).toEqual([{ id: shown('Design sync').id, title: 'Design sync', minutes: 30 }])
+    expect(overlaps.value).toMatchObject([{ event: { id: shown('Design sync').id, title: 'Design sync' }, minutes: 30 }])
   })
 
   it('a declined or cancelled event overlaps nothing', async () => {

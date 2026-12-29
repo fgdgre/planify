@@ -3,7 +3,7 @@ kind: feature
 state: draft
 title: Two events at the same time
 words: [conflict, clash, double booked, two meetings, collision, keep both, which meeting matters more, overlapping meetings, warn me, two calls, weekly meetings that clash]
-covers: [supabase/migrations/20261229150000_event_conflicts.sql, app/shared/lib/conflict-key.ts]
+covers: [supabase/migrations/20261229150000_event_conflicts.sql, app/shared/lib/conflict-key.ts, app/entities/calendar/helpers/conflicts.ts, app/entities/calendar/components/EventConflict.vue]
 relates: [calendar.priority, calendar.no-google-writes, notifications.feed, platform.background-jobs]
 sources: [147]
 ---
@@ -23,6 +23,10 @@ Keep the event with the higher priority. With the same priority Planify does not
 ## One change, one message
 
 A conflict is part of the news about the event that caused it: "New event", "Invitation" or "Moved" says what the event overlaps. Two messages about one change were tried first and felt like noise. There is a message of its own only when there is no such news: the person moved their own event, changed an answer, has read the news already or has switched it off. A click on it opens the event that would have to go, because that is the one to decide about.
+
+## Where it is shown
+
+Both events have a mark in the calendar. The panel of an event names the other one and asks which matters more. An answer changes the priority of these events on this date only. "Keep both" turns the warning into one quiet line, also on Home, and can be taken back there.
 
 ## One message for a pair
 

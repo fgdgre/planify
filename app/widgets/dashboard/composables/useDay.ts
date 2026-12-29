@@ -18,6 +18,7 @@ import {
   useCalendar,
   useCalendarFiltersStore,
   useCalendarStore,
+  useConflicts,
   useEventLinks,
   weekOf,
   type PlannedEvent,
@@ -49,6 +50,7 @@ export const useDay = () => {
   const { nameOf } = useAccountNames()
   const { priorityOf: priorityOfEvent } = usePriorities()
   const { meetingLinkOf, originalLinkOf } = useEventLinks()
+  const { kept, load: loadKept } = useConflicts()
   const supabase = useDb()
   const route = useRoute()
   const router = useRouter()
@@ -58,7 +60,7 @@ export const useDay = () => {
   const links = ref<{ note_id: string; calendar_event_id: string }[]>([])
 
   const events = computed(() => allEvents.value.filter((event) => isEventVisible(event, hiddenSources.value)))
-  const day = computed(() => planDay(events.value, now.value))
+  const day = computed(() => planDay(events.value, now.value, kept.value))
   const next = computed(() => upNext(events.value, now.value))
   const week = computed(() => weekOf(events.value, now.value))
 
@@ -138,7 +140,7 @@ export const useDay = () => {
   const load = async () => {
     if (!user.value) return
 
-    await Promise.all([fetchConnectedAccounts(), preferences.value ? null : getUserPreferences(user.value.id)])
+    await Promise.all([loadKept(), fetchConnectedAccounts(), preferences.value ? null : getUserPreferences(user.value.id)])
     await loadEvents()
     await loadNotes()
   }

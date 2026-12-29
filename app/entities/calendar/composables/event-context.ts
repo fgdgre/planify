@@ -1,13 +1,15 @@
 import type { Ref } from 'vue'
 import { useDb } from '@shared/api/supabase'
 import { API } from '@shared/constants/api'
+import { mapCalendarEventRowToDisplay } from '../helpers'
+import { canClash } from '../helpers/conflicts'
+import { useConflictsStore } from '../stores/conflicts'
 import type { CalendarEventDisplay, EventGuest } from '../types'
 
 const MINUTE = 60_000
 
 export interface EventOverlap {
-  id: string
-  title: string
+  event: CalendarEventDisplay
   minutes: number
 }
 
@@ -18,6 +20,7 @@ interface Move {
 
 export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefined>) => {
   const supabase = useDb()
+  const conflicts = useConflictsStore()
   const guests = ref<EventGuest[]>([])
   const overlaps = ref<EventOverlap[]>([])
   const moved = ref<Move | null>(null)
@@ -28,7 +31,7 @@ export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefin
   }
 
   const loadOverlaps = async (shown: CalendarEventDisplay): Promise<EventOverlap[]> => {
-    if (shown.all_day || shown.cancelled || shown.declined || Date.parse(shown.end_at) <= Date.now()) return []
+    if (!canClash(shown, new Date())) return []
 
     const { data } = await supabase
       .from(API.TABLES.CALENDAR_EVENTS)
@@ -37,12 +40,11 @@ export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefin
       .gte('end_at', shown.start_at)
       .order('start_at')
 
-    return (data ?? []).flatMap((other) => {
-      const isSameMeeting = other.id === shown.id || (other.ical_uid && other.ical_uid === shown.ical_uid)
-      if (isSameMeeting || other.all_day || other.status === 'cancelled' || other.response_status === 'declined') return []
+    return (data ?? []).map(mapCalendarEventRowToDisplay).flatMap((other) => {
+      if (other.meeting_key === shown.meeting_key || !canClash(other, new Date())) return []
 
       const shared = Math.min(Date.parse(other.end_at), Date.parse(shown.end_at)) - Math.max(Date.parse(other.start_at), Date.parse(shown.start_at))
-      return shared > 0 ? [{ id: other.id, title: other.title?.trim() || '(No title)', minutes: Math.round(shared / MINUTE) }] : []
+      return shared > 0 ? [{ event: other, minutes: Math.round(shared / MINUTE) }] : []
     })
   }
 
@@ -75,6 +77,12 @@ export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefin
     overlaps.value = others
     moved.value = move
   }, { immediate: true })
+
+  watch(() => conflicts.version, async () => {
+    const shown = event.value
+    const others = shown ? await loadOverlaps(shown) : []
+    if (event.value === shown) overlaps.value = others
+  })
 
   return { guests, overlaps, moved }
 }

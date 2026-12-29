@@ -252,6 +252,7 @@ describe('useTelegramLink', () => {
       'Moved events',
       'Cancelled events on',
       'Deleted events',
+      'Events at the same time',
       'Account connected',
       'Account disconnected',
       'Broken connections',

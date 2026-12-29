@@ -15,11 +15,15 @@ vi.mock('@entities/google-account', () => ({ useGoogleCalendarStore: () => ({ ac
 const context = { guests: ref<unknown[]>([]), overlaps: ref<unknown[]>([]), moved: ref<unknown>(null) }
 vi.mock('@entities/calendar/composables/event-context', () => ({ useEventContext: () => context }))
 
+const prefer = vi.fn(async () => true)
+const keepBoth = vi.fn(async () => true)
+vi.mock('@entities/calendar/composables/conflicts', () => ({ useConflicts: () => ({ isKept: () => false, loadOnce: async () => {}, keepBoth, prefer }) }))
+
 const { default: EventDetailsPanel } = await import('@entities/calendar/components/EventDetailsPanel.vue')
 const { default: EventActions } = await import('@entities/calendar/components/EventActions.vue')
 
 const event = (over: Partial<CalendarEventDisplay> = {}): CalendarEventDisplay => ({
-  id: 'e1', title: 'Studio review', start_at: '2098-10-22T10:00:00.000Z', end_at: '2098-10-22T11:00:00.000Z', all_day: false, source: 'google', sourceAccountId: 'acc-home', ...over,
+  id: 'e1', meeting_key: 'e1', title: 'Studio review', start_at: '2098-10-22T10:00:00.000Z', end_at: '2098-10-22T11:00:00.000Z', all_day: false, source: 'google', sourceAccountId: 'acc-home', ...over,
 })
 const note = { id: 'n1', title: 'Existing note', content: '<p>x</p>' } as never
 
@@ -60,14 +64,28 @@ describe('the event panel', () => {
   })
 
   it('warns about an overlap and says where a meeting was before', async () => {
-    context.overlaps.value = [{ id: 'e2', title: 'Design sync', minutes: 30 }]
+    context.overlaps.value = [{ event: event({ id: 'e2', meeting_key: 'e2', title: 'Design sync', priority: 'high' }), minutes: 30 }]
     context.moved.value = { from: '2098-10-21T00:00:00Z', allDay: true }
     const panel = mountPanel()
 
-    expect(panel.get('[data-testid="event-overlap"]').text()).toMatch(/Overlaps\s*Design sync\s*by 30 min/)
+    expect(panel.get('[data-testid="event-overlap"]').text()).toMatch(/Overlaps\s*Design sync\s*by 30 min.*Design sync” has the higher priority/s)
     expect(panel.get('[data-testid="event-moved"]').text()).toContain('21 Oct')
     await panel.get('[data-testid="event-overlap"] button').trigger('click')
     expect(panel.emitted('showEvent')).toEqual([['e2']])
+  })
+
+  it('changes the priority of the pair and tells the page about it', async () => {
+    const other = event({ id: 'e2', meeting_key: 'e2', title: 'Design sync', priority: 'high' })
+    context.overlaps.value = [{ event: other, minutes: 30 }]
+    const EventConflict = { name: 'EventConflict', emits: ['prefer', 'keep'], template: '<i />' }
+    const panel = mount(EventDetailsPanel, { props: { selectedEvent: event() }, global: { stubs: { SupaIcon: true, EventConflict } } })
+    const box = panel.getComponent({ name: 'EventConflict' })
+
+    await box.vm.$emit('prefer', 'this')
+    await vi.waitFor(() => expect(panel.emitted('preferred')).toEqual([['high']]))
+    expect(prefer).toHaveBeenCalledWith(event(), other, 'high')
+    await box.vm.$emit('keep', true)
+    expect(keepBoth).toHaveBeenCalledWith(event(), other, true)
   })
 })
 

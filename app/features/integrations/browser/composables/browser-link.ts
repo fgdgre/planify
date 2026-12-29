@@ -11,6 +11,7 @@ const TYPES = [
   'event_moved',
   'event_cancelled',
   'event_deleted',
+  'event_conflict',
   'account_connected',
   'account_disconnected',
   'account_reconnect',

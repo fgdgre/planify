@@ -23,6 +23,7 @@ vi.mock('@entities/calendar/composables/event-context', async () => {
   const { ref: box } = await import('vue')
   return { useEventContext: () => ({ guests: box([]), overlaps: box([]), moved: box(null) }) }
 })
+vi.mock('@entities/calendar/composables/conflicts', () => ({ useConflicts: () => ({ loadOnce: async () => {} }) }))
 vi.mock('@entities/google-account', () => ({
   useGoogleCalendarStore: () => ({ accounts: [] }),
   useGoogleAccounts: () => ({ fetchConnectedAccounts: async () => {} }),
@@ -44,7 +45,7 @@ const { default: NotesItem } = await import('../../app/features/notes/components
 const ZONES = ['Europe/Warsaw', 'UTC', 'America/New_York']
 
 const event = (source: 'internal' | 'google', start: string, end: string) => ({
-  id: 'e1', title: 'Trip', start_at: start, end_at: end, all_day: true, source,
+  id: 'e1', meeting_key: 'e1', title: 'Trip', start_at: start, end_at: end, all_day: true, source,
 })
 
 const gridDays = (item: ReturnType<typeof event>) => {

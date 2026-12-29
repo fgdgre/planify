@@ -46,6 +46,7 @@ const {
   showFooter,
   sidebarTitle,
   submitLabel,
+  takePriority,
   unlinkNoteFromEvent,
 } = useEventSidebar()
 
@@ -89,7 +90,7 @@ const pickTemplate = (id: unknown) => {
   void applyTemplate(template)
 }
 
-const { defaultOf } = usePriorities()
+const { defaultOf, priorityOf } = usePriorities()
 const defaultPriority = computed(() => defaultOf(selectedEvent.value ? sourceIdOf(selectedEvent.value) : INTERNAL_SOURCE_ID))
 const formKey = computed(() => `${activeMode.value}-${selectedEvent.value?.id ?? ''}`)
 const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
@@ -238,6 +239,7 @@ const handleNoteAction = (action: unknown) => {
         :event-notes="eventNotes"
         :source="source"
         :default-priority="defaultPriority"
+        :priority-of="priorityOf"
         :open-note-id="isNotePanelOpen ? formData.noteId : null"
         :show-add-note="!isNotePanelOpen"
         @note-click="openNote"
@@ -245,6 +247,7 @@ const handleNoteAction = (action: unknown) => {
         @show-person="showPerson"
         @show-event="showEvent"
         @set-priority="changePriority"
+        @preferred="takePriority"
       />
     </template>
 
