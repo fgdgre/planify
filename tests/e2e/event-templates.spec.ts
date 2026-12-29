@@ -45,5 +45,21 @@ test('both parts of the panel header reach from its top to its line', async ({ p
   await page.getByRole('menuitem', { name: 'Client call' }).click()
 
   const part = page.getByTestId('split-sidebar-context-header').last()
-  await expect(part).toHaveCSS('height', '55px')
+  await expect(part).toHaveCSS('height', '63px')
 })
+
+for (const width of [390, 1280]) {
+  test(`the line under the header of a panel meets the line of the page at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+
+    for (const [path, button] of [['/demo/calendar', 'New Event'], ['/demo/notes', 'Create Note']] as const) {
+      await page.goto(path)
+      await page.getByRole('button', { name: button }).first().click()
+      const panel = page.getByTestId('sidebar-title-wrapper').filter({ has: page.getByTestId('split-sidebar-context-header') })
+      await expect(panel.filter({ hasText: /(New event|Create note|New note)/i }).first()).toBeInViewport()
+
+      const line = (box: { y: number; height: number } | null) => box!.y + box!.height
+      expect(line(await panel.filter({ hasText: /(New event|Create note|New note)/i }).first().boundingBox())).toBe(line(await page.getByTestId('page-header').boundingBox()))
+    }
+  })
+}

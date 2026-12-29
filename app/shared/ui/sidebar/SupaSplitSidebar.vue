@@ -62,7 +62,7 @@ const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0
     :ui="{
       wrapper: isMobile ? 'w-full max-w-full' : expanded ? expandedWrapperClass : compactWrapperClass,
       mainContent: 'w-full p-0',
-      title: 'h-14 border-b border-border p-0',
+      title: 'h-16 border-b border-border p-0',
       footer: isMobile ? 'h-min flex-0' : 'h-min flex-0 px-4',
     }"
   >
