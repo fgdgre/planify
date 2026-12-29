@@ -10,7 +10,7 @@ export interface NotesFilter {
 }
 
 export const NOTES_PAGE_SIZE = 20
-export const NOTES_PREVIEW_SIZE = 4
+export const NOTES_PREVIEW_SIZE = 6
 
 const noTotals = (): Record<NoteSection, number> => ({ coming: 0, past: 0, alone: 0 })
 const noLists = (): Record<NoteSection, NoteCard[]> => ({ coming: [], past: [], alone: [] })

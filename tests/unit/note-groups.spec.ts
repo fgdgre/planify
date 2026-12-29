@@ -23,13 +23,13 @@ describe('groups of notes', () => {
     db = createFakeClient(seed)
   })
 
-  it('shows the first four of each group, and says how many there are', async () => {
+  it('shows the first six of each group, and says how many there are', async () => {
     const { refresh } = useNoteGroups()
     await refresh()
     const store = useNotesStore()
 
     expect(store.totals.alone).toBe(33)
-    expect(store.lists.alone).toHaveLength(4)
+    expect(store.lists.alone).toHaveLength(6)
     expect(store.totalOfAll).toBe(37)
   })
 

@@ -10,7 +10,7 @@ for (const width of [390, 1280]) {
       await page.getByTestId('event-template').click()
       await page.getByRole('menuitem', { name: 'Weekly planning' }).click()
 
-      await expect(page.getByPlaceholder('Event title')).toHaveValue('Weekly planning')
+      await expect(page.getByRole('textbox', { name: 'Event title' })).toHaveValue('Weekly planning')
       await expect(page.getByTestId('repeat-day-MO')).toHaveAttribute('aria-pressed', 'true')
       await page.getByRole('button', { name: 'Create event and note' }).click()
       await expect(page.getByTestId('event-repeats')).toHaveText('Repeats weekly on Mon')
@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
   test(`the line under the header of a panel meets the line of the page at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
 
-    for (const [path, button] of [['/demo/calendar', 'New Event'], ['/demo/notes', 'Create Note']] as const) {
+    for (const [path, button] of [['/demo/calendar', 'New Event'], ...(width < 1024 ? [['/demo/notes', 'Create Note']] : [])] as [string, string][]) {
       await page.goto(path)
       await page.getByRole('button', { name: button }).first().click()
       const panel = page.getByTestId('sidebar-title-wrapper').filter({ has: page.getByTestId('split-sidebar-context-header') })

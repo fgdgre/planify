@@ -14,6 +14,10 @@ A click on an event opens a panel. It says when the event is, which account it c
 
 The panel has one filled button that fits the moment: remove a cancelled event, join a call that is not over, edit an own event, or add the first note. Everything else is quiet. Several strong buttons side by side made people read all of them each time.
 
+## The form of an own event
+
+Only the title and one line with the date and time are always there. Place, description, repeat, priority and a note are small buttons until somebody needs them, and a filled one always shows. With everything open at once the form had ten fields, and most events need two. Tabs were no answer: they hide what is filled in, and a mistake can be on a tab nobody sees.
+
 ## Notes beside the event
 
 A click on a note opens it in a wide part on the left, and the event stays on the right. Long notes need the room. On a phone the note takes the whole screen.

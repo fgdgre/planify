@@ -20,6 +20,7 @@ const props = withDefaults(
     cancelLabel?: string
     saving?: boolean
     preventClose?: boolean
+    clearOverlay?: boolean
     compactWrapperClass?: string
     expandedWrapperClass?: string
     mainClass?: string
@@ -57,6 +58,7 @@ const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0
     position="right"
     theme="white"
     :overlay="!isMobile"
+    :clear-overlay="clearOverlay"
     no-padding
     :prevent-close="preventClose"
     :ui="{

@@ -100,8 +100,6 @@ export const useCalendarApp = () => {
   const focusedEventId = ref<string | null>(typeof route.query.focus === 'string' ? route.query.focus : null)
   const focusedTitle = ref<string | null>(null)
 
-  let dragStartDateTime: Temporal.ZonedDateTime | null = null
-
   const replaceCalendarQuery = async (updates: Record<string, string | null | undefined>) => {
     const query = { ...route.query }
 
@@ -192,25 +190,10 @@ export const useCalendarApp = () => {
           openEventView(storeEvent)
         }
       },
-      onMouseDownDateTime(dateTime) {
-        dragStartDateTime = dateTime
-      },
       onClickDateTime(dateTime) {
-        let start: Date
-        let end: Date
-
-        if (dragStartDateTime && !dragStartDateTime.equals(dateTime)) {
-          const a = dragStartDateTime.toInstant().epochMilliseconds
-          const b = dateTime.toInstant().epochMilliseconds
-          start = new Date(Math.min(a, b))
-          end = new Date(Math.max(a, b))
-        } else {
-          start = new Date(dateTime.toInstant().epochMilliseconds)
-          end = new Date(dateTime.add({ hours: 1 }).toInstant().epochMilliseconds)
-        }
-
-        dragStartDateTime = null
-        openEventCreate({ date: { start, end }, all_day: false })
+        const from = dateTime.with({ minute: dateTime.minute < 30 ? 0 : 30, second: 0, millisecond: 0 })
+        const start = new Date(from.epochMilliseconds)
+        openEventCreate({ date: { start, end: new Date(start.getTime() + 60 * 60 * 1000) }, all_day: false })
       },
       onClickDate(date) {
         const d = dayToDate(date.toString())
@@ -350,5 +333,5 @@ export const useCalendarApp = () => {
     eventElement: (id) => findEventElement(calendarRoot(), id),
   })
 
-  return { calendarApp, openEventView, refreshEvents, isRefreshing }
+  return { calendarApp, openEventCreate, openEventView, refreshEvents, isRefreshing }
 }

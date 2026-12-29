@@ -6,6 +6,7 @@ const isOpen = defineModel<boolean>()
 withDefaults(
   defineProps<{
     overlay?: boolean
+    clearOverlay?: boolean
     withCloseButton?: boolean
     testId?: string
     position?: 'left' | 'right'
@@ -44,7 +45,7 @@ watchEffect(() => {
 <template>
   <div
     v-if="overlay && isOpen"
-    :class="[sidebarStyles.overlay()]"
+    :class="[sidebarStyles.overlay({ clear: clearOverlay })]"
     :data-testid="testId ? testId + '-overlay' : 'sidebar-overlay'"
     @click="preventClose ? '' : (isOpen = false)"
   />

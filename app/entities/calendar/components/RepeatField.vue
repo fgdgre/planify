@@ -10,7 +10,7 @@ const CHOICES = [
   { value: 'YEARLY-1', label: 'Every year' },
 ]
 
-const props = defineProps<{ start?: Date }>()
+const props = defineProps<{ start?: Date; bare?: boolean }>()
 
 const rule = defineModel<string | null>({ required: true })
 
@@ -36,10 +36,11 @@ const toggle = (day: Weekday) => {
   <div class="space-y-2" data-testid="repeat-field">
     <SupaDropdown
       :model-value="chosen"
-      label="Repeat"
+      :label="bare ? undefined : 'Repeat'"
+      :no-shadow="bare"
       :items="CHOICES"
       menu-align="start"
-      :ui="{ trigger: 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000' }"
+      :ui="{ trigger: bare ? 'border-0 px-0 bg-transparent pointer-coarse:min-h-11' : 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000' }"
       test-id="repeat-menu"
       @update:model-value="choose"
     />

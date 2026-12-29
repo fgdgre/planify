@@ -30,12 +30,12 @@ import type { EventTemplate } from '@features/event-templates'
 import { MAX_REPEAT_DATES, repeatDates } from '@shared/lib/recurrence'
 import { defaultRepeatUntil, fillFromTemplate, isYearly, latestRepeatUntil, longestRepeatYears } from '../helpers/template'
 import { eventFormErrors, moveEndWithStart } from '../helpers/event-form'
-import { applyTime, dateToTimeStr } from '../helpers/event-time'
+import { applyTime, dateToTimeStr, nextHalfHour } from '../helpers/event-time'
 import { useSuggestedNoteTitle } from './note-title'
 
 type EventSidebarMode = 'view' | 'edit' | 'create'
 
-interface EventSidebarFormData {
+export interface EventSidebarFormData {
   title: string
   description: string
   location: string
@@ -90,7 +90,7 @@ const isoToDate = (iso?: string): Date | undefined => {
 }
 
 const defaultFormData = (start?: Date, end?: Date, allDay = false): EventSidebarFormData => {
-  const fallbackStart = start ?? new Date()
+  const fallbackStart = start ?? nextHalfHour(new Date())
   const fallbackEnd = end ?? new Date(fallbackStart.getTime() + 60 * 60 * 1000)
 
   return {

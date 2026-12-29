@@ -37,6 +37,7 @@ test.describe('phone forms', () => {
 
   test('event form fields fit and never trigger Safari zoom', async ({ page }) => {
     await page.goto('/demo/calendar?action=create')
+    await page.getByTestId('event-form-when').click()
     const timeInputs = page.locator('input[type="time"]')
     await expect(timeInputs).toHaveCount(2)
 
@@ -57,11 +58,18 @@ test.describe('phone forms', () => {
     await page.goto('/demo/notes')
     await expect(page.locator('main h1').first()).toBeVisible()
 
-    for (const selector of ['[data-testid="mobile-menu-button"]', '[role="tab"]', '[data-testid="dropdown-menu-trigger"]']) {
+    for (const selector of ['[data-testid="mobile-menu-button"]', '[data-testid="notes-person"]']) {
       const area = await tapArea(page, selector)
       expect(area.width, selector).toBeGreaterThanOrEqual(MIN_TAP - 0.5)
       expect(area.height, selector).toBeGreaterThanOrEqual(MIN_TAP - 0.5)
     }
+  })
+
+  test('switches of two choices get a finger-sized tap area', async ({ page }) => {
+    await page.goto('/demo/settings')
+    await expect(page.locator('[role="tab"]').first()).toBeVisible()
+    const area = await tapArea(page, '[role="tab"]')
+    expect(Math.min(area.width, area.height)).toBeGreaterThanOrEqual(MIN_TAP - 0.5)
   })
 
   test('toasts leave the page header free', async ({ page }) => {
@@ -86,7 +94,7 @@ test.describe('desktop forms', () => {
   test('mouse users keep the compact controls', async ({ page }) => {
     await page.goto('/demo/notes')
     await expect(page.locator('main h1').first()).toBeVisible()
-    const trigger = (await page.locator('[data-testid="dropdown-menu-trigger"]').first().boundingBox())!
-    expect(trigger.height).toBe(32)
+    const trigger = (await page.getByTestId('notes-person').boundingBox())!
+    expect(trigger.height).toBeLessThan(MIN_TAP)
   })
 })

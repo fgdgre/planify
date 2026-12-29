@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { EventActions, EventDetailsPanel, EventNoteTile, INTERNAL_SOURCE_ID, RepeatField, firstDayOf, sourceIdOf, useCalendarFiltersStore, useEventLinks } from '@entities/calendar'
+import { EventActions, EventDetailsPanel, INTERNAL_SOURCE_ID, firstDayOf, sourceIdOf, useCalendarFiltersStore, useCalendarStore, useEventLinks } from '@entities/calendar'
 import { TemplateModal, templateFromEvent, useEventTemplates, type TemplateForm } from '@features/event-templates'
 import { usePriorities, useSources } from '@features/settings'
 import { TabDetails } from '@features/notes'
-import { latestRepeatUntil, toDateField } from '../helpers/template'
+import { applyTime } from '../helpers/event-time'
+import EventForm from './EventForm.vue'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
-import { PRIORITY_ITEMS, priorityLabel } from '@shared/lib/priority'
 import { ROUTES } from '@shared/constants/routes'
 import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 
@@ -72,6 +72,14 @@ watch(isNew, (value) => {
   if (value) void loadTemplates()
 }, { immediate: true })
 
+const { setNewEvent } = useCalendarStore()
+
+watch([isNew, formData], () => {
+  const { all_day: allDay, date: { start, end }, startTime, endTime, title } = formData.value
+  const isShown = isNew.value && !allDay && start && end && startTime && endTime
+  setNewEvent(isShown ? { title, start: applyTime(start, startTime), end: applyTime(end, endTime) } : null)
+}, { deep: true })
+
 const pickTemplate = (id: unknown) => {
   templateId.value = String(id)
   const template = templates.value.find((candidate) => candidate.id === id)
@@ -80,12 +88,7 @@ const pickTemplate = (id: unknown) => {
 
 const { defaultOf } = usePriorities()
 const defaultPriority = computed(() => defaultOf(selectedEvent.value ? sourceIdOf(selectedEvent.value) : INTERNAL_SOURCE_ID))
-const formPriority = computed({
-  get: () => formData.value.priority || 'default',
-  set: (value) => {
-    formData.value.priority = value === 'default' ? '' : value
-  },
-})
+const formKey = computed(() => `${activeMode.value}-${selectedEvent.value?.id ?? ''}-${templateId.value}`)
 const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
 const { joinLinkOf, originalLinkOf } = useEventLinks()
 const showsActions = computed(() => {
@@ -146,9 +149,12 @@ const handleNoteAction = (action: unknown) => {
     :loading
     loading-text="Loading event..."
     :show-footer="showFooter"
+    :clear-overlay="isNew"
     :saving
     :submit-label="submitLabel"
-    context-width="420px"
+    context-width="min(380px, 45%)"
+    main-class="min-[1024px]:px-12 min-[1024px]:py-9"
+    expanded-wrapper-class="w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]"
     :context-class="isMobile && !isEditable ? 'hidden' : ''"
     @submit="handleSubmit"
     @cancel="handleCancel"
@@ -165,137 +171,47 @@ const handleNoteAction = (action: unknown) => {
       </SupaDropdown>
     </template>
 
+    <template v-if="isNew && templates.length" #context-actions>
+      <SupaDropdown
+        :model-value="templateId"
+        :items="templates.map(({ id, name }) => ({ value: id, label: name, icon: 'lucide:layout-template' }))"
+        no-shadow
+        :ui="{ trigger: 'min-h-9 border-0 bg-transparent px-2 pointer-coarse:min-h-11', menuContent: 'z-1000 max-w-72', itemsList: 'max-h-72' }"
+        test-id="event-template"
+        @update:model-value="pickTemplate"
+      >
+        <template #menuTrigger>
+          <SupaIcon name="lucide:layout-template" :ui="{ icon: 'size-4 shrink-0 text-black/60' }" />
+          <span class="max-w-36 truncate text-sm">{{ templates.find(({ id }) => id === templateId)?.name ?? 'Template' }}</span>
+          <SupaIcon name="heroicons:chevron-down" :ui="{ icon: 'size-3.5 shrink-0 text-black/50' }" />
+        </template>
+      </SupaDropdown>
+    </template>
+
     <template #main>
       <TabDetails
         v-model:title="formData.noteTitle"
         v-model:content="formData.noteContent"
         :title-error="noteTitleError"
-        class="px-0! pb-0! flex-1"
       />
     </template>
 
     <template #context>
-      <form v-if="isEditable" class="flex min-w-0 flex-col gap-4" @submit.prevent="handleSubmit">
-        <SupaDropdown
-          v-if="isNew && templates.length"
-          :model-value="templateId"
-          label="Template"
-          placeholder="Start from a template"
-          :items="templates.map(({ id, name }) => ({ value: id, label: name }))"
-          menu-align="start"
-          :ui="{ trigger: 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000', itemsList: 'max-h-72' }"
-          test-id="event-template"
-          @update:model-value="pickTemplate"
-        />
-        <SupaInput
-          v-model="formData.title"
-          label="Title"
-          placeholder="Event title"
-          :error-message="errorMessages.title"
-          :highlight-error="!!errorMessages.title"
-          auto-focus
-        />
-
-        <SupaTextarea
-          v-model="formData.description"
-          label="Description"
-          placeholder="Add a description..."
-          resizable
-          :ui="{ textarea: 'min-h-[140px]' }"
-        />
-
-        <SupaInput
-          v-model="formData.location"
-          label="Location"
-          placeholder="Add a location..."
-        />
-
-        <div class="flex items-center gap-2">
-          <SupaSwitch v-model="formData.all_day" label="All day" />
-        </div>
-
-        <SupaDatePickerRange
-          v-model="formData.date"
-          label="Date"
-          :error-message="errorMessages.date"
-          :highlight-error="!!errorMessages.date"
-          :ui="{ modal: 'z-100' }"
-        />
-
-        <div v-if="!formData.all_day" class="grid grid-cols-2 gap-3">
-          <div class="min-w-0 space-y-1.5">
-            <label class="text-sm font-medium text-foreground">Start time</label>
-            <input
-              v-model="formData.startTime"
-              type="time"
-              class="block w-full min-w-0 min-h-9 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-          <div class="min-w-0 space-y-1.5">
-            <label class="text-sm font-medium text-foreground">End time</label>
-            <input
-              v-model="formData.endTime"
-              type="time"
-              class="block w-full min-w-0 min-h-9 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-          <p v-if="errorMessages.time" class="col-span-2 text-sm text-error" role="alert" data-testid="event-time-error">
-            {{ errorMessages.time }}
-          </p>
-        </div>
-
-        <div v-if="isNew" class="space-y-2">
-          <RepeatField :model-value="formData.repeat" @update:model-value="setRepeat" :start="formData.date.start" />
-          <div v-if="formData.repeat" class="flex items-center justify-between gap-3">
-            <label for="event-repeat-until" class="text-sm font-medium text-foreground">Last day</label>
-            <input
-              id="event-repeat-until"
-              v-model="formData.repeatUntil"
-              type="date"
-              required
-              :min="formData.date.start && toDateField(formData.date.start)"
-              :max="formData.date.start && latestRepeatUntil(formData.date.start, formData.repeat)"
-              class="block min-h-9 min-w-0 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
-              data-testid="event-repeat-until"
-            />
-          </div>
-          <p v-if="errorMessages.repeat" class="text-sm text-error" role="alert" data-testid="event-repeat-error">{{ errorMessages.repeat }}</p>
-        </div>
-        <p v-else-if="selectedEvent?.repeats" class="text-sm text-black/60" data-testid="event-one-date">You are changing this date only.</p>
-
-        <SupaDropdown
-          v-model="formPriority"
-          label="Priority"
-          :items="[...PRIORITY_ITEMS, { value: 'default', label: `Default (${priorityLabel(defaultPriority).toLowerCase()})` }]"
-          menu-align="start"
-          :ui="{ trigger: 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000' }"
-          test-id="event-form-priority"
-        />
-
-        <div v-if="eventNotes.length && !isNotePanelOpen" class="space-y-2 border-t border-border pt-3">
-          <p class="text-sm font-medium text-foreground">Linked notes</p>
-          <EventNoteTile
-            v-for="note in eventNotes"
-            :key="note.id"
-            :note="note"
-            @open="openNote"
-          />
-        </div>
-
-        <SupaTabButton
-          v-if="!isNotePanelOpen"
-          label="Add note"
-          :tab-filled="false"
-          :active-tab="false"
-          class="w-full flex-none"
-          @click="openNotePanel"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <p>Add note</p>
-            <SupaIcon name="heroicons:plus" />
-          </div>
-        </SupaTabButton>
-      </form>
+      <EventForm
+        v-if="isEditable"
+        :key="formKey"
+        v-model="formData"
+        :errors="errorMessages"
+        :is-new="isNew"
+        :is-one-date="!isNew && Boolean(selectedEvent?.repeats)"
+        :notes="isNotePanelOpen ? [] : eventNotes"
+        :can-add-note="!isNotePanelOpen"
+        :default-priority="defaultPriority"
+        @submit="handleSubmit"
+        @set-repeat="setRepeat"
+        @open-note="openNote"
+        @add-note="openNotePanel"
+      />
 
       <EventDetailsPanel
         v-else
