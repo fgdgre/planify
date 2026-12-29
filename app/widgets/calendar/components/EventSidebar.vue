@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { EventActions, EventDetailsPanel, EventNoteTile, INTERNAL_SOURCE_ID, firstDayOf, sourceIdOf, useCalendarFiltersStore, useEventLinks } from '@entities/calendar'
+import { EventActions, EventDetailsPanel, EventNoteTile, INTERNAL_SOURCE_ID, RepeatField, firstDayOf, sourceIdOf, useCalendarFiltersStore, useEventLinks } from '@entities/calendar'
+import { TemplateModal, templateFromEvent, useEventTemplates, type TemplateForm } from '@features/event-templates'
 import { usePriorities, useSources } from '@features/settings'
 import { TabDetails } from '@features/notes'
+import { latestRepeatUntil, toDateField } from '../helpers/template'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
 import { PRIORITY_ITEMS, priorityLabel } from '@shared/lib/priority'
@@ -9,7 +11,10 @@ import { ROUTES } from '@shared/constants/routes'
 import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 
 const {
+  activeMode,
+  applyTemplate,
   changePriority,
+  deleteLater,
   closeSidebar,
   deleteLinkedNote,
   deleting,
@@ -56,6 +61,22 @@ const openInCalendar = () => {
 }
 
 const { sourceOf } = useSources()
+const { templates, load: loadTemplates } = useEventTemplates()
+const templateId = ref('')
+const templateToSave = ref<TemplateForm | null>(null)
+const isNew = computed(() => activeMode.value === 'create')
+
+watch(isNew, (value) => {
+  templateId.value = ''
+  if (value) void loadTemplates()
+}, { immediate: true })
+
+const pickTemplate = (id: unknown) => {
+  templateId.value = String(id)
+  const template = templates.value.find((candidate) => candidate.id === id)
+  if (template) void applyTemplate(template)
+}
+
 const { defaultOf } = usePriorities()
 const defaultPriority = computed(() => defaultOf(selectedEvent.value ? sourceIdOf(selectedEvent.value) : INTERNAL_SOURCE_ID))
 const formPriority = computed({
@@ -154,6 +175,17 @@ const handleNoteAction = (action: unknown) => {
 
     <template #context>
       <form v-if="isEditable" class="flex min-w-0 flex-col gap-4" @submit.prevent="handleSubmit">
+        <SupaDropdown
+          v-if="isNew && templates.length"
+          :model-value="templateId"
+          label="Template"
+          placeholder="Start from a template"
+          :items="templates.map(({ id, name }) => ({ value: id, label: name }))"
+          menu-align="start"
+          :ui="{ trigger: 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000', itemsList: 'max-h-72' }"
+          test-id="event-template"
+          @update:model-value="pickTemplate"
+        />
         <SupaInput
           v-model="formData.title"
           label="Title"
@@ -210,6 +242,25 @@ const handleNoteAction = (action: unknown) => {
             {{ errorMessages.time }}
           </p>
         </div>
+
+        <div v-if="isNew" class="space-y-2">
+          <RepeatField v-model="formData.repeat" :start="formData.date.start" />
+          <div v-if="formData.repeat" class="flex items-center justify-between gap-3">
+            <label for="event-repeat-until" class="text-sm font-medium text-foreground">Last day</label>
+            <input
+              id="event-repeat-until"
+              v-model="formData.repeatUntil"
+              type="date"
+              required
+              :min="formData.date.start && toDateField(formData.date.start)"
+              :max="formData.date.start && latestRepeatUntil(formData.date.start)"
+              class="block min-h-9 min-w-0 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
+              data-testid="event-repeat-until"
+            />
+          </div>
+          <p v-if="errorMessages.repeat" class="text-sm text-error" role="alert" data-testid="event-repeat-error">{{ errorMessages.repeat }}</p>
+        </div>
+        <p v-else-if="selectedEvent?.repeats" class="text-sm text-black/60" data-testid="event-one-date">You are changing this date only.</p>
 
         <SupaDropdown
           v-model="formPriority"
@@ -270,6 +321,8 @@ const handleNoteAction = (action: unknown) => {
         :dismissing
         @edit="openEdit"
         @delete="handleDelete"
+        @delete-later="deleteLater"
+        @save-template="templateToSave = templateFromEvent(selectedEvent)"
         @duplicate="duplicateEvent"
         @dismiss="dismissCancelled"
         @add-note="openNotePanel"
@@ -277,4 +330,6 @@ const handleNoteAction = (action: unknown) => {
       />
     </template>
   </SupaSplitSidebar>
+
+  <TemplateModal v-if="templateToSave" :template="templateToSave" @close="templateToSave = null" />
 </template>

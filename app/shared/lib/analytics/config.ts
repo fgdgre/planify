@@ -210,6 +210,7 @@ export const TRACKED_ELEMENTS = {
   notifications_mark_all_read: 'button_click',
   notifications_refresh: 'button_click',
   settings_save: 'cta_click',
+  template_save: 'cta_click',
   settings_connect_google: 'cta_click',
   settings_reconnect_google: 'cta_click',
   settings_disconnect_google: 'button_click',

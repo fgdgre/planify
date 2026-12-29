@@ -3,6 +3,7 @@ import { AccountEmail, SignInWays } from '@features/auth'
 import { ClockSettings, EventColorSettings, PrioritySettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
+import { TemplateSettings } from '@features/event-templates'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
 
 definePageMeta({
@@ -22,6 +23,7 @@ const {
 const CATEGORIES = [
   { value: 'integrations', label: 'Integrations' },
   { value: 'appearance', label: 'Appearance' },
+  { value: 'templates', label: 'Templates' },
   { value: 'date-and-time', label: 'Date and time' },
   { value: 'notifications', label: 'Notifications' },
   { value: 'account', label: 'Account' },
@@ -108,6 +110,21 @@ watch(() => route.hash, showFeedbackWhenAsked)
             </div>
 
             <PrioritySettings />
+          </div>
+        </section>
+
+        <section id="templates" class="scroll-mt-20 space-y-8 border-t border-border pt-10 desk:scroll-mt-4">
+          <h2 class="text-2xl font-semibold">Templates</h2>
+
+          <div class="space-y-4">
+            <div>
+              <h3 class="text-base font-medium">Event templates</h3>
+              <p class="text-sm text-muted-foreground mt-1">
+                For events you create again and again. Choose one in a new event and it fills the form.
+              </p>
+            </div>
+
+            <TemplateSettings />
           </div>
         </section>
 

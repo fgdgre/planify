@@ -57,6 +57,7 @@ export interface CalendarEventDisplay {
   declined?: boolean
   priority?: EventPriority
   repeats?: boolean
+  recurrence_rule?: string
 }
 
 export type EventFormMode = 'create' | 'edit'

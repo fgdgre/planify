@@ -49,4 +49,5 @@ export const mapCalendarEventRowToDisplay = (event: CalendarEventRow): CalendarE
   declined: event.response_status === 'declined',
   priority: isPriority(event.priority) ? event.priority : undefined,
   repeats: Boolean(event.recurring_event_id),
+  recurrence_rule: event.recurrence_rule ?? undefined,
 })

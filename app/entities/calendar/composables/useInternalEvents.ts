@@ -51,6 +51,30 @@ export const useInternalEvents = () => {
     return data
   }
 
+  const createSeries = async (payload: Omit<Parameters<typeof createEvent>[0], 'start_at' | 'end_at'> & { recurrence_rule: string }, dates: { start_at: string; end_at: string }[]) => {
+    const { data, error } = await supabase.rpc(API.RPC.CREATE_EVENT_SERIES, { new_event: payload, dates })
+
+    if (error) {
+      showErrorToast({ title: 'Error', description: error.message })
+      return null
+    }
+
+    showSuccessToast({ title: `${dates.length} events created` })
+    return data
+  }
+
+  const deleteLaterDates = async (id: string) => {
+    const { data, error } = await supabase.rpc(API.RPC.DELETE_EVENT_SERIES, { target_event_id: id })
+
+    if (error || !data) {
+      showErrorToast({ title: 'Error', description: error?.message ?? 'The events could not be deleted' })
+      return false
+    }
+
+    showSuccessToast({ title: data === 1 ? 'Event deleted' : `${data} events deleted`, description: 'You can restore them from the Log for 30 days.' })
+    return true
+  }
+
   const updateEvent = async (id: string, payload: Partial<CalendarEvent>) => {
     const userId = getUserId()
 
@@ -93,6 +117,8 @@ export const useInternalEvents = () => {
 
   return {
     createEvent,
+    createSeries,
+    deleteLaterDates,
     updateEvent,
     deleteEvent,
   }

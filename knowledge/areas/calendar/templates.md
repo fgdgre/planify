@@ -3,7 +3,7 @@ kind: feature
 state: draft
 title: Templates and repeating own events
 words: [prepared event, save as template, reuse, same kind of meeting, faster, repeat every week, every monday, weekly, monthly, recurring, preset]
-covers: [supabase/migrations/20261229120000_event_templates.sql, app/shared/lib/recurrence.ts]
+covers: [supabase/migrations/20261229120000_event_templates.sql, app/shared/lib/recurrence.ts, app/features/event-templates/**, app/entities/calendar/components/RepeatField.vue, app/widgets/calendar/helpers/template.ts]
 relates: [calendar.no-google-writes, notes.links, notes.restore, calendar.priority]
 sources: [35]
 ---
