@@ -3,6 +3,7 @@ import { useStorage } from '@vueuse/core'
 import { draftsKey } from '@shared/lib/drafts'
 import { getSafeStorage } from '@shared/lib/safe-storage'
 import { UNDO_NOTIFICATION_DURATION, useToast } from '@shared/lib/toast'
+import { useDiscardQuestion, useUnsavedGuard, withoutAsking } from '@shared/lib/unsaved'
 import { useUserStore } from '@entities/user'
 import { useUnreadNotifications } from '@entities/notification'
 import { useNotes } from '@features/notes'
@@ -30,12 +31,12 @@ import type { EventTemplate } from '@features/event-templates'
 import { MAX_REPEAT_DATES, repeatDates } from '@shared/lib/recurrence'
 import { defaultRepeatUntil, fillFromTemplate, isYearly, latestRepeatUntil, longestRepeatYears } from '../helpers/template'
 import { eventFormErrors, moveEndWithStart } from '../helpers/event-form'
-import { applyTime, dateToTimeStr } from '../helpers/event-time'
+import { applyTime, dateToTimeStr, nextHalfHour } from '../helpers/event-time'
 import { useSuggestedNoteTitle } from './note-title'
 
 type EventSidebarMode = 'view' | 'edit' | 'create'
 
-interface EventSidebarFormData {
+export interface EventSidebarFormData {
   title: string
   description: string
   location: string
@@ -90,7 +91,7 @@ const isoToDate = (iso?: string): Date | undefined => {
 }
 
 const defaultFormData = (start?: Date, end?: Date, allDay = false): EventSidebarFormData => {
-  const fallbackStart = start ?? new Date()
+  const fallbackStart = start ?? nextHalfHour(new Date())
   const fallbackEnd = end ?? new Date(fallbackStart.getTime() + 60 * 60 * 1000)
 
   return {
@@ -158,6 +159,7 @@ export const useEventSidebar = () => {
   const supabase = useDb()
   const { markEventAsRead } = useUnreadNotifications()
   const userStore = useUserStore()
+  const { ask: askToDiscard } = useDiscardQuestion()
   const { createEvent, createSeries, updateEvent, deleteEvent, deleteLaterDates } = useInternalEvents()
   const { fetchEvents } = useCalendar()
   const { createNote, updateNote, deleteNote, fetchNoteById, fetchNoteEventIds, fetchNoteLinksForEvents, linkNoteToEvents, unlinkNoteFromEvents } = useNotes()
@@ -175,7 +177,8 @@ export const useEventSidebar = () => {
   const selectedEvent = ref<CalendarEventDisplay | null>(null)
   const eventNotes = ref<Note[]>([])
   const formData = ref<EventSidebarFormData>(defaultFormData())
-  const suggestedNoteTitle = useSuggestedNoteTitle(formData)
+  const templateNoteTitle = ref('')
+  const suggestedNoteTitle = useSuggestedNoteTitle(formData, templateNoteTitle)
   const errorMessages = ref<Record<string, string>>({})
   const noteTitleError = ref('')
   const noteVersion = ref('')
@@ -184,6 +187,8 @@ export const useEventSidebar = () => {
   const closingFromRoute = ref(false)
   const pendingNotePanel = ref<Note | null>(null)
   const unsavedNote = ref<UnsavedNote | null>(null)
+  const eventAtStart = ref('')
+  const noteAtStart = ref({ title: '', content: '' })
 
   const queryValue = (key: string) => {
     const value = route.query[key]
@@ -251,7 +256,7 @@ export const useEventSidebar = () => {
       query[key] = value
     })
 
-    await router.replace({ query })
+    await withoutAsking(() => router.replace({ query }))
   }
 
   const clearCurrentDraft = () => {
@@ -358,7 +363,38 @@ export const useEventSidebar = () => {
     eventNotes.value = []
     errorMessages.value = {}
     noteTitleError.value = ''
+    templateNoteTitle.value = ''
     setFormData(defaultFormData())
+  }
+
+  const eventPart = ({ title, description, location, date, all_day: allDay, priority, repeat, repeatUntil, startTime, endTime }: EventSidebarFormData) =>
+    JSON.stringify([title.trim(), description, location, date.start?.toDateString(), date.end?.toDateString(), allDay, priority, repeat, repeat && repeatUntil, !allDay && [startTime, endTime]])
+
+  const rememberNote = () => {
+    noteAtStart.value = { title: formData.value.noteTitle, content: formData.value.noteContent }
+  }
+
+  const isNoteDirty = computed(() => {
+    const { showNoteForm, noteTitle, noteContent } = formData.value
+    if (!showNoteForm) return false
+
+    const start = noteAtStart.value
+    return noteContent !== start.content || (noteTitle !== start.title && noteTitle !== suggestedNoteTitle.value)
+  })
+
+  const isDirty = computed(() => (isEditable.value && eventPart(formData.value) !== eventAtStart.value) || (activeMode.value !== null && isNoteDirty.value))
+
+  const { mayLeave } = useUnsavedGuard({
+    isDirty: () => Boolean(userStore.user) && isDirty.value,
+    staysOpen: ({ path, query }) => path === route.path && query.eventId === route.query.eventId && (query.action ?? '') === (route.query.action ?? '') && !query.noteAction,
+    onDiscard: () => {
+      clearCurrentDraft()
+      clearCurrentNoteDraft()
+    },
+  })
+
+  const requestClose = async () => {
+    if (await mayLeave()) await closeSidebar()
   }
 
   const closeSidebar = async () => {
@@ -428,6 +464,7 @@ export const useEventSidebar = () => {
   const applyTemplate = async (template: EventTemplate) => {
     const keepsTime = Boolean(queryValue('eventStart')) && queryValue('eventAllDay') !== 'true'
     activeNoteId.value = null
+    templateNoteTitle.value = template.note_title ?? ''
     formData.value = {
       ...formData.value,
       ...fillFromTemplate(template, formData.value, keepsTime),
@@ -437,6 +474,7 @@ export const useEventSidebar = () => {
       noteContent: '',
     }
     errorMessages.value = {}
+    eventAtStart.value = eventPart(formData.value)
 
     if (template.note_id) {
       const note = await fetchNoteById(template.note_id)
@@ -446,16 +484,20 @@ export const useEventSidebar = () => {
 
     if (template.note_title || template.note_content) {
       formData.value.showNoteForm = true
-      formData.value.noteTitle = template.note_title ?? suggestedNoteTitle.value
+      formData.value.noteTitle = suggestedNoteTitle.value
       formData.value.noteContent = template.note_content ?? ''
+      rememberNote()
     }
   }
 
-  const showEvent = (eventId: string) => replaceQuery({ eventId, eventNoteId: null })
+  const showEvent = async (eventId: string) => {
+    if (await mayLeave()) await replaceQuery({ eventId, eventNoteId: null })
+  }
 
   const applyNoteToPanel = (note: Note) => {
     suppressNoteDraftWrite.value = true
     const draft = noteDrafts.value[`note:${note.id}`]
+    noteAtStart.value = { title: note.title, content: note.content }
 
     activeNoteId.value = note.id
     formData.value.showNoteForm = true
@@ -485,6 +527,7 @@ export const useEventSidebar = () => {
     formData.value.noteId = ''
     formData.value.noteTitle = suggestedNoteTitle.value
     formData.value.noteContent = ''
+    rememberNote()
     noteTitleError.value = ''
     await replaceQuery({ eventNoteId: null })
   }
@@ -497,6 +540,11 @@ export const useEventSidebar = () => {
     formData.value.noteContent = ''
     noteTitleError.value = ''
     await replaceQuery({ eventNoteId: null })
+  }
+
+  const closeNote = async () => {
+    if (isNoteDirty.value && !(await askToDiscard())) return
+    await discardNoteDraft()
   }
 
   const discardNoteDraft = async () => {
@@ -878,6 +926,8 @@ export const useEventSidebar = () => {
 
       if (mode === 'create') {
         setFormData(getInitialFormData(null, mode))
+        eventAtStart.value = eventPart(getCreatePrefill())
+        noteAtStart.value = { title: '', content: '' }
         const linkedNote = formData.value.noteId ? await fetchNoteById(formData.value.noteId) : null
         if (linkedNote && activeMode.value === 'create') applyNoteToPanel(linkedNote as Note)
         return
@@ -898,6 +948,8 @@ export const useEventSidebar = () => {
       void markEventAsRead(event.id)
       activeMode.value = mode === 'edit' && event.source !== 'internal' ? 'view' : mode
       setFormData(getInitialFormData(event, activeMode.value))
+      eventAtStart.value = eventPart(getEventFormData(event))
+      noteAtStart.value = { title: '', content: '' }
 
       // If submit just completed with a note, apply it synchronously before any
       // async fetch so Vue never flushes showNoteForm=false to the DOM.
@@ -1042,7 +1094,9 @@ export const useEventSidebar = () => {
     applyTemplate,
     changePriority,
     deleteLater,
+    closeNote,
     closeSidebar,
+    requestClose,
     deleteLinkedNote,
     deleting,
     dismissing,

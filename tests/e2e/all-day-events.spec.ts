@@ -23,14 +23,14 @@ const createEvent = async (page: Page, options: { now: string; pick?: [string, s
 
   const form = page.locator('form')
   await form.getByPlaceholder(/title/i).first().fill('Day off')
+  await page.getByTestId('event-form-when').click()
   await form.getByText('All day', { exact: true }).click()
 
   if (options.pick) {
-    await form.locator('button[aria-haspopup="dialog"]').press('Enter')
+    await page.getByTestId('event-date').click()
     for (const day of options.pick) {
       await page.locator(`[data-reka-calendar-cell-trigger][data-value="${day}"]:not([data-outside-view])`).click()
     }
-    await page.keyboard.press('Escape')
   }
 
   await page.getByRole('button', { name: 'Create event', exact: true }).click()

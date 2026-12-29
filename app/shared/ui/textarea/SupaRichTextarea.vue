@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useEditor, EditorContent } from '@tiptap/vue-3'
+import { BubbleMenu } from '@tiptap/vue-3/menus'
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -17,6 +18,7 @@ const props = withDefaults(
     errorMessage?: string
     highlightError?: boolean
     autoFocus?: boolean
+    page?: boolean
     ui?: { wrapper?: string; editor?: string; label?: string }
   }>(),
   {
@@ -31,6 +33,8 @@ const emit = defineEmits<{
 }>()
 
 const id = self.crypto.randomUUID()
+const isTouch = useMediaQuery('(pointer: coarse)')
+const menuParent = () => document.body
 
 const isError = computed(() => Boolean(props.errorMessage) || Boolean(props.highlightError))
 const isDisabled = computed(() => Boolean(props.disabled || props.loading))
@@ -83,6 +87,13 @@ onMounted(() => {
   }
 })
 
+const focusAtOnce = () => {
+  editor.value?.commands.setTextSelection(0)
+  editor.value?.view.focus()
+}
+
+defineExpose({ focus: focusAtOnce })
+
 onBeforeUnmount(() => {
   editor.value?.destroy()
 })
@@ -131,7 +142,7 @@ const tools = computed<ToolButton[]>(() => {
 <template>
   <div :class="[textareaVariants.wrapper({ disabled: isDisabled, class: ui?.wrapper })]">
     <label
-      v-if="label || $slots.label"
+      v-if="!page && (label || $slots.label)"
       :for="id"
       :class="textareaVariants.label({ error: isError, disabled: isDisabled })"
     >
@@ -140,7 +151,59 @@ const tools = computed<ToolButton[]>(() => {
       </slot>
     </label>
 
+    <template v-if="page">
+      <EditorContent
+        :id
+        :editor="editor"
+        :aria-label="label"
+        class="rich-editor rich-editor--page min-h-0 flex-1 text-base text-foreground"
+        @click.self="editor?.commands.focus('end')"
+      />
+
+      <BubbleMenu
+        v-if="editor && isInteractive && !isTouch"
+        :editor="editor"
+        :append-to="menuParent"
+        :options="{ strategy: 'fixed', placement: 'top', offset: 8, flip: { padding: 8 }, shift: { padding: 8 } }"
+        class="z-50"
+      >
+        <div class="flex items-center gap-0.5 rounded-lg border border-border bg-modal p-1 shadow-lg" role="toolbar" aria-label="Format the selected text" data-testid="format-menu">
+          <button
+            v-for="tool in tools.slice(0, -2)"
+            :key="tool.name"
+            type="button"
+            :title="tool.title"
+            :aria-label="tool.title"
+            :aria-pressed="tool.isActive?.()"
+            class="inline-flex size-8 cursor-pointer items-center justify-center rounded text-foreground hover:bg-primary-soft"
+            :class="tool.isActive?.() && 'bg-primary-soft text-primary-deep'"
+            @mousedown.prevent
+            @click="tool.run"
+          >
+            <SupaIcon :name="tool.icon" size="xs" />
+          </button>
+        </div>
+      </BubbleMenu>
+
+      <div v-if="isInteractive && isTouch" class="sticky bottom-0 -mx-1 flex flex-none items-center gap-0.5 overflow-x-auto border-t border-border bg-background py-1 [scrollbar-width:none]" role="toolbar" aria-label="Format the text" data-testid="format-bar">
+        <button
+          v-for="tool in tools"
+          :key="tool.name"
+          type="button"
+          :aria-label="tool.title"
+          :aria-pressed="tool.isActive?.()"
+          class="inline-flex size-11 shrink-0 items-center justify-center rounded text-foreground"
+          :class="tool.isActive?.() && 'bg-primary-soft text-primary-deep'"
+          @mousedown.prevent
+          @click="tool.run"
+        >
+          <SupaIcon :name="tool.icon" size="xs" />
+        </button>
+      </div>
+    </template>
+
     <div
+      v-else
       :class="[
         'flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border bg-transparent transition-shadow focus-within:ring-1',
         isError
@@ -259,5 +322,26 @@ const tools = computed<ToolButton[]>(() => {
   border: none;
   border-top: 1px solid var(--color-border);
   margin: 0.75rem 0;
+}
+.rich-editor--page {
+  line-height: 1.7;
+}
+.rich-editor--page :deep(p) {
+  margin: 0 0 0.5rem;
+  line-height: inherit;
+}
+.rich-editor--page :deep(li > p) {
+  margin: 0 0 0.15rem;
+}
+.rich-editor--page :deep(h2) {
+  font-size: 1.3125rem;
+  margin: 1.25rem 0 0.4rem;
+}
+.rich-editor--page :deep(h3) {
+  font-size: 1.125rem;
+  margin: 1rem 0 0.3rem;
+}
+.rich-editor--page :deep(.ProseMirror > :first-child) {
+  margin-top: 0;
 }
 </style>

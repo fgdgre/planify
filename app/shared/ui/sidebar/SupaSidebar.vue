@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { useEscape } from '@shared/lib/escape'
 import * as sidebarStyles from './sidebar'
 
 const isOpen = defineModel<boolean>()
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     overlay?: boolean
+    clearOverlay?: boolean
     withCloseButton?: boolean
     testId?: string
     position?: 'left' | 'right'
@@ -32,6 +34,16 @@ defineEmits<{
   'update:modelValue': [boolean]
 }>()
 
+useEscape(() => Boolean(isOpen.value), () => {
+  if (!props.preventClose) isOpen.value = false
+})
+
+let openedFrom: HTMLElement | null = null
+watch(isOpen, (open, wasOpen) => {
+  if (open) openedFrom = document.activeElement as HTMLElement | null
+  else if (wasOpen) openedFrom?.focus?.({ preventScroll: true })
+}, { flush: 'sync' })
+
 watchEffect(() => {
   if (isOpen.value) {
     document.querySelector('html')?.classList.add('overflow-hidden')
@@ -44,13 +56,14 @@ watchEffect(() => {
 <template>
   <div
     v-if="overlay && isOpen"
-    :class="[sidebarStyles.overlay()]"
+    :class="[sidebarStyles.overlay({ clear: clearOverlay })]"
     :data-testid="testId ? testId + '-overlay' : 'sidebar-overlay'"
     @click="preventClose ? '' : (isOpen = false)"
   />
 
   <aside
     ref="sidebar"
+    :inert="!isOpen"
     :class="[sidebarStyles.wrapper({ open: isOpen, position, theme, class: ['transition-sidebar', ui?.wrapper] })]"
     :data-testid="testId || 'supa-sidebar'"
   >

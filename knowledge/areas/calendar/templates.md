@@ -16,7 +16,7 @@ A time the person clicked in the calendar is kept, because they just chose it. O
 
 ## The note
 
-A template either has a prepared text, and each event gets a new note with it, or it links a note that already exists. If that note is deleted, the template stays and has no note.
+A template either has a prepared text, and each event gets a new note with it, or it links a note that already exists. The title of a new note ends with the date of the event, so twenty notes of the same kind can be told apart and found. If that note is deleted, the template stays and has no note.
 
 ## Templates from Google events
 

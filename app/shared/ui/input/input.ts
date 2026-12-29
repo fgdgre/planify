@@ -34,6 +34,10 @@ export const inputField = tv({
       true: '',
       false: 'input-shadow',
     },
+    time: {
+      true: 'block min-w-0 appearance-none bg-background tabular-nums pointer-coarse:min-h-11 max-tablet:[&::-webkit-calendar-picker-indicator]:hidden',
+      false: '',
+    },
   },
 })
 

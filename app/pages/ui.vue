@@ -15,7 +15,9 @@
       <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=radio">Radio</NuxtLink>
       <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=switch">Switch</NuxtLink>
       <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=calendar">Calendar</NuxtLink>
+      <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=date-picker">Date Picker</NuxtLink>
       <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=date-picker-range">Date Picker Range</NuxtLink>
+      <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=choices">Choices</NuxtLink>
       <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=stepper">Stepper</NuxtLink>
       <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=modal">Modal</NuxtLink>
       <NuxtLink class="text-lg font-medium hover:underline underline-offset-4 text-foreground px-4 py-2 w-fit" to="?componentName=sidebar">Sidebar</NuxtLink>
@@ -475,6 +477,43 @@
       <section class="space-y-2">
         <h2 class="text-lg font-semibold border-b border-border pb-1 mb-3">With Min / Max</h2>
         <SupaCalendar v-model="calendarValue" :min="calendarMin" :max="calendarMax" label="Restricted range" />
+      </section>
+    </div>
+
+    <!-- DATE PICKER -->
+    <div v-else-if="componentName === 'date-picker'" class="space-y-8 pb-40">
+      <NuxtLink to="?" class="text-sm underline underline-offset-4 text-foreground hover:opacity-70">← Back</NuxtLink>
+      <h1 class="text-2xl font-bold">Date Picker</h1>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold border-b border-border pb-1 mb-3">Default</h2>
+        <SupaDatePicker v-model="calendarValue" class="max-w-xs" />
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold border-b border-border pb-1 mb-3">With Label and Min / Max</h2>
+        <SupaDatePicker v-model="calendarValue" label="Last day" :min="calendarMin" :max="calendarMax" class="max-w-xs" />
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold border-b border-border pb-1 mb-3">With Error</h2>
+        <SupaDatePicker v-model="calendarValue" label="Last day" error-message="Date is required" class="max-w-xs" />
+      </section>
+    </div>
+
+    <!-- CHOICES -->
+    <div v-else-if="componentName === 'choices'" class="space-y-8">
+      <NuxtLink to="?" class="text-sm underline underline-offset-4 text-foreground hover:opacity-70">← Back</NuxtLink>
+      <h1 class="text-2xl font-bold">Choices</h1>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold border-b border-border pb-1 mb-3">One Value</h2>
+        <SupaChoices v-model="choice" :options="choiceItems" label="Repeat" class="max-w-xs" />
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold border-b border-border pb-1 mb-3">Several Values</h2>
+        <SupaChoices v-model="choices" :options="choiceItems" label="Days" class="max-w-xs" />
       </section>
     </div>
 
@@ -953,12 +992,15 @@ const radioGroupItems = [
 const switchValue = ref(false)
 
 // Calendar
-const calendarValue = ref<Date | null>(null)
+const choiceItems = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]
+const choice = ref('day')
+const choices = ref(['day', 'week'])
+const calendarValue = ref<Date>()
 const calendarMin = new Date()
 const calendarMax = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
 // Date Picker Range
-const dateRangeValue = ref(null)
+const dateRangeValue = ref<{ start: Date | undefined; end: Date | undefined }>({ start: undefined, end: undefined })
 
 // Stepper
 const stepperStep = ref(1)

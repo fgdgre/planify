@@ -13,8 +13,9 @@ import {
   CalendarPrev,
   CalendarRoot,
 } from 'reka-ui'
-import { CalendarDate, type DateValue } from '@internationalized/date'
+import type { DateValue } from '@internationalized/date'
 import { errorMessage as errorMessageVariants, label as labelVariants } from '~/shared/ui/input/input'
+import { calendarDay, calendarHeading, calendarNavigation, calendarWeekDay, toCalendarDate, toDate, WEEK_STARTS_ON } from './calendar'
 
 defineProps<{
   label?: string
@@ -22,6 +23,7 @@ defineProps<{
   min?: Date
   max?: Date
   errorMessage?: string
+  plain?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -33,18 +35,12 @@ const onPlaceholderChange = (value: DateValue) => {
   emit('monthChange', { year: value.year, month: value.month })
 }
 
-const convertDateToCalendarDate = (date?: Date): DateValue | undefined =>
-  date ? new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate()) : undefined
-
-const convertCalendarDateToDate = (date?: DateValue): Date | undefined =>
-  date ? new Date(date.year, date.month - 1, date.day) : undefined
-
 const date = defineModel({
-  get(value: Date) {
-    return convertDateToCalendarDate(value)
+  get(value: Date | undefined) {
+    return toCalendarDate(value)
   },
   set(value: DateValue) {
-    return convertCalendarDateToDate(value)
+    return toDate(value)
   },
   required: true,
 })
@@ -58,31 +54,31 @@ const weekDays = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su']
 
     <CalendarRoot
       :weekDays
-      class="rounded-md bg-modal p-4 shadow-sm border w-full"
+      class="w-full p-4"
       v-slot="{ grid }"
-      :class="[errorMessage ? 'border-error' : 'border-border']"
+      :class="[!plain && 'rounded-md border bg-modal shadow-sm', errorMessage ? 'border-error' : 'border-border']"
       fixed-weeks
-      :min="convertDateToCalendarDate(min)"
-      :max="convertDateToCalendarDate(max)"
-      :defaultValue="convertDateToCalendarDate(defaultValue)"
+      :min-value="toCalendarDate(min)"
+      :max-value="toCalendarDate(max)"
+      :defaultValue="toCalendarDate(defaultValue)"
       v-model="date"
-      :weekStartsOn="1"
+      :week-starts-on="WEEK_STARTS_ON"
       @update:placeholder="onPlaceholderChange"
       :aria-invalid="Boolean(errorMessage)"
       :aria-describedby="errorMessage"
     >
       <CalendarHeader class="flex items-center justify-between">
         <CalendarPrev
-          class="inline-flex items-center cursor-pointer text-foreground justify-center rounded-[9px] bg-transparent w-8 h-8 hover:bg-foreground hover:text-background transition-colors"
+          :class="calendarNavigation()"
         >
-          <SupaIcon name="radix-icons:chevron-left" class="w-6 h-6" />
+          <SupaIcon name="radix-icons:chevron-left" />
         </CalendarPrev>
-        <CalendarHeading class="text-[15px] text-foreground font-medium" />
+        <CalendarHeading :class="calendarHeading()" />
 
         <CalendarNext
-          class="inline-flex items-center cursor-pointer justify-center text-foreground rounded-[9px] bg-transparent w-8 h-8 hover:bg-foreground hover:text-background transition-colors"
+          :class="calendarNavigation()"
         >
-          <SupaIcon name="radix-icons:chevron-right" class="w-6 h-6" />
+          <SupaIcon name="radix-icons:chevron-right" />
         </CalendarNext>
       </CalendarHeader>
       <div class="flex flex-col space-y-4 pt-4 sm:flex-row sm:space-x-4 sm:space-y-0">
@@ -93,7 +89,7 @@ const weekDays = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su']
         >
           <CalendarGridHead>
             <CalendarGridRow class="mb-1 grid w-full grid-cols-7">
-              <CalendarHeadCell v-for="day in weekDays" :key="day" class="rounded-md text-xs text-foreground">
+              <CalendarHeadCell v-for="day in weekDays" :key="day" :class="calendarWeekDay()">
                 {{ day }}
               </CalendarHeadCell>
             </CalendarGridRow>
@@ -113,7 +109,7 @@ const weekDays = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su']
                 <CalendarCellTrigger
                   :day="weekDate"
                   :month="month.value"
-                  class="relative flex items-center justify-center rounded-md whitespace-nowrap text-sm font-normal text-foreground w-8 h-8 outline-none data-[outside-view]:text-foreground/30 data-[selected]:!bg-primary data-[selected]:text-[#18181b] hover:bg-foreground/10 data-[highlighted]:bg-foreground/10 cursor-pointer data-[unavailable]:pointer-events-none data-[unavailable]:text-foreground/30 data-[unavailable]:line-through before:absolute before:top-[5px] before:hidden before:rounded-full before:w-1 before:h-1 before:bg-modal data-[today]:before:block data-[today]:before:bg-[#18181b] transition-colors"
+                  :class="calendarDay()"
                 />
               </CalendarCell>
             </CalendarGridRow>

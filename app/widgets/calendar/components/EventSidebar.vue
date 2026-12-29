@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { EventActions, EventDetailsPanel, EventNoteTile, INTERNAL_SOURCE_ID, RepeatField, firstDayOf, sourceIdOf, useCalendarFiltersStore, useEventLinks } from '@entities/calendar'
+import { EventActions, EventDetailsPanel, INTERNAL_SOURCE_ID, firstDayOf, sourceIdOf, useCalendarFiltersStore, useCalendarStore, useEventLinks } from '@entities/calendar'
 import { TemplateModal, templateFromEvent, useEventTemplates, type TemplateForm } from '@features/event-templates'
 import { usePriorities, useSources } from '@features/settings'
 import { TabDetails } from '@features/notes'
-import { latestRepeatUntil, toDateField } from '../helpers/template'
+import { applyTime } from '../helpers/event-time'
+import EventForm from './EventForm.vue'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
-import { PRIORITY_ITEMS, priorityLabel } from '@shared/lib/priority'
 import { ROUTES } from '@shared/constants/routes'
 import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 
@@ -15,12 +15,13 @@ const {
   applyTemplate,
   changePriority,
   deleteLater,
+  closeNote,
   closeSidebar,
+  requestClose,
   deleteLinkedNote,
   deleting,
   dismissCancelled,
   dismissing,
-  discardNoteDraft,
   duplicateEvent,
   errorMessages,
   eventNotes,
@@ -72,20 +73,25 @@ watch(isNew, (value) => {
   if (value) void loadTemplates()
 }, { immediate: true })
 
+const { setNewEvent } = useCalendarStore()
+
+watch([isNew, formData], () => {
+  const { all_day: allDay, date: { start, end }, startTime, endTime, title } = formData.value
+  const isShown = isNew.value && !allDay && start && end && startTime && endTime
+  setNewEvent(isShown ? { title, start: applyTime(start, startTime), end: applyTime(end, endTime) } : null)
+}, { deep: true })
+
 const pickTemplate = (id: unknown) => {
   templateId.value = String(id)
   const template = templates.value.find((candidate) => candidate.id === id)
-  if (template) void applyTemplate(template)
+  if (!template) return
+  isNoteInFront.value = !isMobile.value
+  void applyTemplate(template)
 }
 
 const { defaultOf } = usePriorities()
 const defaultPriority = computed(() => defaultOf(selectedEvent.value ? sourceIdOf(selectedEvent.value) : INTERNAL_SOURCE_ID))
-const formPriority = computed({
-  get: () => formData.value.priority || 'default',
-  set: (value) => {
-    formData.value.priority = value === 'default' ? '' : value
-  },
-})
+const formKey = computed(() => `${activeMode.value}-${selectedEvent.value?.id ?? ''}`)
 const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
 const { joinLinkOf, originalLinkOf } = useEventLinks()
 const showsActions = computed(() => {
@@ -97,7 +103,8 @@ const showsActions = computed(() => {
 const filtersStore = useCalendarFiltersStore()
 
 const showPerson = async (person: string) => {
-  await closeSidebar()
+  await requestClose()
+  if (isOpen.value) return
   filtersStore.clearFilters()
   filtersStore.setFilter({ person })
   filtersStore.setAsList(true)
@@ -105,29 +112,49 @@ const showPerson = async (person: string) => {
 }
 
 const handleCancel = () => {
-  if (!isEditable.value && isNotePanelOpen.value) return discardNoteDraft()
-  return closeSidebar()
+  if (!isEditable.value && isNotePanelOpen.value) return closeNote()
+  return requestClose()
 }
 
-const noteActionItems = computed(() => {
-  const items = [
-    { value: 'discard', label: 'Discard', icon: 'heroicons:arrow-uturn-left' },
-  ]
-  if (formData.value.noteId) {
-    items.push(
-      { value: 'link', label: 'Link to another event', icon: 'heroicons:link' },
-      { value: 'move', label: 'Move to another event', icon: 'heroicons:arrows-right-left' },
-      { value: 'unlink', label: 'Unlink from this event', icon: 'heroicons:link-slash' },
-      { value: 'delete', label: 'Delete note', icon: 'heroicons:trash' },
-    )
-  }
-  return items
+const NOTE_ACTIONS = [
+  { value: 'link', label: 'Link to another event', icon: 'heroicons:link' },
+  { value: 'move', label: 'Move to another event', icon: 'heroicons:arrows-right-left' },
+  { value: 'unlink', label: 'Unlink from this event', icon: 'heroicons:link-slash' },
+  { value: 'delete', label: 'Delete note', icon: 'heroicons:trash' },
+]
+
+const isNoteInFront = ref(true)
+const isNoteShown = computed(() => isNotePanelOpen.value && (!isMobile.value || !isEditable.value || isNoteInFront.value))
+
+watch(isNotePanelOpen, (open) => {
+  if (!open) isNoteInFront.value = true
 })
+
+watch(errorMessages, (errors) => {
+  if (Object.keys(errors).length) isNoteInFront.value = false
+})
+
+watch(noteTitleError, (error) => {
+  if (error) isNoteInFront.value = true
+})
+
+const showNote = () => {
+  isNoteInFront.value = true
+}
+
+const addNote = async () => {
+  showNote()
+  await openNotePanel()
+}
+
+const backToEvent = () => {
+  if (!isEditable.value) return closeNote()
+  isNoteInFront.value = false
+}
 
 const handleNoteAction = (action: unknown) => {
   if (typeof action !== 'string') return
   switch (action) {
-    case 'discard': return discardNoteDraft()
     case 'link': return linkNoteToAnotherEvent()
     case 'move': return moveNoteToAnotherEvent()
     case 'unlink': return unlinkNoteFromEvent()
@@ -138,31 +165,41 @@ const handleNoteAction = (action: unknown) => {
 
 <template>
   <SupaSplitSidebar
-    v-model="isOpen"
-    :expanded="isNotePanelOpen"
+    :model-value="isOpen"
+    :expanded="isNoteShown"
     :title="sidebarTitle"
     main-title="Note"
     :main-subtitle="`For ${eventPreviewTitle}`"
     :loading
     loading-text="Loading event..."
     :show-footer="showFooter"
+    :clear-overlay="isNew"
     :saving
     :submit-label="submitLabel"
-    context-width="420px"
-    :context-class="isMobile && !isEditable ? 'hidden' : ''"
+    context-width="min(380px, 45%)"
+    expanded-wrapper-class="w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]"
+    :context-class="isMobile ? 'hidden' : ''"
+    @update:model-value="(open) => !open && requestClose()"
     @submit="handleSubmit"
     @cancel="handleCancel"
   >
+    <template v-if="isMobile" #main-leading>
+      <SupaButton icon="lucide:arrow-left" variant="transparent" aria-label="Back to the event" test-id="note-back" :ui="{ button: '-ml-2 px-2', icon: 'size-5 text-foreground' }" @click="backToEvent" />
+    </template>
+
     <template #main-actions>
       <SupaDropdown
-        :items="noteActionItems"
+        v-if="formData.noteId"
+        :items="NOTE_ACTIONS"
         :ui="{ trigger: 'w-9 h-9 min-w-9 pointer-coarse:size-11 pointer-coarse:min-w-11 p-0 justify-center border-none shadow-none!', menuContent: 'z-1000' }"
         @update:model-value="handleNoteAction"
       >
         <template #menuTrigger>
+          <span class="sr-only">More</span>
           <SupaIcon size="sm" name="pepicons-pencil:dots-y" />
         </template>
       </SupaDropdown>
+      <SupaButton v-if="!isMobile" icon="heroicons:x-mark" variant="transparent" aria-label="Close the note" test-id="note-close" :ui="{ button: 'px-2', icon: 'size-5 text-foreground' }" @click="closeNote" />
     </template>
 
     <template #main>
@@ -170,132 +207,30 @@ const handleNoteAction = (action: unknown) => {
         v-model:title="formData.noteTitle"
         v-model:content="formData.noteContent"
         :title-error="noteTitleError"
-        class="px-0! pb-0! flex-1"
       />
     </template>
 
     <template #context>
-      <form v-if="isEditable" class="flex min-w-0 flex-col gap-4" @submit.prevent="handleSubmit">
-        <SupaDropdown
-          v-if="isNew && templates.length"
-          :model-value="templateId"
-          label="Template"
-          placeholder="Start from a template"
-          :items="templates.map(({ id, name }) => ({ value: id, label: name }))"
-          menu-align="start"
-          :ui="{ trigger: 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000', itemsList: 'max-h-72' }"
-          test-id="event-template"
-          @update:model-value="pickTemplate"
-        />
-        <SupaInput
-          v-model="formData.title"
-          label="Title"
-          placeholder="Event title"
-          :error-message="errorMessages.title"
-          :highlight-error="!!errorMessages.title"
-          auto-focus
-        />
-
-        <SupaTextarea
-          v-model="formData.description"
-          label="Description"
-          placeholder="Add a description..."
-          resizable
-          :ui="{ textarea: 'min-h-[140px]' }"
-        />
-
-        <SupaInput
-          v-model="formData.location"
-          label="Location"
-          placeholder="Add a location..."
-        />
-
-        <div class="flex items-center gap-2">
-          <SupaSwitch v-model="formData.all_day" label="All day" />
-        </div>
-
-        <SupaDatePickerRange
-          v-model="formData.date"
-          label="Date"
-          :error-message="errorMessages.date"
-          :highlight-error="!!errorMessages.date"
-          :ui="{ modal: 'z-100' }"
-        />
-
-        <div v-if="!formData.all_day" class="grid grid-cols-2 gap-3">
-          <div class="min-w-0 space-y-1.5">
-            <label class="text-sm font-medium text-foreground">Start time</label>
-            <input
-              v-model="formData.startTime"
-              type="time"
-              class="block w-full min-w-0 min-h-9 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-          <div class="min-w-0 space-y-1.5">
-            <label class="text-sm font-medium text-foreground">End time</label>
-            <input
-              v-model="formData.endTime"
-              type="time"
-              class="block w-full min-w-0 min-h-9 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-          <p v-if="errorMessages.time" class="col-span-2 text-sm text-error" role="alert" data-testid="event-time-error">
-            {{ errorMessages.time }}
-          </p>
-        </div>
-
-        <div v-if="isNew" class="space-y-2">
-          <RepeatField :model-value="formData.repeat" @update:model-value="setRepeat" :start="formData.date.start" />
-          <div v-if="formData.repeat" class="flex items-center justify-between gap-3">
-            <label for="event-repeat-until" class="text-sm font-medium text-foreground">Last day</label>
-            <input
-              id="event-repeat-until"
-              v-model="formData.repeatUntil"
-              type="date"
-              required
-              :min="formData.date.start && toDateField(formData.date.start)"
-              :max="formData.date.start && latestRepeatUntil(formData.date.start, formData.repeat)"
-              class="block min-h-9 min-w-0 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
-              data-testid="event-repeat-until"
-            />
-          </div>
-          <p v-if="errorMessages.repeat" class="text-sm text-error" role="alert" data-testid="event-repeat-error">{{ errorMessages.repeat }}</p>
-        </div>
-        <p v-else-if="selectedEvent?.repeats" class="text-sm text-black/60" data-testid="event-one-date">You are changing this date only.</p>
-
-        <SupaDropdown
-          v-model="formPriority"
-          label="Priority"
-          :items="[...PRIORITY_ITEMS, { value: 'default', label: `Default (${priorityLabel(defaultPriority).toLowerCase()})` }]"
-          menu-align="start"
-          :ui="{ trigger: 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000' }"
-          test-id="event-form-priority"
-        />
-
-        <div v-if="eventNotes.length && !isNotePanelOpen" class="space-y-2 border-t border-border pt-3">
-          <p class="text-sm font-medium text-foreground">Linked notes</p>
-          <EventNoteTile
-            v-for="note in eventNotes"
-            :key="note.id"
-            :note="note"
-            @open="openNote"
-          />
-        </div>
-
-        <SupaTabButton
-          v-if="!isNotePanelOpen"
-          label="Add note"
-          :tab-filled="false"
-          :active-tab="false"
-          class="w-full flex-none"
-          @click="openNotePanel"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <p>Add note</p>
-            <SupaIcon name="heroicons:plus" />
-          </div>
-        </SupaTabButton>
-      </form>
+      <EventForm
+        v-if="isEditable"
+        :key="formKey"
+        v-model="formData"
+        :errors="errorMessages"
+        :is-new="isNew"
+        :is-one-date="!isNew && Boolean(selectedEvent?.repeats)"
+        :notes="isNotePanelOpen ? [] : eventNotes"
+        :has-open-note="isNotePanelOpen"
+        :default-priority="defaultPriority"
+        :templates="templates"
+        :template-id="templateId"
+        @pick-template="pickTemplate"
+        @submit="handleSubmit"
+        @set-repeat="setRepeat"
+        @open-note="(note) => { showNote(); void openNote(note) }"
+        @add-note="addNote"
+        @show-note="showNote"
+        @close-note="closeNote"
+      />
 
       <EventDetailsPanel
         v-else

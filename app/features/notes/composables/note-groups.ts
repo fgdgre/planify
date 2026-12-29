@@ -2,8 +2,10 @@ import { useDb } from '@shared/api/supabase'
 import { API } from '@shared/constants/api'
 import { useToast } from '@shared/lib/toast'
 import { useUserStore } from '@entities/user'
-import { NOTE_SECTIONS, NOTES_PAGE_SIZE, NOTES_PREVIEW_SIZE, useNotesStore } from '../stores/notes'
-import type { NoteSection, NotesTab } from '../stores/notes'
+import { NOTE_SECTIONS, NOTES_PAGE_SIZE, notesPreviewSize, useNotesStore } from '../stores/notes'
+import type { NoteSection } from '../stores/notes'
+
+const LARGEST_PAGE = 100
 
 let latest = 0
 
@@ -29,11 +31,10 @@ export const useNoteGroups = () => {
   }
 
   const loadFromStart = async (section: NoteSection) => {
-    if (store.tab === 'all') return loadPage(section, NOTES_PREVIEW_SIZE)
-
-    const pages = Math.max(1, Math.ceil(store.lists[section].length / NOTES_PAGE_SIZE))
-    const notes = await Promise.all(Array.from({ length: pages }, (_, page) => loadPage(section, NOTES_PAGE_SIZE, page * NOTES_PAGE_SIZE)))
-    return notes.some((page) => !page) ? null : notes.flatMap((page) => page!)
+    const wantedRows = Math.max(notesPreviewSize(), store.lists[section].length)
+    const starts = Array.from({ length: Math.ceil(wantedRows / LARGEST_PAGE) }, (_, page) => page * LARGEST_PAGE)
+    const pages = await Promise.all(starts.map((start) => loadPage(section, Math.min(LARGEST_PAGE, wantedRows - start), start)))
+    return pages.some((page) => !page) ? null : pages.flatMap((page) => page!)
   }
 
   const loadTotals = async () => {
@@ -45,27 +46,20 @@ export const useNoteGroups = () => {
     if (!userStore.user) return
 
     const run = ++latest
-    const sections = store.tab === 'all' ? NOTE_SECTIONS : [store.tab]
     store.setLoading(true)
 
-    const [totals, ...lists] = await Promise.all([loadTotals(), ...sections.map(loadFromStart)])
+    const [totals, ...lists] = await Promise.all([loadTotals(), ...NOTE_SECTIONS.map(loadFromStart)])
     if (run !== latest) return
 
     if (totals) store.setTotals(totals)
-    sections.forEach((section, index) => {
+    NOTE_SECTIONS.forEach((section, index) => {
       if (lists[index]) store.setList(section, lists[index])
     })
     store.setLoading(false)
   }
 
-  const show = async (tab: NotesTab) => {
-    store.setTab(tab)
-    await refresh()
-  }
-
-  const loadMore = async () => {
-    const section = store.tab
-    if (section === 'all' || store.loading || !store.hasMore) return
+  const loadMore = async (section: NoteSection) => {
+    if (store.loading || store.lists[section].length >= store.totals[section]) return
 
     const run = ++latest
     store.setLoading(true)
@@ -76,5 +70,5 @@ export const useNoteGroups = () => {
     store.setLoading(false)
   }
 
-  return { refresh, show, loadMore }
+  return { refresh, loadMore }
 }

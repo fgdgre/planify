@@ -50,7 +50,7 @@ test('a note opens beside its event', async ({ page }) => {
   await page.getByTestId('calendar-result').click()
   await page.getByTestId('event-note-tile').click()
 
-  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Client call: Q4 scope')
+  await expect(page.getByRole('textbox', { name: 'Note title' }).first()).toHaveValue('Client call: Q4 scope')
   await expect(page.getByTestId('event-when')).toBeVisible()
 })
 
@@ -62,17 +62,15 @@ test('an own event can be copied', async ({ page }) => {
   await page.getByTestId('event-more').click()
   await page.getByText('Duplicate').click()
 
-  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Weekly retro')
+  await expect(page.getByRole('textbox', { name: 'Event title' })).toHaveValue('Weekly retro')
   await page.getByTestId('supa-button').filter({ hasText: 'Create event' }).click()
   await expect(page.getByTestId('calendar-result')).toHaveCount(2)
 })
 
 test('notes have groups, and filters find them by person', async ({ page }) => {
   await page.goto('/demo/notes')
-  await page.getByTestId('notes-tab-alone').click()
-  await expect(page.getByTestId('note-card')).toHaveCount(3)
+  await expect(page.getByTestId('note-group').filter({ hasText: 'On their own' }).getByTestId('note-card')).toHaveCount(3)
 
-  await page.getByTestId('notes-tab-all').click()
   await page.getByTestId('notes-search').fill('jordan')
   await expect(page.getByTestId('note-card').filter({ hasText: 'Groceries' })).toHaveCount(0)
   await expect(page.getByTestId('note-card').filter({ hasText: 'Client call: Q4 scope' })).toBeVisible()

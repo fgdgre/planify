@@ -20,6 +20,7 @@ const props = withDefaults(
     cancelLabel?: string
     saving?: boolean
     preventClose?: boolean
+    clearOverlay?: boolean
     compactWrapperClass?: string
     expandedWrapperClass?: string
     mainClass?: string
@@ -57,6 +58,7 @@ const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0
     position="right"
     theme="white"
     :overlay="!isMobile"
+    :clear-overlay="clearOverlay"
     no-padding
     :prevent-close="preventClose"
     :ui="{
@@ -73,7 +75,8 @@ const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0
           class="flex min-w-0 flex-1 items-center justify-between gap-3"
           :class="isSplit ? 'border-r border-border px-6' : 'pl-4'"
         >
-          <div class="min-w-0" data-testid="split-sidebar-main-title">
+          <slot name="main-leading" />
+          <div class="min-w-0 flex-1" data-testid="split-sidebar-main-title">
             <p class="truncate text-sm font-medium text-foreground">{{ mainTitle }}</p>
             <p v-if="mainSubtitle" class="truncate text-xs text-placeholder">{{ mainSubtitle }}</p>
           </div>

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { trackClick } from '@shared/lib/analytics'
 import { ScheduleXCalendar } from '@schedule-x/vue'
-import { CalendarFilters, CalendarResults, useCalendarApp, useCalendarSwipe } from '@widgets/calendar'
-import { useCalendarFilters, useCalendarFiltersStore, useEventFilter } from '@entities/calendar'
+import { CalendarFilters, CalendarResults, useCalendarApp, useCalendarSwipe, useDragToCreate } from '@widgets/calendar'
+import { useCalendarFilters, useCalendarFiltersStore, useCalendarStore, useEventFilter } from '@entities/calendar'
 import { useSyncOnReturn } from '@features/integrations/google-calendar'
 import { useTourTarget } from '@shared/api/demo'
 
@@ -12,11 +12,14 @@ definePageMeta({
   middleware: ['google-calendar-events'],
 })
 
-const { calendarApp, openEventView, refreshEvents, isRefreshing } = useCalendarApp()
+const { calendarApp, openEventCreate, openEventView, refreshEvents, isRefreshing } = useCalendarApp()
 
 const gridRef = useTemplateRef('gridRef')
 useTourTarget('calendarGrid', gridRef)
 useCalendarSwipe(gridRef, calendarApp)
+
+const { events, newEvent, viewRange } = storeToRefs(useCalendarStore())
+useDragToCreate(gridRef, newEvent, [events, viewRange], (date) => void openEventCreate({ date, all_day: false }))
 useSyncOnReturn()
 
 const route = useRoute()

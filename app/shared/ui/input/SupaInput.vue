@@ -8,7 +8,7 @@ defineOptions({
 
 const props = withDefaults(
   defineProps<{
-    type?: 'text' | 'password'
+    type?: 'text' | 'password' | 'time'
     size?: 'sm' | 'md' | 'lg' | 'xl'
     placeholder?: string
     label?: string
@@ -150,6 +150,7 @@ const padding = ({ trailing, leading }: { trailing: boolean; leading: boolean })
             }),
             noShadow,
             size,
+            time: type === 'time',
             class: ui?.input,
           }),
         ]"

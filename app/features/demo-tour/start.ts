@@ -1,6 +1,7 @@
 import { watch } from 'vue'
 import { preloadRouteComponents } from '#app'
 import type { Router } from 'vue-router'
+import { withoutAsking } from '@shared/lib/unsaved'
 import { calendarControls, calendarSearchControls, eventSidebarControls, useCalendarFiltersStore, useCalendarStore } from '@entities/calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { DEMO_ACCOUNTS, getTourTarget, resolveAppPath, type DemoAccount } from '@shared/api/demo'
@@ -44,7 +45,7 @@ export function startDemoDirector(router: Router): void {
     onAccount: showAccount,
     send: (message) => sendToLanding(landing, message),
     createEnv: (signal) => ({
-      navigate: (location) => router.push(location),
+      navigate: (location) => withoutAsking(() => router.push(location)),
       currentPath: () => router.currentRoute.value.path,
       calendar: () => calendarControls.value,
       eventSidebar: () => eventSidebarControls.value,

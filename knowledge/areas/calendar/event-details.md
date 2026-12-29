@@ -14,6 +14,14 @@ A click on an event opens a panel. It says when the event is, which account it c
 
 The panel has one filled button that fits the moment: remove a cancelled event, join a call that is not over, edit an own event, or add the first note. Everything else is quiet. Several strong buttons side by side made people read all of them each time.
 
+## The form of an own event
+
+Every section is one quiet line with a fixed place: template, title, time, repeat, place, description, priority, note. A click opens only that one, and nothing else moves. With all fields open the form was hard to read. Buttons that added fields in the order of the clicks made the form look different every time. Tabs would hide what is filled in, and a mistake could be on a tab nobody sees.
+
+## Closing without losing text
+
+Esc closes what is on top: a menu, a window, then the panel. When something is written, closing, going back or opening another page asks first.
+
 ## Notes beside the event
 
 A click on a note opens it in a wide part on the left, and the event stays on the right. Long notes need the room. On a phone the note takes the whole screen.

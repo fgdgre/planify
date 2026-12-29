@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
 import { dayToDate, firstDayOf, startOf } from '@entities/calendar'
+import NoteActions from './NoteActions.vue'
+import TabDetails from './TabDetails.vue'
 import TabLinkedEvent from './TabLinkedEvent.vue'
 import { useNoteSidebar } from '../composables/note-sidebar'
 import { timeOf } from '@shared/lib/clock'
@@ -18,7 +20,8 @@ const openEvent = (id: string) => router.replace({ query: { ...route.query, note
 
 const {
   activeMode,
-  closeSidebar,
+  removeNote,
+  requestClose,
   discardEventPicker,
   eventItems,
   eventPickerOpen,
@@ -45,7 +48,7 @@ const {
 
 <template>
   <SupaSplitSidebar
-    v-model="isOpen"
+    :model-value="isOpen"
     expanded
     :title="linkedEvents.length > 1 ? `Events (${linkedEvents.length})` : 'Event'"
     :main-title="sidebarTitle"
@@ -55,27 +58,23 @@ const {
     show-footer
     :saving
     :submit-label="activeMode === 'create' ? 'Create' : 'Save'"
-    context-width="420px"
+    context-width="min(380px, 45%)"
+    expanded-wrapper-class="w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]"
     @submit="handleSubmit"
-    @cancel="closeSidebar"
+    @cancel="requestClose"
+    @update:model-value="(open) => !open && requestClose()"
   >
-    <template #main>
-      <SupaInput
-        v-model="formData.title"
-        label="Title"
-        placeholder="Note title"
-        :readonly="!isEditable"
-        :error-message="titleError"
-        :highlight-error="!!titleError"
-        auto-focus
-      />
+    <template v-if="activeMode !== 'create'" #main-actions>
+      <NoteActions @delete="removeNote" />
+    </template>
 
-      <SupaRichTextarea
-        v-model="formData.content"
-        label="Description"
-        placeholder="Write your note..."
+    <template #main>
+      <TabDetails
+        v-model:title="formData.title"
+        v-model:content="formData.content"
+        :title-error="titleError"
         :readonly="!isEditable"
-        :ui="{ wrapper: 'flex-1 min-h-0', editor: 'min-h-[360px]' }"
+        auto-focus
       />
     </template>
 

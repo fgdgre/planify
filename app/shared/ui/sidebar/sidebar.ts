@@ -49,7 +49,16 @@ export const wrapper = tv({
 })
 
 export const overlay = tv({
-  base: 'z-20 fixed inset-0 transition-opacity bg-black/50 w-full h-full',
+  base: 'z-20 fixed inset-0 transition-opacity w-full h-full',
+  variants: {
+    clear: {
+      true: '',
+      false: 'bg-black/50',
+    },
+  },
+  defaultVariants: {
+    clear: false,
+  },
 })
 
 export const title = tv({
