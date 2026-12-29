@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEscape } from '@shared/lib/escape'
 import * as modalVariants from './modal'
 
 const props = defineProps<{
@@ -20,15 +21,38 @@ const props = defineProps<{
   }
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   close: []
 }>()
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable="true"], [tabindex="0"]'
+const target = useTemplateRef<HTMLElement>('target')
+let openedFrom: HTMLElement | null = null
+
+useEscape(() => true, () => emit('close'))
+
+const keepFocusInside = (event: KeyboardEvent) => {
+  const fields = [...(target.value?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((field) => field.offsetParent !== null)
+  const [first, last] = [fields[0], fields.at(-1)]
+  const active = document.activeElement
+  const leaves = event.shiftKey ? active === first || active === target.value : active === last
+  if (!first || !leaves) return
+
+  event.preventDefault()
+  ;(event.shiftKey ? last : first)?.focus()
+}
+
+onBeforeMount(() => {
+  openedFrom = document.activeElement as HTMLElement | null
+})
+
 onMounted(() => {
   document.body.style.overflow = 'hidden'
+  if (!target.value?.contains(document.activeElement)) target.value?.focus({ preventScroll: true })
 })
 
 onUnmounted(() => {
+  openedFrom?.focus?.({ preventScroll: true })
   document.body.style.overflow = 'visible'
 })
 </script>
@@ -39,10 +63,14 @@ onUnmounted(() => {
 
     <div
       ref="target"
+      tabindex="-1"
+      aria-modal="true"
       v-bind="$attrs"
       :class="[
         modalVariants.wrapper({ fullscreen, class: ui?.wrapper }),
+        'outline-none',
       ]"
+      @keydown.tab="keepFocusInside"
     >
       <SupaButton
         v-if="showCloseButton"

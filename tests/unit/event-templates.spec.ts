@@ -1,6 +1,6 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, defineStore, setActivePinia, storeToRefs } from 'pinia'
 import { createFakeClient } from '@shared/api/demo/fake-client'
 import { createSeed, DEMO_USER_ID } from '@shared/api/demo/seed'
@@ -18,6 +18,7 @@ vi.mock('@entities/calendar', async () => ({
 
 const { useEventTemplates } = await import('../../app/features/event-templates/composables/event-templates')
 const { emptyTemplate, formOf, lengthLabel, templateErrors, templateFromEvent } = await import('../../app/features/event-templates/helpers/template-form')
+const { default: SupaChoices } = await import('../../app/shared/ui/segmented/SupaChoices.vue')
 const { default: RepeatField } = await import('../../app/entities/calendar/components/RepeatField.vue')
 
 const event = { id: 'e1', title: 'Review', start_at: new Date(2027, 0, 4, 9, 30).toISOString(), end_at: new Date(2027, 0, 4, 10, 15).toISOString(), all_day: false, source: 'google' as const }
@@ -72,16 +73,14 @@ describe('the repeat field', () => {
   const show = (modelValue: string | null) => {
     const field = mount(RepeatField, {
       props: { modelValue, start: new Date(2027, 0, 6), 'onUpdate:modelValue': (value: unknown) => field.setProps({ modelValue: value as string | null }) },
-      global: { stubs: { SupaDropdown: { props: ['modelValue', 'items'], emits: ['update:modelValue'], template: '<div data-testid="menu" />' } } },
+      global: { components: { SupaChoices }, stubs: { SupaIcon: true } },
     })
     return field
   }
 
   it('starts a weekly event on the day of the event and never loses the last day', async () => {
     const field = show(null)
-    const menu = field.getComponent('[data-testid="menu"]').vm as never as { $emit: (name: string, value: string) => void }
-    menu.$emit('update:modelValue', 'WEEKLY-1')
-    await flushPromises()
+    await field.get('[data-testid="repeat-WEEKLY-1"]').trigger('click')
     expect(field.props('modelValue')).toBe('RRULE:FREQ=WEEKLY;BYDAY=WE')
 
     await field.get('[data-testid="repeat-day-MO"]').trigger('click')
@@ -90,8 +89,7 @@ describe('the repeat field', () => {
     await field.get('[data-testid="repeat-day-WE"]').trigger('click')
     expect(field.props('modelValue')).toBe('RRULE:FREQ=WEEKLY;BYDAY=WE')
 
-    menu.$emit('update:modelValue', 'none')
-    await flushPromises()
+    await field.get('[data-testid="repeat-none"]').trigger('click')
     expect(field.props('modelValue')).toBeNull()
   })
 })

@@ -16,7 +16,11 @@ The panel has one filled button that fits the moment: remove a cancelled event, 
 
 ## The form of an own event
 
-Only the title and one line with the date and time are always there. Place, description, repeat, priority and a note are small buttons until somebody needs them, and a filled one always shows. With everything open at once the form had ten fields, and most events need two. Tabs were no answer: they hide what is filled in, and a mistake can be on a tab nobody sees.
+Every section is one quiet line with a fixed place: template, title, time, repeat, place, description, priority, note. A click opens only that one, and nothing else moves. With all fields open the form was hard to read. Buttons that added fields in the order of the clicks made the form look different every time. Tabs would hide what is filled in, and a mistake could be on a tab nobody sees.
+
+## Closing without losing text
+
+Esc closes what is on top: a menu, a window, then the panel. When something is written, closing, going back or opening another page asks first.
 
 ## Notes beside the event
 

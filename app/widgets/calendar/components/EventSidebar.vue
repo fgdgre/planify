@@ -15,12 +15,13 @@ const {
   applyTemplate,
   changePriority,
   deleteLater,
+  closeNote,
   closeSidebar,
+  requestClose,
   deleteLinkedNote,
   deleting,
   dismissCancelled,
   dismissing,
-  discardNoteDraft,
   duplicateEvent,
   errorMessages,
   eventNotes,
@@ -83,12 +84,14 @@ watch([isNew, formData], () => {
 const pickTemplate = (id: unknown) => {
   templateId.value = String(id)
   const template = templates.value.find((candidate) => candidate.id === id)
-  if (template) void applyTemplate(template)
+  if (!template) return
+  isNoteInFront.value = !isMobile.value
+  void applyTemplate(template)
 }
 
 const { defaultOf } = usePriorities()
 const defaultPriority = computed(() => defaultOf(selectedEvent.value ? sourceIdOf(selectedEvent.value) : INTERNAL_SOURCE_ID))
-const formKey = computed(() => `${activeMode.value}-${selectedEvent.value?.id ?? ''}-${templateId.value}`)
+const formKey = computed(() => `${activeMode.value}-${selectedEvent.value?.id ?? ''}`)
 const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
 const { joinLinkOf, originalLinkOf } = useEventLinks()
 const showsActions = computed(() => {
@@ -100,7 +103,8 @@ const showsActions = computed(() => {
 const filtersStore = useCalendarFiltersStore()
 
 const showPerson = async (person: string) => {
-  await closeSidebar()
+  await requestClose()
+  if (isOpen.value) return
   filtersStore.clearFilters()
   filtersStore.setFilter({ person })
   filtersStore.setAsList(true)
@@ -108,29 +112,49 @@ const showPerson = async (person: string) => {
 }
 
 const handleCancel = () => {
-  if (!isEditable.value && isNotePanelOpen.value) return discardNoteDraft()
-  return closeSidebar()
+  if (!isEditable.value && isNotePanelOpen.value) return closeNote()
+  return requestClose()
 }
 
-const noteActionItems = computed(() => {
-  const items = [
-    { value: 'discard', label: 'Discard', icon: 'heroicons:arrow-uturn-left' },
-  ]
-  if (formData.value.noteId) {
-    items.push(
-      { value: 'link', label: 'Link to another event', icon: 'heroicons:link' },
-      { value: 'move', label: 'Move to another event', icon: 'heroicons:arrows-right-left' },
-      { value: 'unlink', label: 'Unlink from this event', icon: 'heroicons:link-slash' },
-      { value: 'delete', label: 'Delete note', icon: 'heroicons:trash' },
-    )
-  }
-  return items
+const NOTE_ACTIONS = [
+  { value: 'link', label: 'Link to another event', icon: 'heroicons:link' },
+  { value: 'move', label: 'Move to another event', icon: 'heroicons:arrows-right-left' },
+  { value: 'unlink', label: 'Unlink from this event', icon: 'heroicons:link-slash' },
+  { value: 'delete', label: 'Delete note', icon: 'heroicons:trash' },
+]
+
+const isNoteInFront = ref(true)
+const isNoteShown = computed(() => isNotePanelOpen.value && (!isMobile.value || !isEditable.value || isNoteInFront.value))
+
+watch(isNotePanelOpen, (open) => {
+  if (!open) isNoteInFront.value = true
 })
+
+watch(errorMessages, (errors) => {
+  if (Object.keys(errors).length) isNoteInFront.value = false
+})
+
+watch(noteTitleError, (error) => {
+  if (error) isNoteInFront.value = true
+})
+
+const showNote = () => {
+  isNoteInFront.value = true
+}
+
+const addNote = async () => {
+  showNote()
+  await openNotePanel()
+}
+
+const backToEvent = () => {
+  if (!isEditable.value) return closeNote()
+  isNoteInFront.value = false
+}
 
 const handleNoteAction = (action: unknown) => {
   if (typeof action !== 'string') return
   switch (action) {
-    case 'discard': return discardNoteDraft()
     case 'link': return linkNoteToAnotherEvent()
     case 'move': return moveNoteToAnotherEvent()
     case 'unlink': return unlinkNoteFromEvent()
@@ -141,8 +165,8 @@ const handleNoteAction = (action: unknown) => {
 
 <template>
   <SupaSplitSidebar
-    v-model="isOpen"
-    :expanded="isNotePanelOpen"
+    :model-value="isOpen"
+    :expanded="isNoteShown"
     :title="sidebarTitle"
     main-title="Note"
     :main-subtitle="`For ${eventPreviewTitle}`"
@@ -154,37 +178,28 @@ const handleNoteAction = (action: unknown) => {
     :submit-label="submitLabel"
     context-width="min(380px, 45%)"
     expanded-wrapper-class="w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]"
-    :context-class="isMobile && !isEditable ? 'hidden' : ''"
+    :context-class="isMobile ? 'hidden' : ''"
+    @update:model-value="(open) => !open && requestClose()"
     @submit="handleSubmit"
     @cancel="handleCancel"
   >
+    <template v-if="isMobile" #main-leading>
+      <SupaButton icon="lucide:arrow-left" variant="transparent" aria-label="Back to the event" test-id="note-back" :ui="{ button: '-ml-2 px-2', icon: 'size-5 text-foreground' }" @click="backToEvent" />
+    </template>
+
     <template #main-actions>
       <SupaDropdown
-        :items="noteActionItems"
+        v-if="formData.noteId"
+        :items="NOTE_ACTIONS"
         :ui="{ trigger: 'w-9 h-9 min-w-9 pointer-coarse:size-11 pointer-coarse:min-w-11 p-0 justify-center border-none shadow-none!', menuContent: 'z-1000' }"
         @update:model-value="handleNoteAction"
       >
         <template #menuTrigger>
+          <span class="sr-only">More</span>
           <SupaIcon size="sm" name="pepicons-pencil:dots-y" />
         </template>
       </SupaDropdown>
-    </template>
-
-    <template v-if="isNew && templates.length" #context-actions>
-      <SupaDropdown
-        :model-value="templateId"
-        :items="templates.map(({ id, name }) => ({ value: id, label: name, icon: 'lucide:layout-template' }))"
-        no-shadow
-        :ui="{ trigger: 'min-h-9 border-0 bg-transparent px-2 pointer-coarse:min-h-11', menuContent: 'z-1000 max-w-72', itemsList: 'max-h-72' }"
-        test-id="event-template"
-        @update:model-value="pickTemplate"
-      >
-        <template #menuTrigger>
-          <SupaIcon name="lucide:layout-template" :ui="{ icon: 'size-4 shrink-0 text-black/60' }" />
-          <span class="max-w-36 truncate text-sm">{{ templates.find(({ id }) => id === templateId)?.name ?? 'Template' }}</span>
-          <SupaIcon name="heroicons:chevron-down" :ui="{ icon: 'size-3.5 shrink-0 text-black/50' }" />
-        </template>
-      </SupaDropdown>
+      <SupaButton v-if="!isMobile" icon="heroicons:x-mark" variant="transparent" aria-label="Close the note" test-id="note-close" :ui="{ button: 'px-2', icon: 'size-5 text-foreground' }" @click="closeNote" />
     </template>
 
     <template #main>
@@ -204,12 +219,17 @@ const handleNoteAction = (action: unknown) => {
         :is-new="isNew"
         :is-one-date="!isNew && Boolean(selectedEvent?.repeats)"
         :notes="isNotePanelOpen ? [] : eventNotes"
-        :can-add-note="!isNotePanelOpen"
+        :has-open-note="isNotePanelOpen"
         :default-priority="defaultPriority"
+        :templates="templates"
+        :template-id="templateId"
+        @pick-template="pickTemplate"
         @submit="handleSubmit"
         @set-repeat="setRepeat"
-        @open-note="openNote"
-        @add-note="openNotePanel"
+        @open-note="(note) => { showNote(); void openNote(note) }"
+        @add-note="addNote"
+        @show-note="showNote"
+        @close-note="closeNote"
       />
 
       <EventDetailsPanel

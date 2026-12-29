@@ -24,7 +24,6 @@ watch(sent, async () => {
     aria-label="Share an idea"
     :ui="{ wrapper: 'z-[70] max-w-[480px]', backdrop: 'z-[60]' }"
     @close="emit('close')"
-    @keydown.esc="emit('close')"
   >
     <div v-if="sent" ref="thanks" tabindex="-1" class="text-sm outline-none">
       <p class="font-medium text-foreground">Thank you. Your idea is with us.</p>

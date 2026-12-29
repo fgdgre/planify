@@ -59,6 +59,7 @@ onBeforeUnmount(() => unreadNotifications.stop())
     <EventSidebar />
     <NoteSidebar />
     <NoteConflictModal />
+    <SupaDiscardModal />
 
     <main ref="mainRef" class="main pl-[var(--sidebar-width)]">
       <div class="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border px-3 tablet:px-4" data-testid="page-header">

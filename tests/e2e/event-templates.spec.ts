@@ -8,7 +8,8 @@ for (const width of [390, 1280]) {
       await page.goto('/demo/calendar')
       await page.getByTestId('calendar-new-event').click()
       await page.getByTestId('event-template').click()
-      await page.getByRole('menuitem', { name: 'Weekly planning' }).click()
+      await page.getByRole('button', { name: 'Weekly planning', exact: true }).click()
+      await page.getByTestId('event-form-repeat').click()
 
       await expect(page.getByRole('textbox', { name: 'Event title' })).toHaveValue('Weekly planning')
       await expect(page.getByTestId('repeat-day-MO')).toHaveAttribute('aria-pressed', 'true')
@@ -42,7 +43,7 @@ test('both parts of the panel header reach from its top to its line', async ({ p
   await page.goto('/demo/calendar')
   await page.getByTestId('calendar-new-event').click()
   await page.getByTestId('event-template').click()
-  await page.getByRole('menuitem', { name: 'Client call' }).click()
+  await page.getByRole('button', { name: 'Client call', exact: true }).click()
 
   const part = page.getByTestId('split-sidebar-context-header').last()
   await expect(part).toHaveCSS('height', '63px')

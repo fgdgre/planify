@@ -3,6 +3,7 @@ import { clockOptions } from '@shared/lib/clock'
 import { useStorage } from '@vueuse/core'
 import { draftsKey } from '@shared/lib/drafts'
 import { getSafeStorage } from '@shared/lib/safe-storage'
+import { useUnsavedGuard, withoutAsking } from '@shared/lib/unsaved'
 import { useUserStore } from '@entities/user'
 import { mapCalendarEventRowToDisplay, startOf } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
@@ -154,7 +155,7 @@ export const useNoteSidebar = () => {
       query[key] = value
     })
 
-    await router.replace({ query })
+    await withoutAsking(() => router.replace({ query }))
   }
 
   const clearCurrentDraft = () => {
@@ -239,6 +240,23 @@ export const useNoteSidebar = () => {
     resetSidebarState()
     isOpen.value = false
     closingFromRoute.value = false
+  }
+
+  const isDirty = computed(() => {
+    if (!activeMode.value || loading.value) return false
+
+    const { title, content, event_ids: eventIds } = formData.value
+    return title !== (activeNote.value?.title ?? '') || content !== (activeNote.value?.content ?? '') || !sameIds(eventIds, savedEventIds.value)
+  })
+
+  const { mayLeave } = useUnsavedGuard({
+    isDirty: () => Boolean(userStore.user) && isDirty.value,
+    staysOpen: ({ path, query }) => path === route.path && query.noteId === route.query.noteId && query.noteAction === route.query.noteAction,
+    onDiscard: clearCurrentDraft,
+  })
+
+  const requestClose = async () => {
+    if (await mayLeave()) await closeSidebar()
   }
 
   const removeNote = async () => {
@@ -495,6 +513,7 @@ export const useNoteSidebar = () => {
     openEventPicker,
     removeLinkedEvent,
     removeNote,
+    requestClose,
     saving,
     selectedDate,
     selectedEventId,

@@ -1,22 +1,32 @@
 <script setup lang="ts">
-defineProps<{ icon: string; removes?: string; top?: boolean }>()
-defineEmits<{ remove: [] }>()
+defineProps<{ icon: string; summary?: string; isEmpty?: boolean; isOpen?: boolean; testId?: string }>()
+defineEmits<{ toggle: [] }>()
 </script>
 
 <template>
-  <div class="group flex gap-3 border-t border-black/8 py-1.5" :class="top ? 'items-start' : 'items-center'">
-    <SupaIcon :name="icon" :ui="{ icon: ['size-[18px] shrink-0 text-black/50', top && 'mt-2.5'].filter(Boolean).join(' ') }" />
-    <div class="min-w-0 flex-1">
+  <div class="border-t border-black/8 py-1.5">
+    <div class="flex items-start gap-3">
+      <SupaIcon :name="icon" :ui="{ icon: 'mt-[9px] size-[18px] shrink-0 text-black/50 pointer-coarse:mt-[13px]' }" />
+
+      <button
+        v-if="summary"
+        type="button"
+        class="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left text-sm max-tablet:text-base pointer-coarse:min-h-11"
+        :aria-expanded="isOpen"
+        :data-testid="testId"
+        @click="$emit('toggle')"
+      >
+        <span class="min-w-0 wrap-anywhere" :class="isEmpty && 'text-black/55'">{{ summary }}</span>
+        <SupaIcon name="heroicons:chevron-down" :ui="{ icon: ['size-4 shrink-0 text-black/50 transition-transform', isOpen && 'rotate-180'].filter(Boolean).join(' ') }" />
+      </button>
+
+      <div v-else class="min-w-0 flex-1">
+        <slot />
+      </div>
+    </div>
+
+    <div v-if="summary && isOpen" class="pt-1.5 pb-2.5 pl-[30px]">
       <slot />
     </div>
-    <button
-      v-if="removes"
-      type="button"
-      class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-black/45 hover:bg-foreground/5 hover:text-foreground pointer-coarse:size-11"
-      :aria-label="`Remove ${removes}`"
-      @click="$emit('remove')"
-    >
-      <SupaIcon name="lucide:x" :ui="{ icon: 'size-4' }" />
-    </button>
   </div>
 </template>

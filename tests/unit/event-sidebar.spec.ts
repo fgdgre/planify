@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, nextTick, reactive, ref, watch } from 'vue'
+import { computed, effectScope, nextTick, onScopeDispose, reactive, ref, watch } from 'vue'
 
 const route = reactive({ path: '/app/calendar/', query: {} as Record<string, string> })
-const router = { replace: vi.fn(async ({ query }: { query: Record<string, string> }) => { route.query = query }) }
-Object.entries({ computed, nextTick, ref, watch, useRoute: () => route, useRouter: () => router }).forEach(([name, value]) => vi.stubGlobal(name, value))
+const router = { beforeEach: () => () => {}, replace: vi.fn(async ({ query }: { query: Record<string, string> }) => { route.query = query }) }
+Object.entries({ computed, nextTick, onScopeDispose, ref, watch, useRoute: () => route, useRouter: () => router }).forEach(([name, value]) => vi.stubGlobal(name, value))
 
 const createEvent = vi.fn()
 const setPriority = vi.fn()
@@ -38,6 +38,8 @@ vi.mock('@entities/calendar', async () => ({
 }))
 
 const { useEventSidebar } = await import('../../app/widgets/calendar/composables/event-sidebar')
+
+const { useDiscardQuestion } = await import('@shared/lib/unsaved')
 
 const settle = async () => {
   for (let turn = 0; turn < 10; turn += 1) await nextTick()
@@ -265,5 +267,50 @@ describe('the event form', () => {
       expect(errorMessages.value.repeat).toContain(message)
     }
     expect(createSeries).not.toHaveBeenCalled()
+  })
+
+  it('asks before a filled form closes, and not when only a time was clicked', async () => {
+    const { answer, isAsking } = useDiscardQuestion()
+    route.query = { action: 'create', eventStart: new Date(2026, 11, 22, 10).toISOString(), eventEnd: new Date(2026, 11, 22, 11).toISOString() }
+    const { formData, isOpen, requestClose } = effectScope().run(() => useEventSidebar())!
+    await settle()
+    formData.value.title = 'Call'
+    await settle()
+
+    const closing = requestClose()
+    expect(isAsking.value).toBe(true)
+    answer(false)
+    await closing
+    expect([isOpen.value, formData.value.title]).toEqual([true, 'Call'])
+
+    formData.value.title = ''
+    await requestClose()
+    expect([isAsking.value, isOpen.value]).toEqual([false, false])
+  })
+
+  it('an untouched note closes at once, a written one asks', async () => {
+    const { answer, isAsking } = useDiscardQuestion()
+    const { closeNote, formData, isNotePanelOpen, openNotePanel } = await openCreate()
+    await openNotePanel()
+    await closeNote()
+    expect(isNotePanelOpen.value).toBe(false)
+
+    await openNotePanel()
+    formData.value.noteContent = '<p>Agenda</p>'
+    const closing = closeNote()
+    expect(isAsking.value).toBe(true)
+    answer(true)
+    await closing
+    expect([isNotePanelOpen.value, formData.value.noteContent]).toEqual([false, ''])
+  })
+
+  it('the note of a template carries the date of the event and follows it', async () => {
+    const { applyTemplate, formData } = await openCreate()
+    await applyTemplate({ ...TEMPLATE, note_title: 'Client call' } as never)
+    expect(formData.value.noteTitle).toBe('Client call (Dec 22, 2026)')
+
+    formData.value.date = { start: new Date(2027, 0, 5, 10), end: new Date(2027, 0, 5, 11) }
+    await settle()
+    expect(formData.value.noteTitle).toBe('Client call (Jan 5, 2027)')
   })
 })

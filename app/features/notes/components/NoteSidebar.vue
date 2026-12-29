@@ -20,8 +20,8 @@ const openEvent = (id: string) => router.replace({ query: { ...route.query, note
 
 const {
   activeMode,
-  closeSidebar,
   removeNote,
+  requestClose,
   discardEventPicker,
   eventItems,
   eventPickerOpen,
@@ -48,7 +48,7 @@ const {
 
 <template>
   <SupaSplitSidebar
-    v-model="isOpen"
+    :model-value="isOpen"
     expanded
     :title="linkedEvents.length > 1 ? `Events (${linkedEvents.length})` : 'Event'"
     :main-title="sidebarTitle"
@@ -61,7 +61,8 @@ const {
     context-width="min(380px, 45%)"
     expanded-wrapper-class="w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]"
     @submit="handleSubmit"
-    @cancel="closeSidebar"
+    @cancel="requestClose"
+    @update:model-value="(open) => !open && requestClose()"
   >
     <template v-if="activeMode !== 'create'" #main-actions>
       <NoteActions @delete="removeNote" />
