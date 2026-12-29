@@ -20,7 +20,6 @@ const props = withDefaults(
     cancelLabel?: string
     saving?: boolean
     preventClose?: boolean
-    clearOverlay?: boolean
     compactWrapperClass?: string
     expandedWrapperClass?: string
     mainClass?: string
@@ -56,9 +55,9 @@ const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0
   <SupaSidebar
     v-model="isOpen"
     position="right"
-    theme="white"
+    theme="panel"
     :overlay="!isMobile"
-    :clear-overlay="clearOverlay"
+    clear-overlay
     no-padding
     :prevent-close="preventClose"
     :ui="{

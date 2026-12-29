@@ -35,6 +35,7 @@ const {
   isNotePanelOpen,
   isOpen,
   loading,
+  moveTo,
   linkNoteToAnotherEvent,
   moveNoteToAnotherEvent,
   noteTitleError,
@@ -91,7 +92,12 @@ watch(isNew, (value) => {
   if (value) void loadTemplates()
 }, { immediate: true })
 
-const { setNewEvent } = useCalendarStore()
+const calendarStore = useCalendarStore()
+const { setNewEvent } = calendarStore
+
+watch(() => calendarStore.newEventMove, (period) => {
+  if (period && isNew.value) moveTo(period)
+})
 
 watch([isNew, formData], () => {
   const { all_day: allDay, date: { start, end }, startTime, endTime, title } = formData.value
@@ -191,7 +197,6 @@ const handleNoteAction = (action: unknown) => {
     :loading
     loading-text="Loading event..."
     :show-footer="showFooter"
-    :clear-overlay="isNew"
     :saving
     :submit-label="submitLabel"
     context-width="min(380px, 45%)"

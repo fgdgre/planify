@@ -11,7 +11,7 @@ const props = withDefaults(
     withCloseButton?: boolean
     testId?: string
     position?: 'left' | 'right'
-    theme?: 'white' | 'black'
+    theme?: 'white' | 'black' | 'panel'
     preventClose?: boolean
     toggleFixedButton?: boolean
     noPadding?: boolean
@@ -38,6 +38,16 @@ useEscape(() => Boolean(isOpen.value), () => {
   if (!props.preventClose) isOpen.value = false
 })
 
+const scrollBelow = (event: WheelEvent) => {
+  const below = document.elementsFromPoint(event.clientX, event.clientY).find((element) => element !== event.currentTarget)
+  for (let element: Element | null | undefined = below; element; element = element.parentElement) {
+    if (element.scrollHeight > element.clientHeight && /(auto|scroll)/.test(getComputedStyle(element).overflowY)) {
+      element.scrollTop += event.deltaY
+      return
+    }
+  }
+}
+
 let openedFrom: HTMLElement | null = null
 watch(isOpen, (open, wasOpen) => {
   if (open) openedFrom = document.activeElement as HTMLElement | null
@@ -58,6 +68,8 @@ watchEffect(() => {
     v-if="overlay && isOpen"
     :class="[sidebarStyles.overlay({ clear: clearOverlay })]"
     :data-testid="testId ? testId + '-overlay' : 'sidebar-overlay'"
+    :data-panel-overlay="clearOverlay ? '' : undefined"
+    @wheel.passive="(event) => clearOverlay && scrollBelow(event)"
     @click="preventClose ? '' : (isOpen = false)"
   />
 

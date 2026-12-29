@@ -7,7 +7,7 @@ import EventFields from './EventFields.vue'
 import EventFormNote from './EventFormNote.vue'
 import EventFormRow from './EventFormRow.vue'
 
-const NOTE_LINK = 'min-h-9 cursor-pointer text-left text-sm text-black/55 max-tablet:text-base hover:text-foreground pointer-coarse:min-h-11'
+const NOTE_LINK = 'min-h-9 cursor-pointer text-left text-sm text-black/60 max-tablet:text-base hover:text-foreground pointer-coarse:min-h-11'
 
 const props = defineProps<{ template: TemplateForm; expandedClass: string }>()
 const emit = defineEmits<{ close: [] }>()

@@ -37,3 +37,7 @@ With several Google accounts in one browser, a plain link opens in the first one
 ## Declined meetings
 
 Planify keeps the answer the person gave in Google. A declined meeting stays in the calendar, dimmed, because hiding it could look like missing data. It gives no reminders and no notifications, and Telegram leaves it out of the day.
+
+## The panel is not a window
+
+The panel for events, notes and templates has its own background color and no dark backdrop, so the calendar stays readable next to it and can still be scrolled. A click beside the panel closes it.

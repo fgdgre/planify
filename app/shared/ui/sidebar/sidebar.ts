@@ -10,6 +10,7 @@ export const wrapper = tv({
     theme: {
       white: 'bg-background text-foreground',
       black: 'bg-sidebar-background text-sidebar-foreground',
+      panel: 'bg-panel text-foreground',
     },
     position: {
       left: 'border-border border-r',
@@ -24,6 +25,11 @@ export const wrapper = tv({
       theme: 'black',
       position: ['left', 'right'],
       class: 'border-0',
+    },
+    {
+      theme: 'panel',
+      open: true,
+      class: 'shadow-[-12px_0_32px_rgb(9_9_11/0.12)]',
     },
     {
       open: false,
@@ -67,6 +73,7 @@ export const title = tv({
     theme: {
       white: 'text-foreground',
       black: 'text-sidebar-foreground',
+      panel: 'text-foreground',
     },
     open: {
       true: 'px-2',

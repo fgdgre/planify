@@ -384,6 +384,12 @@ export const useEventSidebar = () => {
 
   const isDirty = computed(() => (isEditable.value && eventPart(formData.value) !== eventAtStart.value) || (activeMode.value !== null && isNoteDirty.value))
 
+  const moveTo = ({ start, end }: { start: Date; end: Date }) => {
+    const wasUntouched = eventPart(formData.value) === eventAtStart.value
+    formData.value = { ...formData.value, date: { start, end }, startTime: dateToTimeStr(start), endTime: dateToTimeStr(end) }
+    if (wasUntouched) eventAtStart.value = eventPart(formData.value)
+  }
+
   const { mayLeave } = useUnsavedGuard({
     isDirty: () => Boolean(userStore.user) && isDirty.value,
     staysOpen: ({ path, query }) => path === route.path && query.eventId === route.query.eventId && (query.action ?? '') === (route.query.action ?? '') && !query.noteAction,
@@ -1120,6 +1126,7 @@ export const useEventSidebar = () => {
     isNotePanelOpen,
     isOpen,
     loading,
+    moveTo,
     noteTitleError,
     openEdit,
     openNote,

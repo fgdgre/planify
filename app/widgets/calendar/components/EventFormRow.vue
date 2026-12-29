@@ -16,7 +16,7 @@ defineEmits<{ toggle: [] }>()
         :data-testid="testId"
         @click="$emit('toggle')"
       >
-        <span class="min-w-0 wrap-anywhere" :class="isEmpty && 'text-black/55'">{{ summary }}</span>
+        <span class="min-w-0 wrap-anywhere" :class="isEmpty && 'text-black/60'">{{ summary }}</span>
         <SupaIcon name="heroicons:chevron-down" :ui="{ icon: ['size-4 shrink-0 text-black/50 transition-transform', isOpen && 'rotate-180'].filter(Boolean).join(' ') }" />
       </button>
 
