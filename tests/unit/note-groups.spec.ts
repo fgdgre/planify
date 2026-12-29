@@ -23,36 +23,46 @@ describe('groups of notes', () => {
     db = createFakeClient(seed)
   })
 
-  it('shows the first six of each group, and says how many there are', async () => {
+  it('shows the first eight of each group, and says how many there are', async () => {
     const { refresh } = useNoteGroups()
     await refresh()
     const store = useNotesStore()
 
     expect(store.totals.alone).toBe(33)
-    expect(store.lists.alone).toHaveLength(6)
+    expect(store.lists.alone).toHaveLength(8)
     expect(store.totalOfAll).toBe(37)
   })
 
-  it('one group loads page by page', async () => {
-    const { show, loadMore } = useNoteGroups()
+  it('one group grows in its place, and the others stay', async () => {
+    const { refresh, loadMore } = useNoteGroups()
     const store = useNotesStore()
-    await show('alone')
-    expect(store.lists.alone).toHaveLength(20)
+    await refresh()
+    const coming = store.lists.coming.map((note) => note.id)
 
-    await loadMore()
+    await loadMore('alone')
+    expect(store.lists.alone).toHaveLength(20)
+    await loadMore('alone')
+    await loadMore('alone')
     expect(store.lists.alone).toHaveLength(33)
     expect(new Set(store.lists.alone.map((note) => note.id)).size).toBe(33)
-    expect(store.hasMore).toBe(false)
+    expect(store.lists.coming.map((note) => note.id)).toEqual(coming)
+
+    store.showLess('alone')
+    expect(store.lists.alone).toHaveLength(8)
   })
 
-  it('a refresh keeps the pages that were open', async () => {
-    const { show, loadMore, refresh } = useNoteGroups()
+  it('a refresh keeps what was opened and closed', async () => {
+    const { refresh, loadMore } = useNoteGroups()
     const store = useNotesStore()
-    await show('alone')
-    await loadMore()
+    await refresh()
+    await loadMore('alone')
+    store.toggle('past')
     await refresh()
 
-    expect(store.lists.alone).toHaveLength(33)
+    expect(store.lists.alone).toHaveLength(20)
+    expect(store.closed).toEqual(['past'])
+    store.toggle('past')
+    expect(store.closed).toEqual([])
   })
 
   it('a slow old answer does not replace a new one', async () => {

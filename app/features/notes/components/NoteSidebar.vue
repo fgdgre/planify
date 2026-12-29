@@ -59,7 +59,6 @@ const {
     :saving
     :submit-label="activeMode === 'create' ? 'Create' : 'Save'"
     context-width="min(380px, 45%)"
-    main-class="min-[1024px]:px-12 min-[1024px]:py-9"
     expanded-wrapper-class="w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]"
     @submit="handleSubmit"
     @cancel="closeSidebar"

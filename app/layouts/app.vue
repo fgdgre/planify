@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { trackClick } from '@shared/lib/analytics'
-import { MOBILE_MEDIA_QUERY, NOTE_PAGE_MEDIA_QUERY } from '@shared/constants/breakpoints'
+import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 import { useAppSidebar } from "@entities/sidebar";
 import { AppSidebar } from "@widgets/app-sidebar";
 import { EventSidebar } from '@widgets/calendar'
@@ -21,9 +21,6 @@ useTourTarget('pageContent', mainRef)
 const sidebarStore = useAppSidebar()
 const { isSidebarCollapsed } = storeToRefs(sidebarStore)
 const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
-
-const isWide = useMediaQuery(NOTE_PAGE_MEDIA_QUERY)
-const showsNoteInPage = computed(() => isWide.value && route.path.replace(/\/$/, '') === resolveAppPath(ROUTES.NOTES).replace(/\/$/, ''))
 
 const { user } = storeToRefs(useUserStore())
 const unreadNotifications = useUnreadNotifications()
@@ -60,7 +57,7 @@ onBeforeUnmount(() => unreadNotifications.stop())
   >
     <AppSidebar />
     <EventSidebar />
-    <NoteSidebar v-if="!showsNoteInPage" />
+    <NoteSidebar />
     <NoteConflictModal />
 
     <main ref="mainRef" class="main pl-[var(--sidebar-width)]">

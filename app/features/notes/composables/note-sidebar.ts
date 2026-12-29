@@ -38,7 +38,7 @@ type StoredNoteDraft = NoteSidebarDraft & { version?: string }
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
-export const useNoteSidebar = ({ inPage = false } = {}) => {
+export const useNoteSidebar = () => {
   const route = useRoute()
   const router = useRouter()
   const supabase = useDb()
@@ -96,12 +96,6 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
   })
 
   const isEditable = computed(() => activeMode.value !== null)
-
-  const isDirty = computed(() => {
-    const { title, content, event_ids: eventIds } = formData.value
-    if (!activeNote.value) return Boolean(title.trim() || content || eventIds.length)
-    return title !== activeNote.value.title || content !== activeNote.value.content || !sameIds(eventIds, savedEventIds.value)
-  })
 
   const draftKey = computed(() => {
     if (activeMode.value === 'create') return 'create'
@@ -183,7 +177,7 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
   const getInitialDraft = (note: Note | null, mode: NoteSidebarMode): NoteSidebarDraft => {
     const key = mode === 'create' ? 'create' : note ? `note:${note.id}` : ''
 
-    if ((mode !== 'view' || inPage) && key && drafts.value[key]) {
+    if (mode !== 'view' && key && drafts.value[key]) {
       return normalizeDraft(drafts.value[key])
     }
 
@@ -247,40 +241,9 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
     closingFromRoute.value = false
   }
 
-  const discardChanges = async () => {
-    if (!activeNote.value) return closeSidebar()
-
-    clearCurrentDraft()
-    titleError.value = ''
-    discardEventPicker()
-    const stored = (await fetchNoteById(activeNote.value.id)) as Note | null
-    if (stored) activeNote.value = stored
-    noteVersion.value = activeNote.value.updated_at
-    setFormData({ title: activeNote.value.title, content: activeNote.value.content, event_ids: [...savedEventIds.value] })
-  }
-
   const removeNote = async () => {
     if (!activeNoteId.value || !(await deleteNote(activeNoteId.value))) return
-    activeNote.value = null
     await closeSidebar()
-  }
-
-  const saveBeforeLeaving = async () => {
-    const id = activeNoteId.value
-    const title = formData.value.title.trim()
-    if (!inPage || !id || !activeNote.value || !isDirty.value || !title) return
-
-    const { content, event_ids: eventIds } = formData.value
-    const previousIds = [...savedEventIds.value]
-    const key = `note:${id}`
-    const written = drafts.value[key]
-
-    if (!sameIds(previousIds, eventIds) && !(await setNoteEvents(id, previousIds, [...eventIds]))) return
-    const saved = await updateNote(id, { title, content, updated_at: new Date().toISOString() }, { silent: true, basedOn: noteVersion.value })
-    if (!saved || drafts.value[key] !== written) return
-
-    const { [key]: _, ...others } = drafts.value
-    drafts.value = others
   }
 
   const openEventPicker = async (replaceId = '') => {
@@ -430,17 +393,9 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
     }
   }
 
-  let latestRun = 0
-
-  if (inPage) onBeforeUnmount(() => void saveBeforeLeaving())
-
   watch(
     () => [routeMode.value, queryValue('noteId')] as const,
     async ([mode, noteId]) => {
-      const run = ++latestRun
-      if (activeNoteId.value !== (noteId ?? null)) await saveBeforeLeaving()
-      if (run !== latestRun) return
-
       if (!mode) {
         isOpen.value = false
         resetSidebarState()
@@ -465,7 +420,6 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
 
       loading.value = true
       const [note, eventIds] = await Promise.all([fetchNoteById(noteId), fetchNoteEventIds(noteId)])
-      if (run !== latestRun) return
       loading.value = false
 
       if (!note) {
@@ -475,7 +429,7 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
 
       activeNote.value = note
       savedEventIds.value = eventIds ?? []
-      noteVersion.value = ((mode === 'edit' || inPage) && drafts.value[`note:${note.id}`]?.version) || note.updated_at
+      noteVersion.value = (mode === 'edit' && drafts.value[`note:${note.id}`]?.version) || note.updated_at
       setFormData(getInitialDraft(note, mode))
       await fetchEvents(formData.value.event_ids)
 
@@ -524,7 +478,6 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
   return {
     activeMode,
     closeSidebar,
-    discardChanges,
     discardEventPicker,
     eventItems,
     eventPickerOpen,
@@ -532,7 +485,6 @@ export const useNoteSidebar = ({ inPage = false } = {}) => {
     eventsLoading,
     formData,
     handleSubmit,
-    isDirty,
     isEditable,
     isOpen,
     lastActivityText,

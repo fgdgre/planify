@@ -12,9 +12,7 @@ A note can stand alone or be linked to any number of events, own ones and Google
 
 ## The notes page
 
-Notes stand in three groups: coming meetings, past meetings, and notes on their own. A note with several events goes by its next one, or by the last one when all are over. The list shows the first six of each group, so the last group is never lost under hundreds of others. "Show all" opens one group, and there past notes are separated by month.
-
-On a wide screen the open note stands beside the list. It has no form: the title and the text are the page. Opening another note saves the changes of the last one, because a list invites to jump between notes. On phones a note opens over the list.
+Notes stand in three groups: coming meetings, past meetings, and notes on their own. A note with several events goes by its next one, or by the last one when all are over. Each group shows its first eight notes, on a phone four. "Show more" adds the next ones in the same place, and a group can be folded. Earlier "Show all" opened one group alone, and people wondered where their coming meetings had gone. A long list of past notes is separated by month.
 
 The search and the filters by person and account look at all notes, also by the people of their events.
 

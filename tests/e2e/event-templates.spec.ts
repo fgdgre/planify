@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
   test(`the line under the header of a panel meets the line of the page at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
 
-    for (const [path, button] of [['/demo/calendar', 'New Event'], ...(width < 1024 ? [['/demo/notes', 'Create Note']] : [])] as [string, string][]) {
+    for (const [path, button] of [['/demo/calendar', 'New Event'], ['/demo/notes', 'Create Note']] as const) {
       await page.goto(path)
       await page.getByRole('button', { name: button }).first().click()
       const panel = page.getByTestId('sidebar-title-wrapper').filter({ has: page.getByTestId('split-sidebar-context-header') })
