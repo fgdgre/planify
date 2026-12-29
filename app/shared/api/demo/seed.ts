@@ -4,7 +4,7 @@ import type { Database } from '../supabase/types/database'
 type Tables = Database['public']['Tables']
 
 export type DemoSeed = {
-  [Table in 'calendar_events' | 'event_guests' | 'google_accounts' | 'note_events' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
+  [Table in 'calendar_events' | 'event_guests' | 'event_templates' | 'google_accounts' | 'note_events' | 'notes' | 'notifications' | 'notification_preferences' | 'activity_log' | 'settings']: Array<Tables[Table]['Row']>
 }
 
 export const DEMO_USER_ID = '00000000-0000-4000-8000-00000000d3a0'
@@ -167,6 +167,7 @@ export function createSeed(now: Date): DemoSeed {
     meeting_url: spec.call ?? null,
     recurring_event_id: spec.repeats ?? null,
     priority: spec.priority ?? null,
+    recurrence_rule: null,
     etag: null,
     updated_at_google: null,
     synced_at: stamp,
@@ -353,5 +354,31 @@ export function createSeed(now: Date): DemoSeed {
     activity(6, 'note_deleted', 'Old draft', null, 60 * 48),
   ]
 
-  return { google_accounts, calendar_events, event_guests, note_events, notes, notifications, notification_preferences: [], activity_log, settings }
+  const template = (index: number, fields: Pick<DemoSeed['event_templates'][number], 'name' | 'title'> & Partial<DemoSeed['event_templates'][number]>): DemoSeed['event_templates'][number] => ({
+    id: seedId('b', 500 + index),
+    user_id: DEMO_USER_ID,
+    description: null,
+    location: null,
+    all_day: false,
+    start_time: null,
+    duration_minutes: 60,
+    recurrence_rule: null,
+    priority: null,
+    note_id: null,
+    note_title: null,
+    note_content: null,
+    created_at: stamp,
+    updated_at: stamp,
+    ...fields,
+  })
+
+  const event_templates: DemoSeed['event_templates'] = [
+    template(1, {
+      name: 'Client call', title: 'Call with a client', duration_minutes: 45, priority: 'high',
+      note_title: 'Client call', note_content: '<p>Goal:</p><p>Questions:</p><p>Next steps:</p>',
+    }),
+    template(2, { name: 'Weekly planning', title: 'Weekly planning', start_time: '09:30', duration_minutes: 30, recurrence_rule: 'RRULE:FREQ=WEEKLY;BYDAY=MO', note_id: seedId('a', 4) }),
+  ]
+
+  return { google_accounts, calendar_events, event_guests, event_templates, note_events, notes, notifications, notification_preferences: [], activity_log, settings }
 }

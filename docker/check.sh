@@ -24,8 +24,13 @@ unknown=$(priority "$token" '"huge"' | grep -c '23514' || true)
 strange=$(priority "$key" '"high"' | grep -c '42501' || true)
 priority "$token" null >/dev/null
 echo "events with a new priority: $important, found by it: $found, an unknown one is refused: $unknown, a visitor is refused: $strange"
+template() { curl -s -o /dev/null -w '%{http_code}' -X POST "$api/rest/v1/event_templates" -H "apikey: $key" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d '{"name":"Check","title":"Check"}'; }
+kept=$(template "$token")
+guest=$(template "$key")
+curl -s -X DELETE "$api/rest/v1/event_templates?name=eq.Check" -H "apikey: $key" -H "Authorization: Bearer $token" >/dev/null
+echo "a person keeps a template: $kept, a visitor: $guest"
 echo "live notifications answer $live, functions answer $functions, connected browsers answer $browsers"
 echo "the example person sees $events events, a visitor sees $strangers"
 [ "$events" -ge 10 ] && [ "$strangers" -eq 0 ] && [ "$live" -lt 500 ] && [ "$functions" -lt 500 ] &&
   [ "$sent" -eq 201 ] && [ "$empty" -eq 400 ] && [ "$forged" -eq 401 ] && [ "$read" -eq 401 ] && [ "$flood" -eq 400 ] && [ "$browsers" -eq 200 ] &&
-  [ "$important" = 1 ] && [ "$found" -eq 1 ] && [ "$unknown" -eq 1 ] && [ "$strange" -eq 1 ]
+  [ "$important" = 1 ] && [ "$found" -eq 1 ] && [ "$unknown" -eq 1 ] && [ "$strange" -eq 1 ] && [ "$kept" -eq 201 ] && [ "$guest" -eq 401 ]
