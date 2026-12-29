@@ -244,6 +244,7 @@ export type Database = {
           meeting_url: string | null
           organizer_email: string | null
           organizer_name: string | null
+          priority: string | null
           recurring_event_id: string | null
           response_status: string | null
           start_at: string
@@ -271,6 +272,7 @@ export type Database = {
           meeting_url?: string | null
           organizer_email?: string | null
           organizer_name?: string | null
+          priority?: string | null
           recurring_event_id?: string | null
           response_status?: string | null
           start_at: string
@@ -297,6 +299,7 @@ export type Database = {
           meeting_url?: string | null
           organizer_email?: string | null
           organizer_name?: string | null
+          priority?: string | null
           recurring_event_id?: string | null
           response_status?: string | null
           start_at?: string
@@ -684,6 +687,7 @@ export type Database = {
           id: string
           occurrence_count: number | null
           previous_start_at: string | null
+          priority: string | null
           read_at: string | null
           recurrence_rule: string | null
           recurring_event_id: string | null
@@ -705,6 +709,7 @@ export type Database = {
           id?: string
           occurrence_count?: number | null
           previous_start_at?: string | null
+          priority?: string | null
           read_at?: string | null
           recurrence_rule?: string | null
           recurring_event_id?: string | null
@@ -725,6 +730,7 @@ export type Database = {
           id?: string
           occurrence_count?: number | null
           previous_start_at?: string | null
+          priority?: string | null
           read_at?: string | null
           recurrence_rule?: string | null
           recurring_event_id?: string | null
@@ -999,6 +1005,7 @@ export type Database = {
           occurrence_count: number
           p256dh: string
           previous_start_at: string
+          priority: string
           start_at: string
           time_zone: string
           title: string
@@ -1019,6 +1026,7 @@ export type Database = {
           meeting_url: string
           message_details: string[]
           p256dh: string
+          priority: string
           start_at: string
           time_zone: string
           title: string
@@ -1039,6 +1047,7 @@ export type Database = {
           note_content: string
           note_title: string
           organizer: string
+          priority: string
           start_at: string
           time_zone: string
           title: string
@@ -1059,6 +1068,7 @@ export type Database = {
           notification_id: string
           occurrence_count: number
           previous_start_at: string
+          priority: string
           start_at: string
           time_zone: string
           title: string
@@ -1067,6 +1077,10 @@ export type Database = {
         }[]
       }
       event_filter_options: { Args: Record<PropertyKey, never>; Returns: Json }
+      event_priority: {
+        Args: { account_id: string; own_priority: string; preferences: Json }
+        Returns: string
+      }
       feedback_check_in_due: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -1077,6 +1091,7 @@ export type Database = {
           answer?: string
           from_time?: string
           has_note?: boolean
+          importance?: string
           kind?: string
           max_rows?: number
           own_events?: boolean
@@ -1101,6 +1116,7 @@ export type Database = {
           meeting_url: string | null
           organizer_email: string | null
           organizer_name: string | null
+          priority: string | null
           recurring_event_id: string | null
           response_status: string | null
           start_at: string
@@ -1171,6 +1187,14 @@ export type Database = {
       set_assistant_changes: {
         Args: { allowed: boolean; assistant_id: string }
         Returns: boolean
+      }
+      set_event_priority: {
+        Args: {
+          new_priority: string
+          target_event_id: string
+          whole_series?: boolean
+        }
+        Returns: number
       }
       should_notify: {
         Args: {

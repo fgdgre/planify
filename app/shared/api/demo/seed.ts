@@ -61,6 +61,7 @@ type EventSpec = {
   answer?: 'accepted' | 'declined' | 'needsAction' | 'tentative'
   call?: string
   repeats?: string
+  priority?: 'low' | 'high'
 }
 
 const PEOPLE = {
@@ -79,7 +80,7 @@ const EVENT_SPECS: EventSpec[] = [
   { key: 'deep-work-mon', title: 'Deep work', day: 0, start: [10, 0], end: [12, 30], account: null, description: 'No meetings. Roadmap draft.' },
   { key: 'studio-review', title: 'Studio review', day: 0, start: [14, 0], end: [15, 0], account: 'studio', location: 'Zoom', organizer: 'jordan', guests: ['jordan'], answer: 'accepted' },
   { key: 'standup-tue', title: 'Acme standup', day: 1, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
-  { key: 'client-call', title: 'Client call', day: 1, start: [11, 0], end: [12, 0], account: 'acme', location: 'https://meet.google.com/pln-demo-q4s', description: 'Walk through the Q4 scope and open questions.', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted' },
+  { key: 'client-call', title: 'Client call', day: 1, start: [11, 0], end: [12, 0], account: 'acme', priority: 'high', location: 'https://meet.google.com/pln-demo-q4s', description: 'Walk through the Q4 scope and open questions.', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted' },
   { key: 'design-sync', title: 'Design sync', day: 1, start: [11, 30], end: [12, 30], account: 'studio', organizer: 'jordan', guests: ['jordan', 'sam'], answer: 'tentative' },
   { key: 'dentist', title: 'Dentist', day: 1, start: [16, 0], end: [17, 0], account: 'personal', location: 'Smile Clinic', organizer: 'clinic' },
   { key: 'standup-wed', title: 'Acme standup', day: 2, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
@@ -88,7 +89,7 @@ const EVENT_SPECS: EventSpec[] = [
   { key: 'lunch', title: 'Lunch with Sam', day: 3, start: [12, 30], end: [13, 30], account: 'personal', organizer: 'sam', guests: ['sam'], answer: 'accepted' },
   { key: 'prep', title: 'Prepare demo for Studio', day: 3, start: [15, 0], end: [16, 0], account: null, description: 'Slides and a click-through of the new flow.' },
   { key: 'standup-fri', title: 'Acme standup', day: 4, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
-  { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom', description: 'Join: https://zoom.us/j/5550100200', organizer: 'jordan', guests: ['jordan', 'priya'], answer: 'needsAction', call: 'https://zoom.us/j/5550100200' },
+  { key: 'studio-demo', title: 'Studio demo', day: 4, start: [11, 0], end: [12, 0], account: 'studio', location: 'Zoom', description: 'Join: https://zoom.us/j/5550100200', organizer: 'jordan', guests: ['jordan', 'priya'], answer: 'needsAction', call: 'https://zoom.us/j/5550100200', priority: 'high' },
   { key: 'retro', title: 'Weekly retro', day: 4, start: [16, 0], end: [17, 0], account: null },
   { key: 'standup-next', title: 'Acme standup', day: 7, start: [9, 0], end: [9, 30], account: 'acme', organizer: 'priya', guests: ['priya', 'jordan'], answer: 'accepted', call: ACME_CALL, repeats: 'acme-standup' },
   { key: 'workshop', title: 'Studio workshop', day: 7, start: [13, 0], end: [15, 0], account: 'studio', location: 'Studio, big room', organizer: 'jordan', guests: ['jordan', 'sam'], answer: 'needsAction' },
@@ -165,6 +166,7 @@ export function createSeed(now: Date): DemoSeed {
     html_link: null,
     meeting_url: spec.call ?? null,
     recurring_event_id: spec.repeats ?? null,
+    priority: spec.priority ?? null,
     etag: null,
     updated_at_google: null,
     synced_at: stamp,
@@ -266,6 +268,7 @@ export function createSeed(now: Date): DemoSeed {
       reminder_lead_minutes: null,
       all_day: false,
       previous_start_at: null,
+      priority: null,
     }
   }
 
@@ -288,6 +291,7 @@ export function createSeed(now: Date): DemoSeed {
       reminder_lead_minutes: null,
       all_day: false,
       previous_start_at: null,
+      priority: null,
       ...fields,
     }
   }

@@ -1,8 +1,9 @@
 import type { PushMessage } from './browser-push.ts'
+import { priorityName } from './priority.ts'
 import { cut, eventUrl, isHttpsUrl } from './telegram-messages.ts'
 import { formatDay, formatTime, localDate, resolveTimeZone } from './telegram-time.ts'
 
-type Shown = { title: string | null; time_zone: string | null; clock: string | null }
+type Shown = { title: string | null; time_zone: string | null; clock: string | null; priority?: string | null }
 
 export type BrowserReminder = Shown & {
   event_id: string
@@ -58,6 +59,7 @@ export function reminderMessage(event: BrowserReminder, appOrigin: string): Push
   return {
     title: nameOf(event.title),
     body: linesOf(
+      priorityName(event.priority),
       `Starts at ${clockTime(event.start_at, event)}`,
       shows('location') && cut(event.location ?? '', LINE_LENGTH),
       shows('account_name') && cut(event.account_name ?? '', LINE_LENGTH),
@@ -102,7 +104,7 @@ export function newsMessage(items: BrowserNews[], appOrigin: string): PushMessag
   if (items.length === 1) {
     return {
       title: headline(first),
-      body: timesOf(first) ?? cut(first.description ?? '', LINE_LENGTH),
+      body: linesOf(priorityName(first.priority), timesOf(first) ?? cut(first.description ?? '', LINE_LENGTH)),
       url: pageOf(first, appOrigin),
       tag,
     }

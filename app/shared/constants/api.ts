@@ -16,6 +16,7 @@ export const API = {
     FEEDBACK_CHECK_IN_DUE: 'feedback_check_in_due',
     FILTER_EVENTS: 'filter_events',
     EVENT_FILTER_OPTIONS: 'event_filter_options',
+    SET_EVENT_PRIORITY: 'set_event_priority',
     NOTE_SECTIONS: 'note_sections',
     FILTER_NOTES: 'filter_notes',
   },

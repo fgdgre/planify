@@ -236,3 +236,11 @@ Deno.test('a broken connection leads to the settings', () => {
   assertEquals(text.includes('⚠️ <b>Connect your Google account again</b>'), true)
   assertEquals(buttons, [{ text: 'Open Settings', url: `${APP}/app/settings/` }])
 })
+
+Deno.test('news name a priority that stands out, alone and in a list', () => {
+  assertEquals(buildNotificationsMessage([news('1', { priority: 'high' })], APP).text.includes('❗ High priority'), true)
+  assertEquals(buildNotificationsMessage([news('1', { priority: 'normal' })], APP).text.includes('priority'), false)
+
+  const list = buildNotificationsMessage([news('1', { priority: 'low' }), news('2')], APP).text
+  assertEquals(list.split('🔽 Low priority').length, 2)
+})

@@ -102,3 +102,9 @@ Deno.test('the longest texts stay far below the 4 KB a push may have', () => {
   assertEquals(size(reminderMessage(reminder({ title: long, location: long, account_name: long }), APP)) < 3000, true)
   assertEquals(size(newsMessage([news({ title: long, description: long }), news({ title: long }), news({ title: long })], APP)) < 3000, true)
 })
+
+Deno.test('a priority that stands out is named', () => {
+  assertEquals(reminderMessage(reminder({ priority: 'high' }), APP).body, 'High priority\nStarts at 14:00\nRoom 4\nWork')
+  assertEquals(reminderMessage(reminder({ priority: 'normal' }), APP).body, 'Starts at 14:00\nRoom 4\nWork')
+  assertEquals(newsMessage([news({ priority: 'low' })], APP).body.startsWith('Low priority\n'), true)
+})

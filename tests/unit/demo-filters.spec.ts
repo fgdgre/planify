@@ -63,3 +63,43 @@ describe('filters in the demo work like the database', () => {
     expect(found.find((note) => note.title === 'Client call: Q4 scope')!.event_title).toBe('Client call')
   })
 })
+
+describe('priority in the demo works like the database', () => {
+  const STANDUP = 'Acme standup'
+  let db: ReturnType<typeof createFakeClient>
+
+  beforeEach(() => {
+    db = createFakeClient(createSeed(NOW))
+  })
+
+  const find = async (importance: string) => (await db.rpc('filter_events', { importance })).data ?? []
+  const standups = async () => (await db.from('calendar_events').select('*').eq('title', STANDUP).order('start_at')).data ?? []
+
+  it('takes the priority of the event first, then of the account, then normal', async () => {
+    const [first] = await standups()
+    await db.from('settings').update({ preferences: { priorities: { [first!.google_account_id!]: 'low' } } }).eq('user_id', first!.user_id)
+    await db.rpc('set_event_priority', { target_event_id: first!.id, new_priority: 'high' })
+
+    expect((await find('high')).map((event) => event.id)).toContain(first!.id)
+    expect((await find('low')).map((event) => event.title)).toContain(STANDUP)
+    expect((await find('normal')).map((event) => event.title)).toContain('Design sync')
+  })
+
+  it('changes one date or the whole series, and can go back', async () => {
+    const [first, ...others] = await standups()
+    await db.rpc('set_event_priority', { target_event_id: first!.id, new_priority: 'high' })
+    expect((await standups()).map((event) => event.priority)).toEqual(['high', ...others.map(() => null)])
+
+    await db.rpc('set_event_priority', { target_event_id: first!.id, new_priority: 'low', whole_series: true })
+    expect(new Set((await standups()).map((event) => event.priority))).toEqual(new Set(['low']))
+
+    await db.rpc('set_event_priority', { target_event_id: first!.id, new_priority: null as never, whole_series: true })
+    expect(new Set((await standups()).map((event) => event.priority))).toEqual(new Set([null]))
+  })
+
+  it('counts events by priority', async () => {
+    const { priorities } = (await db.rpc('event_filter_options')).data as { priorities: Record<string, number> }
+    for (const [priority, total] of Object.entries(priorities)) expect(await find(priority)).toHaveLength(total)
+    expect(Object.keys(priorities)).toContain('high')
+  })
+})

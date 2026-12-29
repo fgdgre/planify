@@ -33,6 +33,9 @@ const KINDS: Record<string, (event: Row) => boolean> = {
   cancelled: (event) => event.status === 'cancelled',
 }
 
+const priorityOf = (tables: Tables, event: Row): string =>
+  event.priority ?? tables.settings!.rows[0]?.preferences?.priorities?.[event.google_account_id ?? 'internal'] ?? 'normal'
+
 const timeOf = (value: string) => new Date(value).getTime()
 
 function filterEvents(tables: Tables, args: Args) {
@@ -47,6 +50,7 @@ function filterEvents(tables: Tables, args: Args) {
         && (!args.answer || event.response_status === args.answer)
         && (args.has_note == null || args.has_note === notesOf(tables, event.id).length > 0)
         && (!args.kind || Boolean(KINDS[args.kind]?.(event)))
+        && (!args.importance || priorityOf(tables, event) === args.importance)
         && (!args.from_time || timeOf(event.end_at) >= timeOf(args.from_time))
         && (!args.to_time || timeOf(event.start_at) <= timeOf(args.to_time))
         && (!args.person || people.some(({ email }) => email === args.person))
@@ -77,6 +81,7 @@ function filterOptions(tables: Tables) {
     accounts: countBy(events.map((event) => event.google_account_id)),
     own: events.filter((event) => event.is_internal).length,
     answers: countBy(events.map((event) => event.response_status)),
+    priorities: countBy(events.map((event) => priorityOf(tables, event))),
     with_note: withNote,
     without_note: events.length - withNote,
     ...Object.fromEntries(Object.entries(KINDS).map(([kind, matches]) => [kind, events.filter(matches).length])),

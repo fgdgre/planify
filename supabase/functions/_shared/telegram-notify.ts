@@ -1,3 +1,4 @@
+import { priorityLine } from './priority.ts'
 import type { SendResult } from './telegram-api.ts'
 import {
   type AccountLine,
@@ -31,6 +32,7 @@ export type DueNotification = AccountLine & {
   all_day: boolean
   occurrence_count: number | null
   time_zone: string | null
+  priority?: string | null
 }
 
 export interface NotificationStore {
@@ -99,7 +101,7 @@ const single = (item: DueNotification, timeZone: string, appOrigin: string): Out
   const zone = when && !item.all_day ? ` (${timeZone})` : ''
   const shows = (detail: string) => item.message_details.includes(detail)
   const heading = [accountLine(item), `${icon} <b>${titleOf(item.title, LINE_LENGTH)}</b>${label ? ` - ${label}` : ''}`]
-  const lines = when ? [`⏰ ${when}${zone}`] : []
+  const lines = [priorityLine(item.priority), when ? `⏰ ${when}${zone}` : '']
   const previous = previousOf(item, timeZone)
 
   if (previous) lines.push(`↩️ Before: ${previous}`)
@@ -128,7 +130,7 @@ const row = (item: DueNotification, timeZone: string, appOrigin: string) => {
     ? [label, when].filter(Boolean).join(' · ')
     : escapeHtml(cut(item.description ?? '', LIST_LINE_LENGTH))
 
-  const details = [about, accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))
+  const details = [priorityLine(item.priority), about, accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))
 
   return [`${icon} ${url ? anchor(url, title) : title}`, ...details].join('\n')
 }

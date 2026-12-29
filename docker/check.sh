@@ -17,7 +17,15 @@ read=$(curl -s -o /dev/null -w '%{http_code}' "$api/rest/v1/visitor_ideas?select
 count=1; while [ $count -lt 20 ]; do idea "$key" '{"message":"One more"}' >/dev/null; count=$((count + 1)); done
 flood=$(idea "$key" '{"message":"One too many"}')
 echo "a visitor sends an idea: $sent, an empty one: $empty, a forged one: $forged, reads ideas: $read, the 21st in an hour: $flood"
+priority() { curl -s -X POST "$api/rest/v1/rpc/set_event_priority" -H "apikey: $key" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "{\"target_event_id\":\"e0000000-0000-4000-8000-000000000002\",\"new_priority\":$2}"; }
+important=$(priority "$token" '"high"')
+found=$(curl -s -X POST "$api/rest/v1/rpc/filter_events" -H "apikey: $key" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{"importance":"high"}' | grep -c 'e0000000-0000-4000-8000-000000000002' || true)
+unknown=$(priority "$token" '"huge"' | grep -c '23514' || true)
+strange=$(priority "$key" '"high"' | grep -c '42501' || true)
+priority "$token" null >/dev/null
+echo "events with a new priority: $important, found by it: $found, an unknown one is refused: $unknown, a visitor is refused: $strange"
 echo "live notifications answer $live, functions answer $functions, connected browsers answer $browsers"
 echo "the example person sees $events events, a visitor sees $strangers"
 [ "$events" -ge 10 ] && [ "$strangers" -eq 0 ] && [ "$live" -lt 500 ] && [ "$functions" -lt 500 ] &&
-  [ "$sent" -eq 201 ] && [ "$empty" -eq 400 ] && [ "$forged" -eq 401 ] && [ "$read" -eq 401 ] && [ "$flood" -eq 400 ] && [ "$browsers" -eq 200 ]
+  [ "$sent" -eq 201 ] && [ "$empty" -eq 400 ] && [ "$forged" -eq 401 ] && [ "$read" -eq 401 ] && [ "$flood" -eq 400 ] && [ "$browsers" -eq 200 ] &&
+  [ "$important" = 1 ] && [ "$found" -eq 1 ] && [ "$unknown" -eq 1 ] && [ "$strange" -eq 1 ]
