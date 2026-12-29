@@ -26,6 +26,9 @@ import { resolveAppPath } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
 import { API } from '@shared/constants/api'
 import { NEW_NOTE } from '@shared/constants/note-panel'
+import type { EventTemplate } from '@features/event-templates'
+import { MAX_REPEAT_DATES, repeatDates } from '@shared/lib/recurrence'
+import { defaultRepeatUntil, fillFromTemplate, isYearly, latestRepeatUntil, longestRepeatYears } from '../helpers/template'
 import { eventFormErrors, moveEndWithStart } from '../helpers/event-form'
 import { applyTime, dateToTimeStr } from '../helpers/event-time'
 import { useSuggestedNoteTitle } from './note-title'
@@ -39,6 +42,8 @@ interface EventSidebarFormData {
   date: { start: Date | undefined; end: Date | undefined }
   all_day: boolean
   priority: EventPriority | ''
+  repeat: string | null
+  repeatUntil: string
   startTime: string
   endTime: string
   showNoteForm: boolean
@@ -55,6 +60,8 @@ interface EventSidebarDraft {
   end_at: string
   all_day: boolean
   priority: EventPriority | ''
+  repeat: string | null
+  repeatUntil: string
   startTime: string
   endTime: string
   showNoteForm: boolean
@@ -96,6 +103,8 @@ const defaultFormData = (start?: Date, end?: Date, allDay = false): EventSidebar
     },
     all_day: allDay,
     priority: '',
+    repeat: null,
+    repeatUntil: defaultRepeatUntil(fallbackStart),
     startTime: dateToTimeStr(fallbackStart),
     endTime: dateToTimeStr(fallbackEnd),
     showNoteForm: false,
@@ -113,6 +122,8 @@ const serializeFormData = (data: EventSidebarFormData): EventSidebarDraft => ({
   end_at: data.date.end?.toISOString() ?? '',
   all_day: data.all_day,
   priority: data.priority,
+  repeat: data.repeat,
+  repeatUntil: data.repeatUntil,
   startTime: data.startTime,
   endTime: data.endTime,
   showNoteForm: data.showNoteForm,
@@ -131,6 +142,8 @@ const draftToFormData = (draft: EventSidebarDraft): EventSidebarFormData => ({
   },
   all_day: draft.all_day,
   priority: draft.priority ?? '',
+  repeat: draft.repeat ?? null,
+  repeatUntil: draft.repeatUntil ?? defaultRepeatUntil(isoToDate(draft.start_at) ?? new Date()),
   startTime: draft.startTime,
   endTime: draft.endTime,
   showNoteForm: draft.showNoteForm,
@@ -145,9 +158,9 @@ export const useEventSidebar = () => {
   const supabase = useDb()
   const { markEventAsRead } = useUnreadNotifications()
   const userStore = useUserStore()
-  const { createEvent, updateEvent, deleteEvent } = useInternalEvents()
+  const { createEvent, createSeries, updateEvent, deleteEvent, deleteLaterDates } = useInternalEvents()
   const { fetchEvents } = useCalendar()
-  const { createNote, updateNote, deleteNote, fetchNoteEventIds, fetchNoteLinksForEvents, linkNoteToEvents, unlinkNoteFromEvents } = useNotes()
+  const { createNote, updateNote, deleteNote, fetchNoteById, fetchNoteEventIds, fetchNoteLinksForEvents, linkNoteToEvents, unlinkNoteFromEvents } = useNotes()
 
   const drafts = useStorage<Record<string, EventSidebarDraft>>(() => draftsKey('event-sidebar', userStore.user?.id), {}, getSafeStorage())
   const noteDrafts = useStorage<Record<string, EventSidebarNoteDraft>>(() => draftsKey('event-sidebar-note', userStore.user?.id), {}, getSafeStorage())
@@ -284,6 +297,8 @@ export const useEventSidebar = () => {
       date: { start, end },
       all_day: event.all_day,
       priority: event.priority ?? '',
+      repeat: null,
+      repeatUntil: defaultRepeatUntil(start ?? new Date()),
       startTime: start ? dateToTimeStr(start) : '09:00',
       endTime: end ? dateToTimeStr(end) : '10:00',
       showNoteForm: false,
@@ -394,6 +409,46 @@ export const useEventSidebar = () => {
 
     event.priority = priority ?? undefined
     await fetchEvents()
+  }
+
+  const setRepeat = (rule: string | null) => {
+    if (isYearly(rule) !== isYearly(formData.value.repeat)) formData.value.repeatUntil = defaultRepeatUntil(formData.value.date.start ?? new Date(), rule)
+    formData.value.repeat = rule
+  }
+
+  const lastDayError = (start: Date) => {
+    const { repeat, repeatUntil } = formData.value
+    if (!repeatUntil) return 'Choose the last day.'
+    if (repeatUntil <= latestRepeatUntil(start, repeat)) return ''
+
+    const years = longestRepeatYears(repeat)
+    return `Choose a last day within ${years} ${years === 1 ? 'year' : 'years'}.`
+  }
+
+  const applyTemplate = async (template: EventTemplate) => {
+    const keepsTime = Boolean(queryValue('eventStart')) && queryValue('eventAllDay') !== 'true'
+    activeNoteId.value = null
+    formData.value = {
+      ...formData.value,
+      ...fillFromTemplate(template, formData.value, keepsTime),
+      showNoteForm: false,
+      noteId: '',
+      noteTitle: '',
+      noteContent: '',
+    }
+    errorMessages.value = {}
+
+    if (template.note_id) {
+      const note = await fetchNoteById(template.note_id)
+      if (note) applyNoteToPanel(note as Note)
+      return
+    }
+
+    if (template.note_title || template.note_content) {
+      formData.value.showNoteForm = true
+      formData.value.noteTitle = template.note_title ?? suggestedNoteTitle.value
+      formData.value.noteContent = template.note_content ?? ''
+    }
   }
 
   const showEvent = (eventId: string) => replaceQuery({ eventId, eventNoteId: null })
@@ -555,6 +610,19 @@ export const useEventSidebar = () => {
     await closeSidebar()
   }
 
+  const deleteLater = async () => {
+    if (!selectedEvent.value) return
+
+    deleting.value = true
+    const success = await deleteLaterDates(selectedEvent.value.id)
+    deleting.value = false
+
+    if (success) {
+      await fetchEvents()
+      await closeSidebar()
+    }
+  }
+
   const handleDelete = async () => {
     if (!selectedEvent.value) return
 
@@ -583,7 +651,7 @@ export const useEventSidebar = () => {
     return true
   }
 
-  const persistNoteForEvent = async (eventId: string) => {
+  const persistNoteForEvent = async (...eventIds: string[]) => {
     if (!formData.value.showNoteForm || !hasNoteInput.value) return null
 
     const title = formData.value.noteTitle.trim()
@@ -594,7 +662,7 @@ export const useEventSidebar = () => {
     }
 
     if (activeNoteId.value) {
-      if (!(await linkNoteToEvents(activeNoteId.value, [eventId]))) return null
+      if (!(await linkNoteToEvents(activeNoteId.value, eventIds))) return null
 
       const updated = await updateNote(activeNoteId.value, payload, { basedOn: noteVersion.value })
 
@@ -622,7 +690,7 @@ export const useEventSidebar = () => {
       formData.value.noteContent = created.content
       noteVersion.value = created.updated_at
 
-      if (!(await linkNoteToEvents(created.id, [eventId]))) return null
+      if (!(await linkNoteToEvents(created.id, eventIds))) return null
     }
 
     return created ?? null
@@ -675,32 +743,45 @@ export const useEventSidebar = () => {
 
     if (!validateNotePanel()) return
 
+    const { all_day: allDay, repeat, repeatUntil, startTime, endTime } = formData.value
+    const { start, end } = formData.value.date as { start: Date; end: Date }
+    const first = allDay ? { start, end } : { start: applyTime(start, startTime), end: applyTime(end, endTime) }
+    const isSeries = activeMode.value === 'create' && Boolean(repeat)
+    const wrongLastDay = isSeries && lastDayError(start)
+    if (wrongLastDay) {
+      errorMessages.value = { repeat: wrongLastDay }
+      return
+    }
+
+    const dates = isSeries ? repeatDates(first, repeat!, dayToDate(repeatUntil)) : [first]
+    if (!dates.length || dates.length > MAX_REPEAT_DATES) {
+      errorMessages.value = {
+        repeat: dates.length ? `That is more than ${MAX_REPEAT_DATES} dates. Choose an earlier last day.` : 'There is no such day before the last day.',
+      }
+      return
+    }
+
     errorMessages.value = {}
     saving.value = true
 
-    const { start, end } = formData.value.date as { start: Date; end: Date }
-    const period = formData.value.all_day
-      ? toAllDayPeriod(toLocalDay(start), toLocalDay(end))
-      : {
-          start_at: applyTime(start, formData.value.startTime).toISOString(),
-          end_at: applyTime(end, formData.value.endTime).toISOString(),
-        }
+    const toPeriod = (date: { start: Date; end: Date }) =>
+      allDay ? toAllDayPeriod(toLocalDay(date.start), toLocalDay(date.end)) : { start_at: date.start.toISOString(), end_at: date.end.toISOString() }
 
     const payload = {
       title: title || null,
       description: formData.value.description || null,
       location: formData.value.location || null,
-      ...period,
-      all_day: formData.value.all_day,
+      all_day: allDay,
       priority: formData.value.priority || null,
     }
 
     if (activeMode.value === 'create') {
-      const created = await createEvent(payload) as { id: string } | null
+      const ids = isSeries ? await createSeries({ ...payload, recurrence_rule: repeat! }, dates.map(toPeriod)) : null
+      const created = isSeries ? (ids?.length ? { id: ids[0]! } : null) : await createEvent({ ...payload, ...toPeriod(first) }) as { id: string } | null
       let savedNote: Note | null = null
 
       if (created) {
-        savedNote = await persistNoteForEvent(created.id)
+        savedNote = await persistNoteForEvent(...(ids ?? [created.id]))
       }
 
       saving.value = false
@@ -728,7 +809,7 @@ export const useEventSidebar = () => {
       return
     }
 
-    const updated = await updateEvent(selectedEvent.value.id, payload) as unknown
+    const updated = await updateEvent(selectedEvent.value.id, { ...payload, ...toPeriod(first) }) as unknown
     let savedNote: Note | null = null
 
     if (updated) {
@@ -797,6 +878,8 @@ export const useEventSidebar = () => {
 
       if (mode === 'create') {
         setFormData(getInitialFormData(null, mode))
+        const linkedNote = formData.value.noteId ? await fetchNoteById(formData.value.noteId) : null
+        if (linkedNote && activeMode.value === 'create') applyNoteToPanel(linkedNote as Note)
         return
       }
 
@@ -925,6 +1008,13 @@ export const useEventSidebar = () => {
     formData.value.endTime = '10:00'
   })
 
+  watch(() => [formData.value.repeat, formData.value.repeatUntil, formData.value.date.start], () => {
+    if (!errorMessages.value.repeat) return
+
+    const { repeat: _, ...rest } = errorMessages.value
+    errorMessages.value = rest
+  })
+
   watch(() => formData.value.noteTitle, (noteTitle) => {
     if (noteTitleError.value && noteTitle.trim()) {
       noteTitleError.value = ''
@@ -949,7 +1039,9 @@ export const useEventSidebar = () => {
 
   return {
     activeMode,
+    applyTemplate,
     changePriority,
+    deleteLater,
     closeSidebar,
     deleteLinkedNote,
     deleting,
@@ -975,6 +1067,7 @@ export const useEventSidebar = () => {
     openNotePanel,
     saving,
     selectedEvent,
+    setRepeat,
     showEvent,
     showFooter,
     sidebarTitle,

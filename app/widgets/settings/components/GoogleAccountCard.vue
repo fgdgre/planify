@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { trackClick } from '@shared/lib/analytics'
 import type { GoogleAccount } from '@shared/types/google'
-import { AccountNameField, useAccountNames } from '@features/settings'
+import { AccountNameField, DefaultPriorityField, useAccountNames } from '@features/settings'
 
 const props = defineProps<{
   account: GoogleAccount
@@ -58,6 +58,8 @@ watch(() => props.account.picture_url, () => {
     </div>
 
     <AccountNameField :account="account" />
+
+    <DefaultPriorityField :source-id="account.id" label="Priority of its events" />
 
     <p v-if="account.reconnect_needed_at" class="flex items-start gap-1.5 text-xs text-error">
       <SupaIcon name="lucide:triangle-alert" :ui="{ icon: 'size-4 shrink-0' }" />

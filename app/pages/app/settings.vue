@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { INTERNAL_SOURCE_ID } from '@entities/calendar'
 import { AccountEmail, SignInWays } from '@features/auth'
-import { ClockSettings, EventColorSettings, PrioritySettings, TimeZoneSettings } from '@features/settings'
+import { ClockSettings, DefaultPriorityField, EventColorSettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
+import { TemplateSettings } from '@features/event-templates'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
 
 definePageMeta({
@@ -22,6 +24,7 @@ const {
 const CATEGORIES = [
   { value: 'integrations', label: 'Integrations' },
   { value: 'appearance', label: 'Appearance' },
+  { value: 'templates', label: 'Templates' },
   { value: 'date-and-time', label: 'Date and time' },
   { value: 'notifications', label: 'Notifications' },
   { value: 'account', label: 'Account' },
@@ -73,6 +76,16 @@ watch(() => route.hash, showFeedbackWhenAsked)
             />
           </div>
 
+          <div id="own-events" class="flex scroll-mt-20 flex-col gap-3 tablet:flex-row tablet:items-center tablet:justify-between tablet:gap-6 desk:scroll-mt-4">
+            <div>
+              <h3 class="text-base font-medium">Your own events</h3>
+              <p class="mt-1 text-sm text-muted-foreground">
+                Events you create in Planify. They have this priority until you choose another one for an event.
+              </p>
+            </div>
+            <DefaultPriorityField :source-id="INTERNAL_SOURCE_ID" class="w-full shrink-0 tablet:w-36" />
+          </div>
+
           <div id="assistants" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
             <div>
               <h3 class="text-base font-medium">AI assistants</h3>
@@ -98,16 +111,20 @@ watch(() => route.hash, showFeedbackWhenAsked)
 
             <EventColorSettings />
           </div>
+        </section>
 
-          <div id="event-priority" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+        <section id="templates" class="scroll-mt-20 space-y-8 border-t border-border pt-10 desk:scroll-mt-4">
+          <h2 class="text-2xl font-semibold">Templates</h2>
+
+          <div class="space-y-4">
             <div>
-              <h3 class="text-base font-medium">Event priority</h3>
+              <h3 class="text-base font-medium">Event templates</h3>
               <p class="text-sm text-muted-foreground mt-1">
-                The priority events of a calendar have until you choose another one for an event.
+                For events you create again and again. Choose one in a new event and it fills the form.
               </p>
             </div>
 
-            <PrioritySettings />
+            <TemplateSettings />
           </div>
         </section>
 

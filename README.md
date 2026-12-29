@@ -22,6 +22,7 @@ A calm web calendar for people with several Google accounts. It shows all of the
 - **One calendar for up to three Google accounts.** Each account has its own color, and overlaps between accounts are marked.
 - **Private notes inside meetings.** Notes stay in Planify. Other guests never see them.
 - **Everything with one person.** Filter events and notes by person, account, your answer and more, over all stored days.
+- **Templates and priorities.** Prepare the events you create again and again, also with a note and repeat days. Mark what matters, for one event or a whole account.
 - **A home page that says what is next.** The next meeting with a countdown, your day, and free time.
 - **News about changes.** New, moved and cancelled meetings of all accounts in one list.
 - **Reminders in Telegram and in the browser.** Up to three times before an event, with the link.

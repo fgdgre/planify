@@ -61,7 +61,7 @@ watchEffect(() => {
     >
       <div
         v-if="$slots.title"
-        class="flex items-center w-full"
+        class="flex h-full w-full items-center"
         :data-testid="testId ? testId + '-title' : 'sidebar-title'"
       >
         <slot name="title" />

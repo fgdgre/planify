@@ -7,6 +7,9 @@ Object.entries({ computed, nextTick, ref, watch, useRoute: () => route, useRoute
 
 const createEvent = vi.fn()
 const setPriority = vi.fn()
+const createSeries = vi.fn()
+const deleteLaterDates = vi.fn()
+const fetchNoteById = vi.fn()
 const createNote = vi.fn()
 const linkNoteToEvents = vi.fn()
 const savedEvent = {
@@ -22,7 +25,7 @@ vi.mock('@shared/api/supabase', () => ({
 vi.mock('@entities/user', () => ({ useUserStore: () => ({ user: { id: 'u1' } }) }))
 vi.mock('@entities/notification', () => ({ useUnreadNotifications: () => ({ markEventAsRead: vi.fn() }) }))
 vi.mock('@features/notes', () => ({
-  useNotes: () => ({ createNote, linkNoteToEvents, updateNote: vi.fn(), deleteNote: vi.fn(), fetchNoteEventIds: vi.fn(), fetchNoteLinksForEvents: async () => [], unlinkNoteFromEvents: vi.fn() }),
+  useNotes: () => ({ fetchNoteById, createNote, linkNoteToEvents, updateNote: vi.fn(), deleteNote: vi.fn(), fetchNoteEventIds: vi.fn(), fetchNoteLinksForEvents: async () => [], unlinkNoteFromEvents: vi.fn() }),
 }))
 vi.mock('@entities/calendar', async () => ({
   ...(await vi.importActual<object>('../../app/entities/calendar/helpers/event-days')),
@@ -31,7 +34,7 @@ vi.mock('@entities/calendar', async () => ({
   registerControls: vi.fn(),
   useEventPriority: () => ({ setPriority }),
   useCalendar: () => ({ fetchEvents: vi.fn() }),
-  useInternalEvents: () => ({ createEvent, updateEvent: vi.fn(), deleteEvent: vi.fn() }),
+  useInternalEvents: () => ({ createEvent, createSeries, deleteLaterDates, updateEvent: vi.fn(), deleteEvent: vi.fn() }),
 }))
 
 const { useEventSidebar } = await import('../../app/widgets/calendar/composables/event-sidebar')
@@ -154,5 +157,113 @@ describe('the event form', () => {
     setPriority.mockResolvedValueOnce(false)
     await sidebar.changePriority('low', true)
     expect(sidebar.selectedEvent.value!.priority).toBe('high')
+  })
+
+  const TEMPLATE = {
+    id: 't1', user_id: 'u1', name: 'Gym', title: 'Gym', description: null, location: 'Club', all_day: false, start_time: '18:00', duration_minutes: 90,
+    recurrence_rule: null, priority: 'low', note_id: null, note_title: null, note_content: null, created_at: '', updated_at: '',
+  }
+
+  it('a template fills the form and keeps a time that was clicked in the calendar', async () => {
+    const { applyTemplate, formData } = await openCreate()
+    await applyTemplate(TEMPLATE)
+    await settle()
+
+    expect(formData.value).toMatchObject({ title: 'Gym', location: 'Club', priority: 'low', startTime: '10:00', endTime: '11:30', showNoteForm: false })
+    expect(createEvent).not.toHaveBeenCalled()
+  })
+
+  it('without a clicked time the time of the template counts', async () => {
+    route.query = { action: 'create' }
+    const { applyTemplate, formData } = effectScope().run(() => useEventSidebar())!
+    await settle()
+    await applyTemplate(TEMPLATE)
+    await settle()
+
+    expect([formData.value.startTime, formData.value.endTime]).toEqual(['18:00', '19:30'])
+  })
+
+  it('a template starts a new note or opens the one it links', async () => {
+    const { applyTemplate, formData, handleSubmit } = await openCreate()
+    await applyTemplate({ ...TEMPLATE, note_content: '<p>Goal</p>' } as never)
+    expect(formData.value).toMatchObject({ showNoteForm: true, noteTitle: 'Note Gym (Dec 22, 2026)', noteContent: '<p>Goal</p>', noteId: '' })
+
+    fetchNoteById.mockResolvedValue({ id: 'n9', title: 'Plan', content: '<p>x</p>', updated_at: 'v1' })
+    await applyTemplate({ ...TEMPLATE, note_id: 'n9' } as never)
+    await settle()
+    await handleSubmit()
+    expect(formData.value.noteTitle).toBe('Plan')
+    expect(linkNoteToEvents).toHaveBeenCalledWith('n9', ['e1'])
+    expect(createNote).not.toHaveBeenCalled()
+  })
+
+  it('a repeating event is created for each date, with one note for all', async () => {
+    createSeries.mockResolvedValue(['e1', 'e2', 'e3'])
+    createNote.mockResolvedValue({ id: 'n1', title: 'Agenda', content: '', updated_at: 'v1' })
+    const { formData, handleSubmit, openNotePanel } = await openCreate()
+    formData.value.repeat = 'RRULE:FREQ=WEEKLY'
+    formData.value.repeatUntil = '2027-01-05'
+    await openNotePanel()
+    formData.value.noteTitle = 'Agenda'
+    await handleSubmit()
+
+    const [event, dates] = createSeries.mock.calls[0]!
+    expect(event).toMatchObject({ title: 'Call', recurrence_rule: 'RRULE:FREQ=WEEKLY' })
+    expect(dates.map(({ start_at }: { start_at: string }) => new Date(start_at).getDate())).toEqual([22, 29, 5])
+    expect(createEvent).not.toHaveBeenCalled()
+    expect(linkNoteToEvents).toHaveBeenCalledWith('n1', ['e1', 'e2', 'e3'])
+    expect(route.query.eventId).toBe('e1')
+  })
+
+  it('says when a repeating event has too many dates or none', async () => {
+    const { errorMessages, formData, handleSubmit } = await openCreate()
+    formData.value.repeat = 'RRULE:FREQ=DAILY'
+    formData.value.repeatUntil = '2027-12-21'
+    await settle()
+    await handleSubmit()
+    expect(errorMessages.value.repeat).toContain('more than 200 dates')
+
+    formData.value.repeatUntil = '2026-12-01'
+    await settle()
+    expect(errorMessages.value.repeat).toBeUndefined()
+    await handleSubmit()
+    expect(errorMessages.value.repeat).toContain('no such day')
+    expect(createSeries).not.toHaveBeenCalled()
+  })
+
+  it('deletes this and all later dates', async () => {
+    deleteLaterDates.mockResolvedValue(true)
+    route.query = { eventId: 'e1' }
+    const { deleteLater, isOpen } = effectScope().run(() => useEventSidebar())!
+    await settle()
+    await deleteLater()
+
+    expect(deleteLaterDates).toHaveBeenCalledWith('e1')
+    expect(isOpen.value).toBe(false)
+  })
+
+  it('gives a yearly event some years, and others some months', async () => {
+    const { formData, setRepeat } = await openCreate()
+    setRepeat('RRULE:FREQ=YEARLY')
+    expect(formData.value.repeatUntil).toBe('2031-12-22')
+
+    formData.value.repeatUntil = '2030-12-22'
+    setRepeat('RRULE:FREQ=YEARLY')
+    expect(formData.value.repeatUntil).toBe('2030-12-22')
+
+    setRepeat('RRULE:FREQ=MONTHLY')
+    expect(formData.value.repeatUntil).toBe('2027-03-22')
+  })
+
+  it('refuses a last day that is missing or too far away', async () => {
+    const { errorMessages, formData, handleSubmit, setRepeat } = await openCreate()
+    setRepeat('RRULE:FREQ=MONTHLY')
+    for (const [until, message] of [['', 'Choose the last day'], ['2028-03-01', 'within 1 year']] as const) {
+      formData.value.repeatUntil = until
+      await settle()
+      await handleSubmit()
+      expect(errorMessages.value.repeat).toContain(message)
+    }
+    expect(createSeries).not.toHaveBeenCalled()
   })
 })

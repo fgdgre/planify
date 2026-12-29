@@ -81,4 +81,11 @@ describe('dates of a repeating event', () => {
     expect(starts('RRULE:FREQ=DAILY', at(1, 1), new Date(2030, 0, 1))).toHaveLength(MAX_REPEAT_DATES + 1)
     expect(starts('not a rule', at(1, 1), at(2, 1))).toEqual(['1-1 10'])
   })
+
+  it('repeats every year, and uses 28 February when there is no 29th', () => {
+    const rule = ruleOf({ frequency: 'YEARLY', interval: 1, days: [] })
+    expect(repeatOf(rule)).toMatchObject({ frequency: 'YEARLY', interval: 1 })
+    const dates = repeatDates({ start: new Date(2028, 1, 29, 10), end: new Date(2028, 1, 29, 11) }, rule, new Date(2032, 1, 29))
+    expect(dates.map(({ start }) => `${start.getFullYear()}-${start.getMonth() + 1}-${start.getDate()}`)).toEqual(['2028-2-29', '2029-2-28', '2030-2-28', '2031-2-28', '2032-2-29'])
+  })
 })

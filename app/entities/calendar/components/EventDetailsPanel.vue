@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { sanitizeHtml } from '@shared/lib/html/sanitize'
+import { describeRecurrence } from '@shared/lib/recurrence'
 import { clockOptions, countdown, timeOf, timesOf } from '@shared/lib/clock'
 import { useTourTarget } from '@shared/api/demo'
 import type { Note } from '@shared/types/note'
@@ -92,6 +93,7 @@ const movedFrom = computed(() => {
     <div>
       <h2 class="text-xl leading-tight font-semibold wrap-anywhere" :class="event.cancelled && 'line-through opacity-60'">{{ event.title }}</h2>
       <p class="mt-1.5" data-testid="event-when">{{ when }}</p>
+      <p v-if="event.recurrence_rule" class="mt-0.5 text-sm text-black/60" data-testid="event-repeats">{{ describeRecurrence(event.recurrence_rule) }}</p>
       <p v-if="source || soon" class="mt-0.5 flex items-center gap-2 text-sm text-black/60">
         <span v-if="source" class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: source.color }" />
         <span class="min-w-0 truncate">{{ [source?.label, soon].filter(Boolean).join(', ') }}</span>

@@ -14,6 +14,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   edit: []
   delete: []
+  deleteLater: []
+  saveTemplate: []
   duplicate: []
   dismiss: []
   addNote: []
@@ -23,6 +25,7 @@ const emit = defineEmits<{
 const { joinLinkOf, originalLinkOf } = useEventLinks()
 
 const isOwn = computed(() => props.event.source === 'internal')
+const isSeries = computed(() => isOwn.value && Boolean(props.event.repeats))
 const meeting = computed(() => joinLinkOf(props.event))
 const original = computed(() => originalLinkOf(props.event))
 const main = computed(() => mainActionOf(props.event, meeting.value, Boolean(props.hasNotes)))
@@ -30,13 +33,17 @@ const main = computed(() => mainActionOf(props.event, meeting.value, Boolean(pro
 const more = computed(() => [
   ...(isOwn.value ? [{ value: 'duplicate', label: 'Duplicate', icon: 'lucide:copy' }] : []),
   ...(props.isOnCalendar ? [] : [{ value: 'showInCalendar', label: 'Show in calendar', icon: 'lucide:calendar-search' }]),
-  ...(isOwn.value ? [{ value: 'delete', label: 'Delete', icon: 'lucide:trash-2' }] : []),
+  ...(props.event.cancelled ? [] : [{ value: 'saveTemplate', label: 'Save as template', icon: 'lucide:layout-template' }]),
+  ...(isOwn.value ? [{ value: 'delete', label: isSeries.value ? 'Delete this date' : 'Delete', icon: 'lucide:trash-2' }] : []),
+  ...(isSeries.value ? [{ value: 'deleteLater', label: 'Delete this and later dates', icon: 'lucide:trash-2' }] : []),
 ])
 
 const run = (action: unknown) => {
   if (action === 'duplicate') emit('duplicate')
   if (action === 'showInCalendar') emit('showInCalendar')
   if (action === 'delete') emit('delete')
+  if (action === 'deleteLater') emit('deleteLater')
+  if (action === 'saveTemplate') emit('saveTemplate')
 }
 </script>
 

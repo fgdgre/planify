@@ -9,6 +9,7 @@ const settingsStore = { preferences: { eventsColors: { 'acc-2': { lightColors: {
 vi.mock('@entities/calendar', () => ({ ACCOUNT_COLORS: [{ lightColors: { main: 'rgb(1, 1, 1)' } }, { lightColors: { main: 'rgb(2, 2, 2)' } }] }))
 vi.mock('@features/settings', () => ({
   AccountNameField: { template: '<div data-testid="name-field" />' },
+  DefaultPriorityField: { props: ['sourceId'], template: '<div data-testid="priority-field">{{ sourceId }}</div>' },
   useAccountNames: () => ({ nameOf: (account: { id: string; display_name: string | null }) => names.value[account.id] ?? account.display_name ?? '' }),
   useSettingsStore: () => settingsStore,
 }))
@@ -126,5 +127,10 @@ describe('GoogleAccountSettings', () => {
 
     expect(settings.emitted('disconnect')).toBeUndefined()
     expect(find(settings, 'google-disconnect-dialog').exists()).toBe(false)
+  })
+
+  it('each account has its own default priority', () => {
+    const settings = mountSettings({ accounts: [account(1), account(2)] })
+    expect(settings.findAll('[data-testid="priority-field"]').map((field) => field.text())).toEqual(['acc-1', 'acc-2'])
   })
 })
