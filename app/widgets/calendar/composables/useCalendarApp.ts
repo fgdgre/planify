@@ -41,6 +41,7 @@ import {
   INTERNAL_CALENDAR_COLOR,
 } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
+import { currentTime } from '@shared/api/demo'
 import { currentClock } from '@shared/lib/clock'
 import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
@@ -98,7 +99,7 @@ export const useCalendarApp = () => {
   const { syncAllAccounts } = useGoogleCalendar()
   const { priorityOf } = usePriorities()
   const { kept, load: loadKept } = useConflicts()
-  const conflicts = computed(() => conflictingIds(visibleEvents.value, kept.value, new Date()))
+  const conflicts = computed(() => conflictingIds(visibleEvents.value, kept.value, currentTime()))
 
   const isRefreshing = ref(false)
   const focusedEventId = ref<string | null>(typeof route.query.focus === 'string' ? route.query.focus : null)
