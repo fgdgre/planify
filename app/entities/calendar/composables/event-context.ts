@@ -1,15 +1,9 @@
 import type { Ref } from 'vue'
 import { useDb } from '@shared/api/supabase'
 import { API } from '@shared/constants/api'
+import { useConflictsStore } from '../stores/conflicts'
+import { useOverlaps, type EventOverlap } from './overlaps'
 import type { CalendarEventDisplay, EventGuest } from '../types'
-
-const MINUTE = 60_000
-
-export interface EventOverlap {
-  id: string
-  title: string
-  minutes: number
-}
 
 interface Move {
   from: string
@@ -18,6 +12,8 @@ interface Move {
 
 export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefined>) => {
   const supabase = useDb()
+  const conflicts = useConflictsStore()
+  const { loadOverlaps } = useOverlaps()
   const guests = ref<EventGuest[]>([])
   const overlaps = ref<EventOverlap[]>([])
   const moved = ref<Move | null>(null)
@@ -25,25 +21,6 @@ export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefin
   const loadGuests = async ({ id }: CalendarEventDisplay) => {
     const { data } = await supabase.from(API.TABLES.EVENT_GUESTS).select('*').eq('event_id', id).order('email')
     return data ?? []
-  }
-
-  const loadOverlaps = async (shown: CalendarEventDisplay): Promise<EventOverlap[]> => {
-    if (shown.all_day || shown.cancelled || shown.declined || Date.parse(shown.end_at) <= Date.now()) return []
-
-    const { data } = await supabase
-      .from(API.TABLES.CALENDAR_EVENTS)
-      .select('*')
-      .lte('start_at', shown.end_at)
-      .gte('end_at', shown.start_at)
-      .order('start_at')
-
-    return (data ?? []).flatMap((other) => {
-      const isSameMeeting = other.id === shown.id || (other.ical_uid && other.ical_uid === shown.ical_uid)
-      if (isSameMeeting || other.all_day || other.status === 'cancelled' || other.response_status === 'declined') return []
-
-      const shared = Math.min(Date.parse(other.end_at), Date.parse(shown.end_at)) - Math.max(Date.parse(other.start_at), Date.parse(shown.start_at))
-      return shared > 0 ? [{ id: other.id, title: other.title?.trim() || '(No title)', minutes: Math.round(shared / MINUTE) }] : []
-    })
   }
 
   const loadMove = async (shown: CalendarEventDisplay): Promise<Move | null> => {
@@ -75,6 +52,12 @@ export const useEventContext = (event: Ref<CalendarEventDisplay | null | undefin
     overlaps.value = others
     moved.value = move
   }, { immediate: true })
+
+  watch(() => conflicts.version, async () => {
+    const shown = event.value
+    const others = shown ? await loadOverlaps(shown) : []
+    if (event.value === shown) overlaps.value = others
+  })
 
   return { guests, overlaps, moved }
 }

@@ -24,6 +24,7 @@ const TONES = { info: 'text-primary-deep', gone: 'text-red-700', new: 'text-emer
           <template v-if="change.when">{{ change.when }}, </template>
           {{ change.ago }}
         </span>
+        <span v-if="change.advice" class="block text-sm leading-5 wrap-anywhere whitespace-pre-line text-warning-deep">{{ change.advice }}</span>
       </span>
     </button>
     <button

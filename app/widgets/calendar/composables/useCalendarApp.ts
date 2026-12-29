@@ -1,4 +1,4 @@
-import { nextTick, watch, onMounted } from 'vue'
+import { computed, nextTick, watch, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import {
   createCalendar,
@@ -17,6 +17,7 @@ import 'temporal-polyfill/global'
 
 import {
   calendarControls,
+  conflictingIds,
   dayToDate,
   findEventElement,
   findSlotPoint,
@@ -34,11 +35,13 @@ import {
   useCalendarFilters,
   useCalendarFiltersStore,
   useCalendarStore,
+  useConflicts,
   useInternalEvents,
   ACCOUNT_COLORS,
   INTERNAL_CALENDAR_COLOR,
 } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
+import { currentTime } from '@shared/api/demo'
 import { currentClock } from '@shared/lib/clock'
 import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
@@ -95,6 +98,8 @@ export const useCalendarApp = () => {
   const { isSearching, visibleEvents, matchesSearch } = useCalendarFilters()
   const { syncAllAccounts } = useGoogleCalendar()
   const { priorityOf } = usePriorities()
+  const { kept, load: loadKept } = useConflicts()
+  const conflicts = computed(() => conflictingIds(visibleEvents.value, kept.value, currentTime()))
 
   const isRefreshing = ref(false)
   const focusedEventId = ref<string | null>(typeof route.query.focus === 'string' ? route.query.focus : null)
@@ -234,7 +239,7 @@ export const useCalendarApp = () => {
 
   const classesOf = (event: CalendarEventDisplay) => {
     const priority = priorityOf(event)
-    return [...searchClassesOf(event), ...(priority === 'normal' || event.cancelled ? [] : [`is-${priority}-priority`])]
+    return [...searchClassesOf(event), ...(priority === 'normal' || event.cancelled ? [] : [`is-${priority}-priority`]), ...(conflicts.value.has(event.id) ? ['is-conflict'] : [])]
   }
 
   const scrollToFocusedEvent = (id: string, attempt = 0) => {
@@ -263,7 +268,7 @@ export const useCalendarApp = () => {
     }
   })
 
-  watch([visibleEvents, isSearching, () => filtersStore.matchedIds, () => googleCalendarStore.accounts, focusedEventId, () => settingsStore.preferences?.priorities], () => {
+  watch([visibleEvents, conflicts, isSearching, () => filtersStore.matchedIds, () => googleCalendarStore.accounts, focusedEventId, () => settingsStore.preferences?.priorities], () => {
     calendarApp.events.set(visibleEvents.value.map((e) => mapToScheduleXEvent(e, classesOf(e))))
   }, { immediate: true })
 
@@ -296,6 +301,7 @@ export const useCalendarApp = () => {
   useEventListener(window, 'resize', useDebounceFn(resizeGrid, 150))
 
   onMounted(() => {
+    void loadKept()
     const range = currentRange()
     if (range) {
       loadViewEvents(loadRangeFor(range))

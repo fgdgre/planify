@@ -5,9 +5,11 @@ import { clockOptions, countdown, timeOf, timesOf } from '@shared/lib/clock'
 import { useTourTarget } from '@shared/api/demo'
 import type { Note } from '@shared/types/note'
 import { useGoogleCalendarStore } from '@entities/google-account'
+import EventConflict from './EventConflict.vue'
 import EventNoteTile from './EventNoteTile.vue'
 import EventPeople from './EventPeople.vue'
 import EventPriorityField from './EventPriorityField.vue'
+import { useConflicts } from '../composables/conflicts'
 import { useEventContext } from '../composables/event-context'
 import { useEventLinks } from '../composables/event-links'
 import { dayToDate, endOf, firstDayOf, lastDayOf, startOf } from '../helpers/event-days'
@@ -21,9 +23,10 @@ const props = withDefaults(
     source?: { label: string; color: string }
     openNoteId?: string | null
     defaultPriority?: EventPriority
+    priorityOf?: (event: CalendarEventDisplay) => EventPriority
     showAddNote?: boolean
   }>(),
-  { eventNotes: () => [] },
+  { eventNotes: () => [], priorityOf: ({ priority }: CalendarEventDisplay) => priority ?? DEFAULT_PRIORITY },
 )
 
 const emit = defineEmits<{
@@ -32,6 +35,7 @@ const emit = defineEmits<{
   showPerson: [email: string]
   showEvent: [id: string]
   setPriority: [priority: EventPriority | null, wholeSeries: boolean]
+  preferred: [priority: EventPriority | undefined]
 }>()
 
 const notesRef = useTemplateRef('notesRef')
@@ -43,8 +47,19 @@ const DAY_MS = 86_400_000
 
 const event = computed(() => props.selectedEvent)
 const { guests, overlaps, moved } = useEventContext(event)
+const { isKept, keepBoth, loadOnce, prefer } = useConflicts()
+void loadOnce()
 const { originalLinkOf } = useEventLinks()
 const googleCalendarStore = useGoogleCalendarStore()
+
+const decide = async (side: 'this' | 'other', other: CalendarEventDisplay) => {
+  const shown = event.value
+  if (!shown) return
+
+  const [mine, theirs] = [props.priorityOf(shown), props.priorityOf(other)]
+  const isDone = side === 'this' ? await prefer(shown, other, theirs) : await prefer(other, shown, mine)
+  if (isDone) emit('preferred', side === 'this' ? 'high' : mine === 'high' ? 'normal' : shown.priority)
+}
 
 const ownEmails = computed(() => googleCalendarStore.accounts.map(({ email }) => email.toLowerCase()))
 const originalUrl = computed(() => (event.value ? originalLinkOf(event.value) : null))
@@ -102,11 +117,19 @@ const movedFrom = computed(() => {
 
     <p v-if="event.cancelled" class="rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm" data-testid="event-cancelled">Cancelled in Google Calendar.</p>
     <p v-if="movedFrom" class="rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm" data-testid="event-moved">Moved. Before: <s>{{ movedFrom }}</s></p>
-    <p v-for="overlap in overlaps" :key="overlap.id" class="rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm text-warning-deep" data-testid="event-overlap">
-      Overlaps
-      <button type="button" class="cursor-pointer font-semibold underline-offset-2 hover:underline" @click="emit('showEvent', overlap.id)">{{ overlap.title }}</button>
-      by {{ overlap.minutes }} min
-    </p>
+    <EventConflict
+      v-for="{ event: other, minutes } in overlaps"
+      :key="other.id"
+      :event="event"
+      :other="other"
+      :minutes="minutes"
+      :priority="priorityOf(event)"
+      :other-priority="priorityOf(other)"
+      :is-kept="isKept(event, other)"
+      @open="emit('showEvent', other.id)"
+      @prefer="(side) => decide(side, other)"
+      @keep="(keep) => keepBoth(event!, other, keep)"
+    />
 
     <EventPriorityField
       v-if="!event.cancelled"

@@ -48,6 +48,7 @@ vi.mock('@entities/calendar', async () => ({
   toLocalDay: (date: Date) => date.toDateString(),
   useCalendar: () => ({ loadEventsInRange }),
   useCalendarFiltersStore: () => ({ hiddenSources }),
+  useConflicts: () => ({ kept: ref(new Set()), load: vi.fn() }),
   useCalendarStore: () => ({ setViewRange: vi.fn() }),
   useEventLinks: () => ({ meetingLinkOf: () => ({ url: 'https://meet.test' }), originalLinkOf: () => 'https://google.test' }),
 }))

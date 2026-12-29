@@ -1,6 +1,7 @@
 import type { CalendarEventDisplay, EventAnswer } from '../types'
 import type { CalendarEventExternal } from '@schedule-x/calendar'
 import type { Database } from '@shared/api/supabase/types/database'
+import { conflictKeyOf } from '@shared/lib/conflict-key'
 import { isPriority } from '@shared/lib/priority'
 import { firstDayOf, lastDayOf } from './event-days'
 
@@ -30,6 +31,7 @@ export const mapToScheduleXEvent = (event: CalendarEventDisplay, extraClasses: s
 
 export const mapCalendarEventRowToDisplay = (event: CalendarEventRow): CalendarEventDisplay => ({
   id: event.id,
+  meeting_key: conflictKeyOf(event),
   title: event.title ?? '(No title)',
   start_at: event.start_at,
   end_at: event.end_at,

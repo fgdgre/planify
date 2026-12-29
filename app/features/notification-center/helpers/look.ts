@@ -17,6 +17,7 @@ const LOOKS: Record<string, Look> = {
   event_moved: { icon: 'lucide:calendar-clock', label: 'Moved', tint: TINTS.amber, opensEvent: true },
   event_cancelled: { icon: 'lucide:calendar-x', label: 'Cancelled', tint: TINTS.red, opensEvent: true },
   event_deleted: { icon: 'lucide:trash-2', label: 'Deleted', tint: TINTS.red },
+  event_conflict: { icon: 'lucide:triangle-alert', label: 'Same time', tint: TINTS.amber, opensEvent: true },
   event_reminder: { icon: 'lucide:alarm-clock', label: 'Reminder', tint: TINTS.blue, opensEvent: true },
   account_connected: { icon: 'lucide:link', label: 'Account connected', tint: TINTS.blue },
   account_disconnected: { icon: 'lucide:unlink', label: 'Account removed', tint: TINTS.gray },

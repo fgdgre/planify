@@ -19,6 +19,7 @@ export const TELEGRAM_NOTIFICATION_TYPES = [
   { value: 'event_moved', label: 'Moved events' },
   { value: 'event_cancelled', label: 'Cancelled events' },
   { value: 'event_deleted', label: 'Deleted events' },
+  { value: 'event_conflict', label: 'Events at the same time' },
   { value: 'account_connected', label: 'Account connected' },
   { value: 'account_disconnected', label: 'Account disconnected' },
   { value: 'account_reconnect', label: 'Broken connections' },

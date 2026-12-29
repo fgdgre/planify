@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '@shared/types/calendar-event'
+import { conflictKeyOf, pairKeyOf } from '@shared/lib/conflict-key'
 import { endOf, isInRange, startOf } from './event-days'
 import { sourceIdOf } from './filters'
 
@@ -76,10 +77,12 @@ const plan = (events: CalendarEvent[], now: Date): PlannedEvent[] => {
 
 const isBusy = ({ event, isDeclined }: PlannedEvent) => !event.all_day && !isDeclined
 
-const overlapOf = (planned: PlannedEvent, earlier: PlannedEvent[], now: Date) => {
+const isKept = (one: PlannedEvent, two: PlannedEvent, kept: Set<string>) => kept.has(pairKeyOf(conflictKeyOf(one.event), conflictKeyOf(two.event)))
+
+const overlapOf = (planned: PlannedEvent, earlier: PlannedEvent[], now: Date, kept: Set<string>) => {
   if (!isBusy(planned)) return null
 
-  return earlier.filter(isBusy).reduce<PlannedEvent['overlaps']>((longest, other) => {
+  return earlier.filter((other) => isBusy(other) && !isKept(planned, other, kept)).reduce<PlannedEvent['overlaps']>((longest, other) => {
     const until = Math.min(endMs(planned), endMs(other))
     const minutes = Math.round((until - startMs(planned)) / MINUTE)
     if (minutes <= (longest?.minutes ?? 0) || until <= now.getTime()) return longest
@@ -103,11 +106,11 @@ const freeTimeIn = (busy: PlannedEvent[], now: Date): FreeTime[] => {
   return free
 }
 
-export const planDay = (all: CalendarEvent[], now: Date): DayPlan => {
+export const planDay = (all: CalendarEvent[], now: Date, kept = new Set<string>()): DayPlan => {
   const tomorrow = startOfDay(now, 1)
   const today = plan(all.filter((event) => isInRange(event, rangeOf(startOfDay(now), tomorrow))), now)
   const timed = today.filter(({ event }) => !event.all_day)
-  const events = timed.map((planned, index) => ({ ...planned, overlaps: overlapOf(planned, timed.slice(0, index), now) }))
+  const events = timed.map((planned, index) => ({ ...planned, overlaps: overlapOf(planned, timed.slice(0, index), now, kept) }))
   const busy = events.filter(isBusy)
   const ahead = busy.filter(({ isOver }) => !isOver)
   const lastEnd = Math.max(0, ...ahead.map(endMs))

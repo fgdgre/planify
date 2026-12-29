@@ -49,4 +49,10 @@ describe('toChange', () => {
   it('names only a priority that stands out', () => {
     expect(['high', 'low', 'normal', null].map((priority) => toChange(notification({ priority }), NOW).priority)).toEqual(['High priority', 'Low priority', null, null])
   })
+
+  it('shows the advice about two events at the same time in one sentence', () => {
+    expect(toChange(notification({ type: 'event_conflict', description: 'Keep one.\nCall: high priority' }), NOW)).toMatchObject({ label: 'Same time', action: 'at the same time', advice: 'Keep one.' })
+    expect(toChange(notification({ type: 'event_invited', description: 'Room 4' }), NOW).advice).toBeNull()
+    expect(toChange(notification({ type: 'event_moved', conflict: 'Overlaps "Call".' }), NOW)).toMatchObject({ advice: 'Overlaps "Call".', isPair: false })
+  })
 })

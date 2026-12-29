@@ -3,11 +3,11 @@ import { timeOf } from '@shared/lib/clock'
 import { describeRecurrence } from '@shared/lib/recurrence'
 import { useEventTemplates } from '../composables/event-templates'
 import { emptyTemplate, formOf, lengthLabel, type EventTemplate, type TemplateForm } from '../helpers/template-form'
-import TemplateModal from './TemplateModal.vue'
+
+const emit = defineEmits<{ close: []; edit: [template: TemplateForm] }>()
 
 const { templates, isLoaded, load, remove } = useEventTemplates()
 
-const edited = ref<TemplateForm | null>(null)
 const toDelete = ref<EventTemplate | null>(null)
 
 const detailsOf = (template: EventTemplate) =>
@@ -29,7 +29,17 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="space-y-4">
+  <SupaModal
+    title="Templates"
+    role="dialog"
+    aria-label="Templates"
+    scrollable-content
+    data-testid="template-manager"
+    :ui="{ wrapper: 'max-w-[520px] z-90 max-h-[calc(100%-2rem)]', backdrop: toDelete ? 'z-80 bg-transparent' : 'z-80' }"
+    @close="emit('close')"
+  >
+    <p class="pt-1 pb-4 text-sm text-black/60">For events you create again and again. Choose one in a new event and it fills the form.</p>
+
     <SupaSkeleton v-if="!isLoaded" class="h-16 w-full rounded-md" />
 
     <p v-else-if="!templates.length" class="rounded-md border border-dashed border-border p-8 text-center text-sm text-placeholder" data-testid="templates-empty">
@@ -43,30 +53,31 @@ onMounted(load)
           <p class="text-xs wrap-anywhere text-muted-foreground">{{ detailsOf(template) }}</p>
         </div>
         <div class="flex shrink-0">
-          <SupaButton variant="transparent" size="sm" test-id="template-edit" @click="edited = formOf(template)">Edit</SupaButton>
+          <SupaButton variant="transparent" size="sm" test-id="template-edit" @click="emit('edit', formOf(template))">Edit</SupaButton>
           <SupaButton variant="transparent" size="sm" test-id="template-delete" @click="toDelete = template">Delete</SupaButton>
         </div>
       </li>
     </ul>
 
-    <SupaButton outline test-id="template-new" @click="edited = emptyTemplate()">New template</SupaButton>
+    <template #actions>
+      <SupaButton variant="transparent" test-id="template-manager-close" @click="emit('close')">Close</SupaButton>
+      <SupaButton color="primary" test-id="template-manager-new" @click="emit('edit', emptyTemplate())">New template</SupaButton>
+    </template>
+  </SupaModal>
 
-    <TemplateModal v-if="edited" :template="edited" @close="edited = null" />
+  <SupaModal
+    v-if="toDelete"
+    title="Delete this template?"
+    role="alertdialog"
+    aria-label="Delete this template?"
+    :ui="{ wrapper: 'max-w-[440px] z-110', backdrop: 'z-100' }"
+    @close="toDelete = null"
+  >
+    <p class="py-2 text-sm"><span class="font-medium wrap-anywhere">{{ toDelete.name }}</span> goes for good. Events and notes made from it stay.</p>
 
-    <SupaModal
-      v-if="toDelete"
-      title="Delete this template?"
-      role="alertdialog"
-      aria-label="Delete this template?"
-      :ui="{ wrapper: 'max-w-[440px]' }"
-      @close="toDelete = null"
-    >
-      <p class="py-2 text-sm"><span class="font-medium wrap-anywhere">{{ toDelete.name }}</span> goes for good. Events and notes made from it stay.</p>
-
-      <template #actions>
-        <SupaButton variant="transparent" @click="toDelete = null">Cancel</SupaButton>
-        <SupaButton color="error" test-id="template-delete-confirm" @click="confirmDelete">Delete</SupaButton>
-      </template>
-    </SupaModal>
-  </div>
+    <template #actions>
+      <SupaButton variant="transparent" @click="toDelete = null">Cancel</SupaButton>
+      <SupaButton color="error" test-id="template-delete-confirm" @click="confirmDelete">Delete</SupaButton>
+    </template>
+  </SupaModal>
 </template>

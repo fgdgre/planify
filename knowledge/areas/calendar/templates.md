@@ -3,12 +3,16 @@ kind: feature
 state: draft
 title: Templates and repeating own events
 words: [prepared event, save as template, reuse, same kind of meeting, faster, repeat every week, every monday, weekly, monthly, recurring, preset]
-covers: [supabase/migrations/20261229120000_event_templates.sql, app/shared/lib/recurrence.ts, app/features/event-templates/**, app/entities/calendar/components/RepeatField.vue, app/widgets/calendar/helpers/template.ts]
+covers: [supabase/migrations/20261229120000_event_templates.sql, app/shared/lib/recurrence.ts, app/features/event-templates/**, app/entities/calendar/components/RepeatField.vue, app/widgets/calendar/helpers/template.ts, app/widgets/calendar/components/TemplateSidebar.vue, app/widgets/calendar/components/EventFields.vue]
 relates: [calendar.no-google-writes, notes.links, notes.restore, calendar.priority]
 sources: [35]
 ---
 
 A template keeps what an event of one kind usually has: title, description, place, length, priority, and if wanted a time, days it repeats on and a note. Choosing one fills the form of a new event. Nothing is saved before the person presses Save, so a template is a start and not a rule.
+
+## Where they live
+
+In the form of a new event: its first section picks a template, makes one and opens the list to change or delete them. Writing a template happens in the same panel with the same fields, because a template is an event without a date. The shared fields are one part of the code, so both stay alike. A new template starts from what is already written in the event, and afterwards the event is there again as it was. They were in Settings first, but a template is something a person writes, like a note, and not a way Planify behaves. They have no page of their own, because most people need only a few and rarely change them.
 
 ## Times
 

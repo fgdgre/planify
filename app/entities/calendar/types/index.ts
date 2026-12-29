@@ -36,6 +36,7 @@ export interface ViewDateRange {
  */
 export interface CalendarEventDisplay {
   id: string
+  meeting_key: string
   title: string
   start_at: string
   end_at: string

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { EventActions, EventDetailsPanel, INTERNAL_SOURCE_ID, firstDayOf, sourceIdOf, useCalendarFiltersStore, useCalendarStore, useEventLinks } from '@entities/calendar'
-import { TemplateModal, templateFromEvent, useEventTemplates, type TemplateForm } from '@features/event-templates'
+import { TemplateManager, templateFromEvent, useEventTemplates, type TemplateForm } from '@features/event-templates'
 import { usePriorities, useSources } from '@features/settings'
 import { TabDetails } from '@features/notes'
 import { applyTime } from '../helpers/event-time'
+import { templateFromForm } from '../helpers/template-from-form'
 import EventForm from './EventForm.vue'
+import TemplateSidebar from './TemplateSidebar.vue'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
@@ -46,6 +48,7 @@ const {
   showFooter,
   sidebarTitle,
   submitLabel,
+  takePriority,
   unlinkNoteFromEvent,
 } = useEventSidebar()
 
@@ -65,7 +68,22 @@ const openInCalendar = () => {
 const { sourceOf } = useSources()
 const { templates, load: loadTemplates } = useEventTemplates()
 const templateId = ref('')
-const templateToSave = ref<TemplateForm | null>(null)
+const editedTemplate = ref<TemplateForm | null>(null)
+const isManagingTemplates = ref(false)
+const returnsToTemplates = ref(false)
+
+const editTemplate = (template: TemplateForm, fromList = false) => {
+  returnsToTemplates.value = fromList
+  isManagingTemplates.value = false
+  editedTemplate.value = template
+}
+
+const leaveTemplate = () => {
+  editedTemplate.value = null
+  isManagingTemplates.value = returnsToTemplates.value
+}
+
+const EXPANDED = 'w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]'
 const isNew = computed(() => activeMode.value === 'create')
 
 watch(isNew, (value) => {
@@ -89,7 +107,7 @@ const pickTemplate = (id: unknown) => {
   void applyTemplate(template)
 }
 
-const { defaultOf } = usePriorities()
+const { defaultOf, priorityOf } = usePriorities()
 const defaultPriority = computed(() => defaultOf(selectedEvent.value ? sourceIdOf(selectedEvent.value) : INTERNAL_SOURCE_ID))
 const formKey = computed(() => `${activeMode.value}-${selectedEvent.value?.id ?? ''}`)
 const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
@@ -165,7 +183,7 @@ const handleNoteAction = (action: unknown) => {
 
 <template>
   <SupaSplitSidebar
-    :model-value="isOpen"
+    :model-value="isOpen && !editedTemplate"
     :expanded="isNoteShown"
     :title="sidebarTitle"
     main-title="Note"
@@ -177,7 +195,7 @@ const handleNoteAction = (action: unknown) => {
     :saving
     :submit-label="submitLabel"
     context-width="min(380px, 45%)"
-    expanded-wrapper-class="w-[calc(100vw-50px)] max-w-[calc(100vw-50px)] min-[1024px]:w-[80vw] min-[1024px]:max-w-[80vw]"
+    :expanded-wrapper-class="EXPANDED"
     :context-class="isMobile ? 'hidden' : ''"
     @update:model-value="(open) => !open && requestClose()"
     @submit="handleSubmit"
@@ -217,6 +235,7 @@ const handleNoteAction = (action: unknown) => {
         v-model="formData"
         :errors="errorMessages"
         :is-new="isNew"
+        :event="isNew ? null : selectedEvent"
         :is-one-date="!isNew && Boolean(selectedEvent?.repeats)"
         :notes="isNotePanelOpen ? [] : eventNotes"
         :has-open-note="isNotePanelOpen"
@@ -224,6 +243,8 @@ const handleNoteAction = (action: unknown) => {
         :templates="templates"
         :template-id="templateId"
         @pick-template="pickTemplate"
+        @new-template="editTemplate(templateFromForm(formData))"
+        @manage-templates="isManagingTemplates = true"
         @submit="handleSubmit"
         @set-repeat="setRepeat"
         @open-note="(note) => { showNote(); void openNote(note) }"
@@ -238,6 +259,7 @@ const handleNoteAction = (action: unknown) => {
         :event-notes="eventNotes"
         :source="source"
         :default-priority="defaultPriority"
+        :priority-of="priorityOf"
         :open-note-id="isNotePanelOpen ? formData.noteId : null"
         :show-add-note="!isNotePanelOpen"
         @note-click="openNote"
@@ -245,6 +267,7 @@ const handleNoteAction = (action: unknown) => {
         @show-person="showPerson"
         @show-event="showEvent"
         @set-priority="changePriority"
+        @preferred="takePriority"
       />
     </template>
 
@@ -258,7 +281,7 @@ const handleNoteAction = (action: unknown) => {
         @edit="openEdit"
         @delete="handleDelete"
         @delete-later="deleteLater"
-        @save-template="templateToSave = templateFromEvent(selectedEvent)"
+        @save-template="editTemplate(templateFromEvent(selectedEvent))"
         @duplicate="duplicateEvent"
         @dismiss="dismissCancelled"
         @add-note="openNotePanel"
@@ -267,5 +290,6 @@ const handleNoteAction = (action: unknown) => {
     </template>
   </SupaSplitSidebar>
 
-  <TemplateModal v-if="templateToSave" :template="templateToSave" @close="templateToSave = null" />
+  <TemplateManager v-if="isManagingTemplates" @close="isManagingTemplates = false" @edit="(template) => editTemplate(template, true)" />
+  <TemplateSidebar v-if="editedTemplate" :template="editedTemplate" :expanded-class="EXPANDED" @close="leaveTemplate" />
 </template>

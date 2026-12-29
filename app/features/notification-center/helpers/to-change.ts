@@ -21,6 +21,8 @@ export interface Change {
   repeats: string | null
   dates: string | null
   priority: string | null
+  advice: string | null
+  isPair: boolean
 }
 
 const ACTIONS: Record<string, string> = {
@@ -29,6 +31,7 @@ const ACTIONS: Record<string, string> = {
   event_moved: 'moved',
   event_cancelled: 'cancelled',
   event_deleted: 'deleted',
+  event_conflict: 'at the same time',
   event_reminder: 'reminder',
 }
 const GONE = ['event_cancelled', 'event_deleted']
@@ -77,6 +80,8 @@ export const toChange = (notification: AppNotification, now: Date): Change => {
     author: notification.author_name,
     repeats: notification.recurring_event_id ? describeRecurrence(notification.recurrence_rule) : null,
     dates,
+    isPair: type === 'event_conflict',
+    advice: type === 'event_conflict' ? notification.description?.split('\n')[0] ?? null : notification.conflict ?? null,
     priority: isPriority(shown) && shown !== DEFAULT_PRIORITY ? priorityLabel(shown) : null,
   }
 }

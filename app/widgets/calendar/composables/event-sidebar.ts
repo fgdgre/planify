@@ -439,12 +439,16 @@ export const useEventSidebar = () => {
 
   const { setPriority } = useEventPriority()
 
+  const takePriority = async (priority: EventPriority | undefined) => {
+    if (selectedEvent.value) selectedEvent.value.priority = priority
+    await fetchEvents()
+  }
+
   const changePriority = async (priority: EventPriority | null, wholeSeries: boolean) => {
     const event = selectedEvent.value
     if (!event || !(await setPriority(event.id, priority, wholeSeries))) return
 
-    event.priority = priority ?? undefined
-    await fetchEvents()
+    await takePriority(priority ?? undefined)
   }
 
   const setRepeat = (rule: string | null) => {
@@ -1093,6 +1097,7 @@ export const useEventSidebar = () => {
     activeMode,
     applyTemplate,
     changePriority,
+    takePriority,
     deleteLater,
     closeNote,
     closeSidebar,
