@@ -245,6 +245,7 @@ export type Database = {
           organizer_email: string | null
           organizer_name: string | null
           priority: string | null
+          recurrence_rule: string | null
           recurring_event_id: string | null
           response_status: string | null
           start_at: string
@@ -273,6 +274,7 @@ export type Database = {
           organizer_email?: string | null
           organizer_name?: string | null
           priority?: string | null
+          recurrence_rule?: string | null
           recurring_event_id?: string | null
           response_status?: string | null
           start_at: string
@@ -300,6 +302,7 @@ export type Database = {
           organizer_email?: string | null
           organizer_name?: string | null
           priority?: string | null
+          recurrence_rule?: string | null
           recurring_event_id?: string | null
           response_status?: string | null
           start_at?: string
@@ -359,6 +362,79 @@ export type Database = {
           },
           {
             foreignKeyName: "event_guests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_templates: {
+        Row: {
+          all_day: boolean
+          created_at: string
+          description: string | null
+          duration_minutes: number
+          id: string
+          location: string | null
+          name: string
+          note_content: string | null
+          note_id: string | null
+          note_title: string | null
+          priority: string | null
+          recurrence_rule: string | null
+          start_time: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          all_day?: boolean
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          location?: string | null
+          name: string
+          note_content?: string | null
+          note_id?: string | null
+          note_title?: string | null
+          priority?: string | null
+          recurrence_rule?: string | null
+          start_time?: string | null
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          all_day?: boolean
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          location?: string | null
+          name?: string
+          note_content?: string | null
+          note_id?: string | null
+          note_title?: string | null
+          priority?: string | null
+          recurrence_rule?: string | null
+          start_time?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_templates_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_templates_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -987,6 +1063,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      create_event_series: {
+        Args: { dates: Json; new_event: Json }
+        Returns: string[]
+      }
+      delete_event_series: { Args: { target_event_id: string }; Returns: number }
       dismiss_cancelled_event: {
         Args: { target_event_id: string }
         Returns: boolean
@@ -1117,6 +1198,7 @@ export type Database = {
           organizer_email: string | null
           organizer_name: string | null
           priority: string | null
+          recurrence_rule: string | null
           recurring_event_id: string | null
           response_status: string | null
           start_at: string

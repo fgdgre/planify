@@ -46,6 +46,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           meeting_url: null,
           recurring_event_id: null,
           priority: null,
+          recurrence_rule: null,
           etag: null,
           updated_at_google: null,
           synced_at: now(),
@@ -64,6 +65,27 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
       rows: seed.event_guests ?? [],
       defaults: () => ({ user_id: DEMO_USER_ID, name: null, response: null }) satisfies Omit<Tables['event_guests']['Row'], 'event_id' | 'email'>,
     },
+    event_templates: {
+      primaryKey: 'id',
+      rows: seed.event_templates ?? [],
+      defaults: () =>
+        ({
+          id: newId(),
+          user_id: DEMO_USER_ID,
+          description: null,
+          location: null,
+          all_day: false,
+          start_time: null,
+          duration_minutes: 60,
+          recurrence_rule: null,
+          priority: null,
+          note_id: null,
+          note_title: null,
+          note_content: null,
+          created_at: now(),
+          updated_at: now(),
+        }) satisfies Omit<Tables['event_templates']['Row'], 'name' | 'title'>,
+    },
     notes: {
       primaryKey: 'id',
       rows: seed.notes,
@@ -79,6 +101,9 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
       onDelete: (removed) => {
         const ids = removed.map((note) => note.id)
         tables.note_events!.rows = tables.note_events!.rows.filter((link) => !ids.includes(link.note_id))
+        tables.event_templates!.rows.forEach((template) => {
+          if (ids.includes(template.note_id)) template.note_id = null
+        })
       },
     },
     note_events: {
@@ -290,6 +315,25 @@ const seriesKey = (event: Record<string, unknown>) => {
   return series ? [event.google_account_id, event.calendar_id, series].join('|') : event.id
 }
 
+const createSeries = (tables: Record<string, FakeTable>, { new_event: event, dates }: Record<string, unknown>) => {
+  const table = tables.calendar_events!
+  const series = newId()
+  const added = (dates as object[]).map((date) => ({ ...table.defaults?.(), ...(event as object), ...date, is_internal: true, recurring_event_id: series }) as Record<string, any>)
+  table.rows.push(...added)
+  return added.map(({ id }) => id)
+}
+
+const deleteSeries = (tables: Record<string, FakeTable>, { target_event_id: id }: Record<string, unknown>) => {
+  const events = tables.calendar_events!
+  const target = events.rows.find((event) => event.id === id && event.is_internal && event.recurring_event_id)
+  if (!target) return 0
+
+  const removed = events.rows.filter((event) => event.is_internal && event.recurring_event_id === target.recurring_event_id && Date.parse(event.start_at) >= Date.parse(target.start_at))
+  events.rows = events.rows.filter((event) => !removed.includes(event))
+  events.onDelete?.(removed)
+  return removed.length
+}
+
 const setPriority = (tables: Record<string, FakeTable>, { target_event_id: id, new_priority: priority, whole_series: wholeSeries }: Record<string, unknown>) => {
   const { rows } = tables.calendar_events!
   const target = rows.find((event) => event.id === id)
@@ -321,6 +365,8 @@ export function createFakeClient(seed: DemoSeed = createSeed(new Date())): DbCli
     rpc: async (name: string, args: Record<string, unknown>) => {
       const filtered = runFakeFilter(tables, name, args)
       if (filtered) return filtered
+      if (name === 'create_event_series') return { data: createSeries(tables, args), error: null }
+      if (name === 'delete_event_series') return { data: deleteSeries(tables, args), error: null }
       if (name === 'set_event_priority') return { data: setPriority(tables, args), error: null }
       if (name !== 'dismiss_cancelled_event') return { data: null, error: { message: `Fake database: unknown function "${name}"` } }
       const events = tables.calendar_events!

@@ -164,4 +164,26 @@ describe('seed', () => {
     expect(Math.min(...events.map((event) => new Date(event.start_at).getDate()))).toBe(19)
     expect(Math.max(...events.map((event) => new Date(event.start_at).getDate()))).toBe(26)
   })
+
+  it('creates a repeating event and deletes it from one date on', async () => {
+    const db = createFakeClient(createSeed(new Date(2026, 11, 22, 10)))
+    const dates = [1, 8, 15].map((day) => ({ start_at: new Date(2027, 0, day, 9).toISOString(), end_at: new Date(2027, 0, day, 10).toISOString() }))
+    const { data: ids } = await db.rpc('create_event_series', { new_event: { title: 'Gym', recurrence_rule: 'RRULE:FREQ=WEEKLY' }, dates })
+    const gym = async () => (await db.from('calendar_events').select('*').eq('title', 'Gym').order('start_at')).data!
+
+    expect((await gym()).map((event) => event.id)).toEqual(ids)
+    expect(new Set((await gym()).map((event) => event.recurring_event_id)).size).toBe(1)
+    expect((await gym())[0]).toMatchObject({ is_internal: true, recurrence_rule: 'RRULE:FREQ=WEEKLY' })
+
+    expect((await db.rpc('delete_event_series', { target_event_id: ids![1]! })).data).toBe(2)
+    expect((await gym()).map((event) => event.id)).toEqual([ids![0]])
+    expect((await db.rpc('delete_event_series', { target_event_id: 'unknown' })).data).toBe(0)
+  })
+
+  it('keeps templates', async () => {
+    const db = createFakeClient(createSeed(new Date()))
+    const { data } = await db.from('event_templates').insert({ name: 'Call', title: 'Client call' }).select().single()
+
+    expect(data).toMatchObject({ name: 'Call', duration_minutes: 60, all_day: false, note_id: null })
+  })
 })
