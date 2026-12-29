@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AccountEmail, SignInWays } from '@features/auth'
-import { ClockSettings, EventColorSettings, TimeZoneSettings } from '@features/settings'
+import { ClockSettings, EventColorSettings, PrioritySettings, TimeZoneSettings } from '@features/settings'
 import { GoogleAccountSettings, NotificationSettings, useSectionTabs, useSettingsPage } from '@widgets/settings'
 import { AssistantSettings } from '@features/integrations/assistants'
 import { FEEDBACK_SECTION_ID, FeedbackForm, isFeedbackSectionHash, scrollToFeedbackSection } from '@features/feedback'
@@ -97,6 +97,17 @@ watch(() => route.hash, showFeedbackWhenAsked)
             </div>
 
             <EventColorSettings />
+          </div>
+
+          <div id="event-priority" class="scroll-mt-20 space-y-4 desk:scroll-mt-4">
+            <div>
+              <h3 class="text-base font-medium">Event priority</h3>
+              <p class="text-sm text-muted-foreground mt-1">
+                The priority events of a calendar have until you choose another one for an event.
+              </p>
+            </div>
+
+            <PrioritySettings />
           </div>
         </section>
 

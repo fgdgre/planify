@@ -22,6 +22,7 @@ export const useInternalEvents = () => {
     start_at: string
     end_at: string
     all_day: boolean
+    priority?: string | null
   }) => {
     const userId = getUserId()
 
@@ -35,6 +36,7 @@ export const useInternalEvents = () => {
         start_at: payload.start_at,
         end_at: payload.end_at,
         all_day: payload.all_day,
+        priority: payload.priority ?? null,
         is_internal: true,
       })
       .select()

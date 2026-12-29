@@ -1,4 +1,5 @@
 import type { ClockFormat } from '@shared/lib/clock'
+import type { EventPriority } from '@shared/lib/priority'
 
 export type EventLightColors = {
   main: string
@@ -18,4 +19,5 @@ export type UserPreferences = {
   timeZone?: string
   clock?: ClockFormat
   accountNames?: Record<string, string>
+  priorities?: Record<string, EventPriority>
 }

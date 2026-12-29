@@ -6,6 +6,7 @@ const router = { replace: vi.fn(async ({ query }: { query: Record<string, string
 Object.entries({ computed, nextTick, ref, watch, useRoute: () => route, useRouter: () => router }).forEach(([name, value]) => vi.stubGlobal(name, value))
 
 const createEvent = vi.fn()
+const setPriority = vi.fn()
 const createNote = vi.fn()
 const linkNoteToEvents = vi.fn()
 const savedEvent = {
@@ -28,6 +29,7 @@ vi.mock('@entities/calendar', async () => ({
   mapCalendarEventRowToDisplay: (row: typeof savedEvent) => ({ ...row, source: 'internal' }),
   eventSidebarControls: {},
   registerControls: vi.fn(),
+  useEventPriority: () => ({ setPriority }),
   useCalendar: () => ({ fetchEvents: vi.fn() }),
   useInternalEvents: () => ({ createEvent, updateEvent: vi.fn(), deleteEvent: vi.fn() }),
 }))
@@ -125,5 +127,32 @@ describe('the event form', () => {
     expect(isNotePanelOpen.value).toBe(true)
     expect(formData.value.noteId).toBe('')
     expect(route.query).toEqual({ eventId: 'e1' })
+  })
+
+  it('saves the chosen priority, and none when the default should count', async () => {
+    const { formData, handleSubmit } = await openCreate()
+    formData.value.priority = 'high'
+    await handleSubmit()
+    expect(createEvent.mock.calls[0]![0]).toMatchObject({ priority: 'high' })
+
+    const next = await openCreate()
+    next.formData.value.priority = ''
+    await next.handleSubmit()
+    expect(createEvent.mock.calls.at(-1)![0]).toMatchObject({ priority: null })
+  })
+
+  it('changes the priority of an open event, and keeps the old one when saving failed', async () => {
+    route.query = { eventId: 'e1' }
+    const sidebar = effectScope().run(() => useEventSidebar())!
+    await settle()
+
+    setPriority.mockResolvedValueOnce(true)
+    await sidebar.changePriority('high', true)
+    expect(setPriority).toHaveBeenCalledWith('e1', 'high', true)
+    expect(sidebar.selectedEvent.value!.priority).toBe('high')
+
+    setPriority.mockResolvedValueOnce(false)
+    await sidebar.changePriority('low', true)
+    expect(sidebar.selectedEvent.value!.priority).toBe('high')
   })
 })

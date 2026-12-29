@@ -28,6 +28,7 @@ const {
   needsYou,
   accountsOf,
   colorOf,
+  priorityOf,
   notesOf,
   joinLinkOf,
   answerLinkOf,
@@ -127,6 +128,7 @@ await load()
               :today="today"
               :accounts="accountsOf(planned)"
               :color="colorOf(planned)"
+              :priority="priorityOf(planned)"
               :notes="notesOf(planned)"
               :join-link="null"
               :answer-link="answerLinkOf(planned)"
@@ -148,6 +150,7 @@ await load()
                 :today="today"
                 :accounts="accountsOf(planned)"
                 :color="colorOf(planned)"
+                :priority="priorityOf(planned)"
                 :notes="notesOf(planned)"
                 :join-link="isNext(planned.event.id) || planned.isDeclined ? null : joinLinkOf(planned)"
                 :answer-link="answerLinkOf(planned)"

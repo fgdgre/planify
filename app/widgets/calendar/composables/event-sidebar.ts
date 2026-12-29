@@ -17,9 +17,11 @@ import {
   toAllDayPeriod,
   toLocalDay,
   useCalendar,
+  useEventPriority,
   useInternalEvents,
 } from '@entities/calendar'
 import type { CalendarEventDisplay } from '@entities/calendar'
+import type { EventPriority } from '@shared/lib/priority'
 import { resolveAppPath } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
 import { API } from '@shared/constants/api'
@@ -36,6 +38,7 @@ interface EventSidebarFormData {
   location: string
   date: { start: Date | undefined; end: Date | undefined }
   all_day: boolean
+  priority: EventPriority | ''
   startTime: string
   endTime: string
   showNoteForm: boolean
@@ -51,6 +54,7 @@ interface EventSidebarDraft {
   start_at: string
   end_at: string
   all_day: boolean
+  priority: EventPriority | ''
   startTime: string
   endTime: string
   showNoteForm: boolean
@@ -91,6 +95,7 @@ const defaultFormData = (start?: Date, end?: Date, allDay = false): EventSidebar
       end: fallbackEnd,
     },
     all_day: allDay,
+    priority: '',
     startTime: dateToTimeStr(fallbackStart),
     endTime: dateToTimeStr(fallbackEnd),
     showNoteForm: false,
@@ -107,6 +112,7 @@ const serializeFormData = (data: EventSidebarFormData): EventSidebarDraft => ({
   start_at: data.date.start?.toISOString() ?? '',
   end_at: data.date.end?.toISOString() ?? '',
   all_day: data.all_day,
+  priority: data.priority,
   startTime: data.startTime,
   endTime: data.endTime,
   showNoteForm: data.showNoteForm,
@@ -124,6 +130,7 @@ const draftToFormData = (draft: EventSidebarDraft): EventSidebarFormData => ({
     end: isoToDate(draft.end_at),
   },
   all_day: draft.all_day,
+  priority: draft.priority ?? '',
   startTime: draft.startTime,
   endTime: draft.endTime,
   showNoteForm: draft.showNoteForm,
@@ -276,6 +283,7 @@ export const useEventSidebar = () => {
       location: event.location ?? '',
       date: { start, end },
       all_day: event.all_day,
+      priority: event.priority ?? '',
       startTime: start ? dateToTimeStr(start) : '09:00',
       endTime: end ? dateToTimeStr(end) : '10:00',
       showNoteForm: false,
@@ -376,6 +384,16 @@ export const useEventSidebar = () => {
 
     drafts.value = { ...drafts.value, create: serializeFormData(getEventFormData(selectedEvent.value)) }
     await router.push({ path: resolveAppPath(ROUTES.CALENDAR), query: { action: 'create' } })
+  }
+
+  const { setPriority } = useEventPriority()
+
+  const changePriority = async (priority: EventPriority | null, wholeSeries: boolean) => {
+    const event = selectedEvent.value
+    if (!event || !(await setPriority(event.id, priority, wholeSeries))) return
+
+    event.priority = priority ?? undefined
+    await fetchEvents()
   }
 
   const showEvent = (eventId: string) => replaceQuery({ eventId, eventNoteId: null })
@@ -674,6 +692,7 @@ export const useEventSidebar = () => {
       location: formData.value.location || null,
       ...period,
       all_day: formData.value.all_day,
+      priority: formData.value.priority || null,
     }
 
     if (activeMode.value === 'create') {
@@ -930,6 +949,7 @@ export const useEventSidebar = () => {
 
   return {
     activeMode,
+    changePriority,
     closeSidebar,
     deleteLinkedNote,
     deleting,

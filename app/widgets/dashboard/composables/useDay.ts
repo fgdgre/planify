@@ -26,7 +26,7 @@ import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
 import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useNotes } from '@features/notes'
-import { useAccountNames, useSettings, useSettingsStore } from '@features/settings'
+import { useAccountNames, usePriorities, useSettings, useSettingsStore } from '@features/settings'
 import { NEW_NOTE } from '@shared/constants/note-panel'
 import { dayTitle, daySummary, nextLabel } from '../helpers/labels'
 
@@ -47,6 +47,7 @@ export const useDay = () => {
   const { getUserPreferences } = useSettings()
   const { fetchNoteLinksForEvents } = useNotes()
   const { nameOf } = useAccountNames()
+  const { priorityOf: priorityOfEvent } = usePriorities()
   const { meetingLinkOf, originalLinkOf } = useEventLinks()
   const supabase = useDb()
   const route = useRoute()
@@ -83,6 +84,8 @@ export const useDay = () => {
     const position = Math.max(0, accounts.value.findIndex((account) => account.id === id))
     return ACCOUNT_COLORS[position % ACCOUNT_COLORS.length]!.lightColors.main
   }
+
+  const priorityOf = ({ event }: PlannedEvent) => priorityOfEvent(event)
 
   const notesOf = ({ eventIds }: PlannedEvent) =>
     notes.value.filter(({ id }) => links.value.some((link) => link.note_id === id && eventIds.includes(link.calendar_event_id)))
@@ -185,6 +188,7 @@ export const useDay = () => {
     needsYou,
     accountsOf,
     colorOf,
+    priorityOf,
     notesOf,
     joinLinkOf,
     answerLinkOf,

@@ -3,7 +3,7 @@ kind: feature
 state: draft
 title: Priority of events
 words: [important, urgent, high, low, normal, mark event, default priority of an account, override]
-covers: [supabase/migrations/20261229090000_event_priority.sql, supabase/functions/_shared/priority.ts]
+covers: [supabase/migrations/20261229090000_event_priority.sql, supabase/functions/_shared/priority.ts, app/shared/lib/priority.ts, app/features/settings/composables/priorities.ts, app/entities/calendar/composables/event-priority.ts]
 relates: [calendar.no-google-writes, calendar.people-and-filters, settings.colors-and-names, notifications.telegram, notifications.browser]
 sources: [48]
 ---
@@ -16,7 +16,7 @@ An event has a low, normal or high priority. It shows what matters when a day is
 2. Otherwise the default of its Google account, or of own events, from Settings
 3. Otherwise normal
 
-Choosing a priority for one event never changes the default. "Same as the account" goes back to it.
+Choosing a priority for one event never changes the default. "Default from Settings" goes back to it.
 
 ## Repeating meetings
 

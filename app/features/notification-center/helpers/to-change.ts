@@ -1,5 +1,6 @@
 import { timeOf } from '@shared/lib/clock'
 import type { AppNotification } from '@shared/types/notification'
+import { DEFAULT_PRIORITY, isPriority, priorityLabel } from '@shared/lib/priority'
 import { describeRecurrence } from '@shared/lib/recurrence'
 import { notificationLook } from './look'
 
@@ -19,6 +20,7 @@ export interface Change {
   author: string | null
   repeats: string | null
   dates: string | null
+  priority: string | null
 }
 
 const ACTIONS: Record<string, string> = {
@@ -54,7 +56,7 @@ const agoOf = (iso: string, now: Date) => {
 }
 
 export const toChange = (notification: AppNotification, now: Date): Change => {
-  const { type, event_start_at: start, previous_start_at: previous, all_day: allDay, occurrence_count: count } = notification
+  const { type, event_start_at: start, previous_start_at: previous, all_day: allDay, occurrence_count: count, priority: shown } = notification
   const isSameDay = Boolean(start && previous && !allDay && dayOf(start, false) === dayOf(previous, false))
   const { icon, label, tint } = notificationLook(notification)
   const dates = (count ?? 0) > 1 ? `${count} dates` : null
@@ -75,5 +77,6 @@ export const toChange = (notification: AppNotification, now: Date): Change => {
     author: notification.author_name,
     repeats: notification.recurring_event_id ? describeRecurrence(notification.recurrence_rule) : null,
     dates,
+    priority: isPriority(shown) && shown !== DEFAULT_PRIORITY ? priorityLabel(shown) : null,
   }
 }

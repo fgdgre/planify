@@ -6,9 +6,11 @@ import type { Note } from '@shared/types/note'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import EventNoteTile from './EventNoteTile.vue'
 import EventPeople from './EventPeople.vue'
+import EventPriorityField from './EventPriorityField.vue'
 import { useEventContext } from '../composables/event-context'
 import { useEventLinks } from '../composables/event-links'
 import { dayToDate, endOf, firstDayOf, lastDayOf, startOf } from '../helpers/event-days'
+import { DEFAULT_PRIORITY, type EventPriority } from '@shared/lib/priority'
 import type { CalendarEventDisplay } from '../types'
 
 const props = withDefaults(
@@ -17,6 +19,7 @@ const props = withDefaults(
     eventNotes?: Note[]
     source?: { label: string; color: string }
     openNoteId?: string | null
+    defaultPriority?: EventPriority
     showAddNote?: boolean
   }>(),
   { eventNotes: () => [] },
@@ -27,6 +30,7 @@ const emit = defineEmits<{
   addNote: []
   showPerson: [email: string]
   showEvent: [id: string]
+  setPriority: [priority: EventPriority | null, wholeSeries: boolean]
 }>()
 
 const notesRef = useTemplateRef('notesRef')
@@ -101,6 +105,16 @@ const movedFrom = computed(() => {
       <button type="button" class="cursor-pointer font-semibold underline-offset-2 hover:underline" @click="emit('showEvent', overlap.id)">{{ overlap.title }}</button>
       by {{ overlap.minutes }} min
     </p>
+
+    <EventPriorityField
+      v-if="!event.cancelled"
+      :key="`priority-${event.id}`"
+      :chosen="event.priority"
+      :fallback="defaultPriority ?? DEFAULT_PRIORITY"
+      :effective="event.priority ?? defaultPriority ?? DEFAULT_PRIORITY"
+      :repeats="event.repeats"
+      @change="(priority, wholeSeries) => emit('setPriority', priority, wholeSeries)"
+    />
 
     <EventPeople
       :key="event.id"
