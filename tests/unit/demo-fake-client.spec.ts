@@ -65,7 +65,7 @@ describe('fake functions.invoke', () => {
 
   it('telegram-link reports a workspace that is not connected', async () => {
     const result = await db.functions.invoke('telegram-link', { method: 'GET' })
-    expect(result).toEqual({ data: { linked: false, username: null, leadMinutes: [15], messageDetails: ['account_name', 'account_email', 'location', 'meeting', 'notes'], notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'account_reconnect'] }, error: null })
+    expect(result).toEqual({ data: { linked: false, username: null, leadMinutes: [15], messageDetails: ['account_name', 'account_email', 'location', 'meeting', 'notes'], notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'event_conflict', 'account_reconnect'] }, error: null })
   })
 
   it('telegram-link refuses to connect in the demo', async () => {
@@ -178,6 +178,21 @@ describe('seed', () => {
     expect((await db.rpc('delete_event_series', { target_event_id: ids![1]! })).data).toBe(2)
     expect((await gym()).map((event) => event.id)).toEqual([ids![0]])
     expect((await db.rpc('delete_event_series', { target_event_id: 'unknown' })).data).toBe(0)
+  })
+
+  it('remembers that both events of a pair are kept, for every date of a series', async () => {
+    const db = createFakeClient(createSeed(new Date(2026, 11, 22, 10)))
+    const events = (await db.from('calendar_events').select('*').order('start_at')).data!
+    const [standup, later] = events.filter(({ title }) => title === 'Acme standup')
+    const call = events.find(({ title }) => title === 'Client call')!
+    const kept = async () => (await db.from('event_conflicts').select('*')).data!.map(({ first_key: first, second_key: second, kept_at: at }) => [first, second, Boolean(at)])
+
+    expect((await db.rpc('keep_both_events', { first_event_id: standup!.id, second_event_id: call.id })).data).toBe(true)
+    expect(await kept()).toEqual([[call.id, 'acme-standup', true]])
+    expect((await db.rpc('keep_both_events', { first_event_id: later!.id, second_event_id: call.id, keep: false })).data).toBe(true)
+    expect(await kept()).toEqual([[call.id, 'acme-standup', false]])
+    expect((await db.rpc('keep_both_events', { first_event_id: standup!.id, second_event_id: later!.id })).data).toBe(false)
+    expect((await db.rpc('keep_both_events', { first_event_id: standup!.id, second_event_id: 'unknown' })).data).toBe(false)
   })
 
   it('keeps templates', async () => {

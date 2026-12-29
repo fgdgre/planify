@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertNotEquals } from 'jsr:@std/assert@1'
 import {
   DEFAULT_LEAD_MINUTES,
+  DEFAULT_NOTIFICATION_TYPES,
   LEAD_MINUTES_OPTIONS,
   MAX_REMINDERS,
   buildDeepLink,
@@ -107,4 +108,9 @@ Deno.test('normalizeNotificationTypes refuses anything else', () => {
   for (const bad of [null, undefined, 'event_created', {}, ['event_reminder'], ['event_created', 1], [null]]) {
     assertEquals(normalizeNotificationTypes(bad), null, JSON.stringify(bad))
   }
+})
+
+Deno.test('conflicts can be chosen and are on from the start', () => {
+  assertEquals(normalizeNotificationTypes(['event_conflict']), ['event_conflict'])
+  assertEquals(DEFAULT_NOTIFICATION_TYPES.includes('event_conflict'), true)
 })

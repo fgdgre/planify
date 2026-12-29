@@ -10,6 +10,7 @@ import {
   escapeHtml,
   eventUrl,
   fitting,
+  isHttpsUrl,
   joinBlocks,
   settingsButton,
   titleOf,
@@ -33,6 +34,7 @@ export type DueNotification = AccountLine & {
   occurrence_count: number | null
   time_zone: string | null
   priority?: string | null
+  event_link?: string | null
 }
 
 export interface NotificationStore {
@@ -60,6 +62,7 @@ const LOOKS: Record<string, { icon: string; label?: string }> = {
   event_moved: { icon: '🔁', label: 'Moved' },
   event_cancelled: { icon: '❌', label: 'Cancelled' },
   event_deleted: { icon: '🗑', label: 'Deleted' },
+  event_conflict: { icon: '⚡', label: 'At the same time' },
   account_connected: { icon: '🔗' },
   account_disconnected: { icon: '🔌' },
   account_reconnect: { icon: '⚠️' },
@@ -95,18 +98,31 @@ const notificationsButton = (appOrigin: string): MessageButton => ({
 const fallbackButton = (item: DueNotification, appOrigin: string) =>
   item.type === 'account_reconnect' ? settingsButton(appOrigin) : notificationsButton(appOrigin)
 
+const adviceOf = (item: DueNotification) =>
+  (item.description ?? '').split('\n').map((line, index) => `${index ? '• ' : ''}${escapeHtml(cut(line, LINE_LENGTH))}`)
+
+const googleButton = ({ event_link: link, account_email: email }: DueNotification): MessageButton => {
+  if (!isHttpsUrl(link)) return { text: '', url: '' }
+
+  const url = new URL(link)
+  if (email) url.searchParams.set('authuser', email)
+  return { text: 'Open in Google', url: url.toString() }
+}
+
 const single = (item: DueNotification, timeZone: string, appOrigin: string): OutgoingMessage => {
   const { icon, label } = lookOf(item)
   const when = whenOf(item, timeZone)
   const zone = when && !item.all_day ? ` (${timeZone})` : ''
   const shows = (detail: string) => item.message_details.includes(detail)
-  const heading = [accountLine(item), `${icon} <b>${titleOf(item.title, LINE_LENGTH)}</b>${label ? ` - ${label}` : ''}`]
+  const heading = [item.type === 'event_conflict' ? '' : accountLine(item), `${icon} <b>${titleOf(item.title, LINE_LENGTH)}</b>${label ? ` - ${label}` : ''}`]
   const lines = [priorityLine(item.priority), when ? `⏰ ${when}${zone}` : '']
   const previous = previousOf(item, timeZone)
 
   if (previous) lines.push(`↩️ Before: ${previous}`)
 
-  if (label) {
+  if (item.type === 'event_conflict') {
+    lines.push(...adviceOf(item))
+  } else if (label) {
     if (shows('location') && item.description?.trim()) lines.push(`📍 ${escapeHtml(cut(item.description, LINE_LENGTH))}`)
     if (shows('organizer') && item.author?.trim()) lines.push(`👤 ${escapeHtml(cut(item.author, LINE_LENGTH))}`)
   } else if (item.description?.trim()) {
@@ -117,6 +133,7 @@ const single = (item: DueNotification, timeZone: string, appOrigin: string): Out
 
   return withButtons(joinBlocks([heading, lines]), [
     url ? { text: 'Open in Planify', url } : fallbackButton(item, appOrigin),
+    googleButton(item),
   ])
 }
 
@@ -130,7 +147,7 @@ const row = (item: DueNotification, timeZone: string, appOrigin: string) => {
     ? [label, when].filter(Boolean).join(' · ')
     : escapeHtml(cut(item.description ?? '', LIST_LINE_LENGTH))
 
-  const details = [priorityLine(item.priority), about, accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))
+  const details = [priorityLine(item.priority), about, item.type === 'event_conflict' ? '' : accountLine(item)].flatMap((line) => (line ? [`${LIST_INDENT}${line}`] : []))
 
   return [`${icon} ${url ? anchor(url, title) : title}`, ...details].join('\n')
 }

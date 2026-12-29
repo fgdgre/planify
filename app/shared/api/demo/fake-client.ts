@@ -5,6 +5,7 @@ import { FakeQueryBuilder, type FakeTable } from './fake-query'
 import { runFakeFilter } from './fake-filters'
 import { createSeed, DEMO_USER, DEMO_USER_ID, type DemoSeed } from './seed'
 import { API } from '@shared/constants/api'
+import { conflictKeyOf, type ConflictSide } from '@shared/lib/conflict-key'
 
 type DbClient = SupabaseClient<Database>
 type Tables = Database['public']['Tables']
@@ -64,6 +65,11 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
       primaryKey: 'email',
       rows: seed.event_guests ?? [],
       defaults: () => ({ user_id: DEMO_USER_ID, name: null, response: null }) satisfies Omit<Tables['event_guests']['Row'], 'event_id' | 'email'>,
+    },
+    event_conflicts: {
+      primaryKey: 'first_key',
+      rows: [],
+      defaults: () => ({ user_id: DEMO_USER_ID, kept_at: null, seen_at: now() }) satisfies Omit<Tables['event_conflicts']['Row'], 'first_key' | 'second_key' | 'gaps'>,
     },
     event_templates: {
       primaryKey: 'id',
@@ -150,6 +156,7 @@ function createTables(seed: DemoSeed): Record<string, FakeTable> {
           event_moved: true,
           event_cancelled: true,
           event_deleted: true,
+          event_conflict: true,
           account_connected: true,
           account_disconnected: true,
           account_reconnect: true,
@@ -271,7 +278,7 @@ function createFakeFunctions() {
             username: null,
             leadMinutes: [15],
             messageDetails: ['account_name', 'account_email', 'location', 'meeting', 'notes'],
-            notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'account_reconnect'],
+            notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'event_conflict', 'account_reconnect'],
           },
           error: null,
         }
@@ -282,7 +289,7 @@ function createFakeFunctions() {
           data: {
             publicKey: 'demo',
             browsers: [],
-            notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'account_reconnect'],
+            notificationTypes: ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'event_conflict', 'account_reconnect'],
           },
           error: null,
         }
@@ -346,6 +353,19 @@ const setPriority = (tables: Record<string, FakeTable>, { target_event_id: id, n
   return changed.length
 }
 
+const keepBoth = (tables: Record<string, FakeTable>, { first_event_id: one, second_event_id: two, keep = true }: Record<string, unknown>) => {
+  const pair = tables.calendar_events!.rows.filter(({ id }) => id === one || id === two)
+  const [first, second] = pair.map((event) => conflictKeyOf(event as ConflictSide)).sort()
+  if (pair.length !== 2 || first === second) return false
+
+  const table = tables.event_conflicts!
+  const known = table.rows.find((row) => row.first_key === first && row.second_key === second)
+  const kept_at = keep ? new Date().toISOString() : null
+  if (known) known.kept_at = kept_at
+  else table.rows.push({ ...table.defaults?.(), first_key: first, second_key: second, gaps: [0], kept_at })
+  return true
+}
+
 /**
  * An in-memory Supabase client for the public demo. It implements only what
  * the app calls (see the fake query builder) and keeps all data in the page, so
@@ -368,6 +388,7 @@ export function createFakeClient(seed: DemoSeed = createSeed(new Date())): DbCli
       if (name === 'create_event_series') return { data: createSeries(tables, args), error: null }
       if (name === 'delete_event_series') return { data: deleteSeries(tables, args), error: null }
       if (name === 'set_event_priority') return { data: setPriority(tables, args), error: null }
+      if (name === 'keep_both_events') return { data: keepBoth(tables, args), error: null }
       if (name !== 'dismiss_cancelled_event') return { data: null, error: { message: `Fake database: unknown function "${name}"` } }
       const events = tables.calendar_events!
       const target = events.rows.find((event) => event.id === args.target_event_id && event.status === 'cancelled')

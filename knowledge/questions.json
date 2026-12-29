@@ -157,6 +157,8 @@
   ["how do I create the same kind of meeting faster?", ["calendar.templates"]],
   ["can my own event repeat every monday?", ["calendar.templates"]],
   ["how do I mark an important meeting?", ["calendar.priority"]],
+  ["can planify warn me when two calls are at the same time?", ["calendar.conflicts"]],
+  ["why did I get only one message about two weekly meetings that clash?", ["calendar.conflicts"]],
   ["which node version do I need to install to work on this project?", []],
   ["how do we translate button labels, is there an i18n setup?", []],
   ["how large may the first javascript file get before the pipeline fails?", []]

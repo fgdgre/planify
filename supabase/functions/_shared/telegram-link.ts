@@ -12,12 +12,13 @@ export const NOTIFICATION_TYPES = [
   'event_moved',
   'event_cancelled',
   'event_deleted',
+  'event_conflict',
   'account_connected',
   'account_disconnected',
   'account_reconnect',
   'preferences_updated',
 ] as const
-export const DEFAULT_NOTIFICATION_TYPES: NotificationType[] = ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'account_reconnect']
+export const DEFAULT_NOTIFICATION_TYPES: NotificationType[] = ['event_created', 'event_invited', 'event_moved', 'event_cancelled', 'event_conflict', 'account_reconnect']
 
 export type LeadMinutes = (typeof LEAD_MINUTES_OPTIONS)[number]
 export type MessageDetail = (typeof MESSAGE_DETAILS)[number]

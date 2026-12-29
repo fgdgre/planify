@@ -108,3 +108,11 @@ Deno.test('a priority that stands out is named', () => {
   assertEquals(reminderMessage(reminder({ priority: 'normal' }), APP).body, 'Starts at 14:00\nRoom 4\nWork')
   assertEquals(newsMessage([news({ priority: 'low' })], APP).body.startsWith('Low priority\n'), true)
 })
+
+Deno.test('a conflict says what to do under both names', () => {
+  const message = newsMessage([news({ type: 'event_conflict', title: 'Call and Review', description: 'You said yes to both.\nCall: high priority, you said yes\nReview: normal priority, you said yes' })], APP)
+
+  assertEquals(message.title, 'At the same time: Call and Review')
+  assertEquals(message.body, 'Fri, 18 Dec, 14:00\nYou said yes to both.\nCall: high priority, you said yes\nReview: normal priority, you said yes')
+  assertEquals(message.url, `${APP}/app/calendar/?eventId=e2&date=2026-12-18`)
+})
