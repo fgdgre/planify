@@ -111,6 +111,7 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   event_moved: 'moved events',
   event_cancelled: 'cancelled events',
   event_deleted: 'deleted events',
+  event_conflict: 'events at the same time',
   account_connected: 'connected accounts',
   account_disconnected: 'disconnected accounts',
   account_reconnect: 'broken connections',

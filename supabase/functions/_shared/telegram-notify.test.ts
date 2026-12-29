@@ -244,3 +244,51 @@ Deno.test('news name a priority that stands out, alone and in a list', () => {
   const list = buildNotificationsMessage([news('1', { priority: 'low' }), news('2')], APP).text
   assertEquals(list.split('🔽 Low priority').length, 2)
 })
+
+const conflict = (over: Partial<DueNotification> = {}) =>
+  news('a', {
+    type: 'event_conflict',
+    title: 'Call and Review',
+    description: 'You said yes to both. Keep "Call", it has the higher priority.\nCall: high priority, you said yes\nReview <2>: normal priority, you said yes',
+    author: null,
+    event_link: 'https://www.google.com/calendar/event?eid=abc',
+    ...over,
+  })
+
+Deno.test('a conflict says what to do, names both events and leads to Planify and Google', () => {
+  const { text, buttons } = buildNotificationsMessage([conflict()], APP)
+
+  assertEquals(
+    text,
+    [
+      '⚡ <b>Call and Review</b> - At the same time',
+      '',
+      '⏰ Wed, 23 Dec, 10:00 (Europe/Warsaw)',
+      'You said yes to both. Keep "Call", it has the higher priority.',
+      '• Call: high priority, you said yes',
+      '• Review &lt;2&gt;: normal priority, you said yes',
+    ].join('\n'),
+  )
+  assertEquals(buttons, [
+    { text: 'Open in Planify', url: `${APP}/app/calendar/?eventId=event-a&date=2026-12-23` },
+    { text: 'Open in Google', url: 'https://www.google.com/calendar/event?eid=abc&authuser=me%40work.test' },
+  ])
+})
+
+Deno.test('a conflict with an own event has no Google button, and in a list it stays short', () => {
+  assertEquals(buildNotificationsMessage([conflict({ event_link: null, account_email: null })], APP).buttons?.length, 1)
+  assertEquals(buildNotificationsMessage([conflict({ event_link: 'javascript:alert(1)' })], APP).buttons?.length, 1)
+
+  const list = buildNotificationsMessage([conflict(), news('b')], APP).text
+  assertEquals(list.includes('At the same time · Wed, 23 Dec, 10:00'), true)
+  assertEquals(list.includes('You said yes to both.'), false)
+})
+
+Deno.test('news about an event says what it overlaps, alone and in a list', () => {
+  const moved = news('a', { type: 'event_moved', conflict: 'Overlaps "Call" (you said yes), which has the higher priority.\nOverlaps "A <b>" (own event). Both have the same priority.', event_link: 'https://www.google.com/calendar/event?eid=abc' })
+  const { text, buttons } = buildNotificationsMessage([moved], APP)
+
+  assertEquals(text.includes('⚡ Overlaps "Call" (you said yes), which has the higher priority.\n⚡ Overlaps "A &lt;b&gt;" (own event).'), true)
+  assertEquals(buttons?.map((button) => button.text), ['Open in Planify', 'Open in Google'])
+  assertEquals(buildNotificationsMessage([moved, news('b')], APP).text.split('⚡').length, 3)
+})

@@ -29,8 +29,16 @@ kept=$(template "$token")
 guest=$(template "$key")
 curl -s -X DELETE "$api/rest/v1/event_templates?name=eq.Check" -H "apikey: $key" -H "Authorization: Bearer $token" >/dev/null
 echo "a person keeps a template: $kept, a visitor: $guest"
+decide() { curl -s -X POST "$api/rest/v1/rpc/keep_both_events" -H "apikey: $key" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d "{\"first_event_id\":\"e0000000-0000-4000-8000-000000000002\",\"second_event_id\":\"e0000000-0000-4000-8000-000000000003\",\"keep\":$2}"; }
+decided=$(decide "$token" true)
+decide "$token" false >/dev/null
+stranger=$(decide "$key" true | grep -c '42501' || true)
+echo "a person keeps both events: $decided, a visitor is refused: $stranger"
+rules=$(docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 -qAt < docker/db/conflicts.test.sql)
+echo "$rules" | tail -1
 echo "live notifications answer $live, functions answer $functions, connected browsers answer $browsers"
 echo "the example person sees $events events, a visitor sees $strangers"
 [ "$events" -ge 10 ] && [ "$strangers" -eq 0 ] && [ "$live" -lt 500 ] && [ "$functions" -lt 500 ] &&
   [ "$sent" -eq 201 ] && [ "$empty" -eq 400 ] && [ "$forged" -eq 401 ] && [ "$read" -eq 401 ] && [ "$flood" -eq 400 ] && [ "$browsers" -eq 200 ] &&
-  [ "$important" = 1 ] && [ "$found" -eq 1 ] && [ "$unknown" -eq 1 ] && [ "$strange" -eq 1 ] && [ "$kept" -eq 201 ] && [ "$guest" -eq 401 ]
+  [ "$important" = 1 ] && [ "$found" -eq 1 ] && [ "$unknown" -eq 1 ] && [ "$strange" -eq 1 ] && [ "$kept" -eq 201 ] && [ "$guest" -eq 401 ] &&
+  [ "$decided" = true ] && [ "$stranger" -eq 1 ]

@@ -329,6 +329,41 @@ export type Database = {
           },
         ]
       }
+      event_conflicts: {
+        Row: {
+          first_key: string
+          gaps: number[]
+          kept_at: string | null
+          second_key: string
+          seen_at: string
+          user_id: string
+        }
+        Insert: {
+          first_key: string
+          gaps: number[]
+          kept_at?: string | null
+          second_key: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          first_key?: string
+          gaps?: number[]
+          kept_at?: string | null
+          second_key?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_conflicts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_guests: {
         Row: {
           email: string
@@ -706,6 +741,7 @@ export type Database = {
           account_disconnected: boolean
           account_reconnect: boolean
           event_cancelled: boolean
+          event_conflict: boolean
           event_created: boolean
           event_deleted: boolean
           event_invited: boolean
@@ -720,6 +756,7 @@ export type Database = {
           account_disconnected?: boolean
           account_reconnect?: boolean
           event_cancelled?: boolean
+          event_conflict?: boolean
           event_created?: boolean
           event_deleted?: boolean
           event_invited?: boolean
@@ -733,6 +770,7 @@ export type Database = {
           account_disconnected?: boolean
           account_reconnect?: boolean
           event_cancelled?: boolean
+          event_conflict?: boolean
           event_created?: boolean
           event_deleted?: boolean
           event_invited?: boolean
@@ -757,6 +795,7 @@ export type Database = {
           author_email: string | null
           author_name: string | null
           calendar_event_id: string | null
+          conflict: string | null
           created_at: string
           description: string | null
           event_start_at: string | null
@@ -779,6 +818,7 @@ export type Database = {
           author_email?: string | null
           author_name?: string | null
           calendar_event_id?: string | null
+          conflict?: string | null
           created_at?: string
           description?: string | null
           event_start_at?: string | null
@@ -800,6 +840,7 @@ export type Database = {
           author_email?: string | null
           author_name?: string | null
           calendar_event_id?: string | null
+          conflict?: string | null
           created_at?: string
           description?: string | null
           event_start_at?: string | null
@@ -1078,6 +1119,7 @@ export type Database = {
           all_day: boolean
           auth: string
           clock: string
+          conflict: string
           description: string
           endpoint: string
           event_id: string
@@ -1143,8 +1185,10 @@ export type Database = {
           all_day: boolean
           author: string
           chat_id: number
+          conflict: string
           description: string
           event_id: string
+          event_link: string
           message_details: string[]
           notification_id: string
           occurrence_count: number
@@ -1239,6 +1283,14 @@ export type Database = {
           updated_at: string
           user_id: string
         }[]
+      }
+      keep_both_events: {
+        Args: {
+          first_event_id: string
+          keep?: boolean
+          second_event_id: string
+        }
+        Returns: boolean
       }
       log_activity: {
         Args: {

@@ -4,7 +4,7 @@ state: draft
 title: Priority of events
 words: [important, urgent, high, low, normal, mark event, default priority of an account, override]
 covers: [supabase/migrations/20261229090000_event_priority.sql, supabase/functions/_shared/priority.ts, app/shared/lib/priority.ts, app/features/settings/composables/priorities.ts, app/entities/calendar/composables/event-priority.ts]
-relates: [calendar.no-google-writes, calendar.people-and-filters, settings.colors-and-names, notifications.telegram, notifications.browser]
+relates: [calendar.no-google-writes, calendar.people-and-filters, settings.colors-and-names, notifications.telegram, notifications.browser, calendar.conflicts]
 sources: [48]
 ---
 
