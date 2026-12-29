@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { draggedPeriod, minutesAt } from '../../app/widgets/calendar/helpers/drag-time'
-import { nextHalfHour, withDay, withEndTime } from '../../app/widgets/calendar/helpers/event-time'
+import { nextHalfHour, withEndTime } from '../../app/widgets/calendar/helpers/event-time'
 
 const column = { top: 100, height: 1440 }
 const clock = (date: Date) => `${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`
@@ -25,13 +25,6 @@ describe('dragging a new event', () => {
 describe('date and time of the form', () => {
   const date = (from: number, to: number) => ({ start: new Date(2026, 11, from), end: new Date(2026, 11, to) })
   const days = ({ start, end }: { start?: Date; end?: Date }) => [start!.getDate(), end!.getDate()]
-
-  it('another first day moves the last one along', () => {
-    expect(days(withDay(date(29, 29), 'start', new Date(2026, 11, 22)))).toEqual([22, 22])
-    expect(days(withDay(date(21, 23), 'start', new Date(2026, 11, 10)))).toEqual([10, 12])
-    expect(days(withDay(date(21, 23), 'end', new Date(2026, 11, 28)))).toEqual([21, 28])
-    expect(days(withDay(date(21, 23), 'end', new Date(2026, 11, 20)))).toEqual([20, 20])
-  })
 
   it('an end before the start means the next day, and back', () => {
     expect(days(withEndTime(date(29, 29), '22:00', '01:00'))).toEqual([29, 30])

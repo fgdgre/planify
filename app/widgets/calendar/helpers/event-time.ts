@@ -1,4 +1,5 @@
 import { timesOf, timeOf } from '@shared/lib/clock'
+import { dayLabel, daysLabel } from '@shared/lib/clock/day'
 
 export const dateToTimeStr = (date: Date): string => {
   const h = date.getHours().toString().padStart(2, '0')
@@ -13,14 +14,11 @@ export const applyTime = (date: Date, timeStr: string): Date => {
   return next
 }
 
-export const dayLabel = (date: Date) =>
-  date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }).replace(',', '')
-
 export const whenLabel = ({ date: { start, end }, all_day: allDay, startTime, endTime }: { date: { start?: Date; end?: Date }; all_day: boolean; startTime: string; endTime: string }) => {
   if (!start || !end) return 'Choose a date'
 
   const isOneDay = start.toDateString() === end.toDateString()
-  if (allDay) return isOneDay ? `${dayLabel(start)}, all day` : `${dayLabel(start)} – ${dayLabel(end)}, all day`
+  if (allDay) return `${daysLabel(start, end)}, all day`
   if (!startTime || !endTime) return `${dayLabel(start)}, choose a time`
 
   const [from, to] = [applyTime(start, startTime), applyTime(end, endTime)]
@@ -33,11 +31,6 @@ const shifted = (date: Date, days: number) => new Date(date.getFullYear(), date.
 
 const daysBetween = (one: Date, two: Date) =>
   Math.round((Date.UTC(two.getFullYear(), two.getMonth(), two.getDate()) - Date.UTC(one.getFullYear(), one.getMonth(), one.getDate())) / 86_400_000)
-
-export const withDay = ({ start, end }: Days, edge: 'start' | 'end', day: Date): Days => {
-  if (edge === 'start') return { start: day, end: shifted(day, start && end ? Math.max(0, daysBetween(start, end)) : 0) }
-  return { start: start && start <= day ? start : day, end: day }
-}
 
 export const withEndTime = ({ start, end }: Days, startTime: string, endTime: string): Days => {
   if (!start || !end || !startTime || !endTime) return { start, end }

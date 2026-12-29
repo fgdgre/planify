@@ -74,15 +74,7 @@ const submit = async () => {
           test-id="template-length"
           @update:model-value="(value) => (form.minutes = Number(value))"
         />
-        <div v-if="!form.allDay" class="min-w-0 space-y-1.5">
-          <label for="template-start" class="text-sm font-medium text-foreground">Usual start, if any</label>
-          <input
-            id="template-start"
-            v-model="form.startTime"
-            type="time"
-            class="block min-h-9 w-full min-w-0 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
-          />
-        </div>
+        <SupaInput v-if="!form.allDay" v-model="form.startTime" type="time" label="Usual start, if any" />
       </div>
 
       <div>

@@ -10,6 +10,8 @@ const CHOICES = [
   { value: 'YEARLY-1', label: 'Every year' },
 ]
 
+const DAYS = WEEKDAYS.map((day) => ({ value: day, label: WEEKDAY_LABELS[day] }))
+
 const props = defineProps<{ start?: Date }>()
 
 const rule = defineModel<string | null>({ required: true })
@@ -19,16 +21,15 @@ const chosen = computed(() => (repeat.value ? `${repeat.value.frequency}-${repea
 const firstDay = computed(() => weekdayOf(props.start ?? new Date()))
 const days = computed<Weekday[]>(() => (repeat.value?.days.length ? repeat.value.days : [firstDay.value]))
 
-const choose = (value: string) => {
+const choose = (value: string | string[]) => {
+  if (Array.isArray(value)) return
   const [name, interval] = value.split('-')
   const frequency = REPEAT_FREQUENCIES.find((known) => known === name)
   rule.value = frequency ? ruleOf({ frequency, interval: Number(interval), days: days.value }) : null
 }
 
-const toggle = (day: Weekday) => {
-  if (!repeat.value) return
-  const next = days.value.includes(day) ? days.value.filter((other) => other !== day) : [...days.value, day]
-  if (next.length) rule.value = ruleOf({ ...repeat.value, days: next })
+const setDays = (next: Weekday | '' | Weekday[]) => {
+  if (repeat.value && Array.isArray(next) && next.length) rule.value = ruleOf({ ...repeat.value, days: next })
 }
 </script>
 
@@ -38,20 +39,7 @@ const toggle = (day: Weekday) => {
 
     <div v-if="repeat?.frequency === 'WEEKLY'">
       <p class="mb-1.5 text-[13px] text-black/60">On these days</p>
-      <div class="grid w-full grid-cols-7 gap-1" role="group" aria-label="Days of the week">
-        <button
-          v-for="day in WEEKDAYS"
-          :key="day"
-          type="button"
-          class="h-9 min-w-0 cursor-pointer rounded-md border text-xs font-medium transition-colors pointer-coarse:h-11"
-          :class="days.includes(day) ? 'border-primary bg-primary text-[#18181b]' : 'border-border bg-background text-black/60 hover:border-primary'"
-          :aria-pressed="days.includes(day)"
-          :data-testid="`repeat-day-${day}`"
-          @click="toggle(day)"
-        >
-          {{ WEEKDAY_LABELS[day] }}
-        </button>
-      </div>
+      <SupaChoices :model-value="days" :options="DAYS" :columns="7" label="Days of the week" test-id-prefix="repeat-day" @update:model-value="setDays" />
     </div>
   </div>
 </template>

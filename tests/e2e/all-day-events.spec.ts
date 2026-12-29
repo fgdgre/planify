@@ -27,8 +27,8 @@ const createEvent = async (page: Page, options: { now: string; pick?: [string, s
   await form.getByText('All day', { exact: true }).click()
 
   if (options.pick) {
-    for (const [index, day] of options.pick.entries()) {
-      await page.getByTestId(index ? 'event-date-end' : 'event-date-start').click()
+    await page.getByTestId('event-date').click()
+    for (const day of options.pick) {
       await page.locator(`[data-reka-calendar-cell-trigger][data-value="${day}"]:not([data-outside-view])`).click()
     }
   }

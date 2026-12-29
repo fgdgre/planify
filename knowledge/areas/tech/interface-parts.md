@@ -19,4 +19,6 @@ Buttons, inputs, windows and menus are our own. They live in `app/shared/ui`, th
 
 - A part knows nothing about Planify. If it needs an event or an account, it belongs to an entity or a feature.
 - Look at `/ui` in the local app before you build a new part: most of them are shown there.
+- Dates, times and lists always use the shared parts: `SupaDatePickerRange` for one or several days, `SupaDatePicker` for a single day, `SupaInput type="time"`, `SupaDropdown`. If a part lacks something, improve the part. A test refuses the browser's own date, time and select fields outside `app/shared/ui`.
+- `SupaCalendar` and both date pickers take their look from one file, `calendar.ts`.
 - A color name without a definition in the theme does nothing and gives no error. Check it in the browser.

@@ -7,8 +7,10 @@ test('a section folds in its place, and the others stay', async ({ page }) => {
   const groups = page.getByTestId('note-group')
   await expect(groups).toHaveCount(3)
 
+  const coming = groups.filter({ has: page.getByTestId('notes-section-coming') }).getByTestId('note-card')
+  await expect(coming.first()).toBeVisible()
   await page.getByTestId('notes-section-coming').click()
-  await expect(page.getByTestId('note-card').filter({ hasText: 'Client call: Q4 scope' })).toHaveCount(0)
+  await expect(coming).toHaveCount(0)
   await expect(groups).toHaveCount(3)
   await expect(page.getByTestId('note-card').filter({ hasText: 'Groceries' })).toBeVisible()
 })

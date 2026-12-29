@@ -5,14 +5,14 @@ import type { Note } from '@shared/types/note'
 import { PRIORITY_ITEMS, priorityLabel, type EventPriority } from '@shared/lib/priority'
 import { describeRecurrence } from '@shared/lib/recurrence'
 import { latestRepeatUntil, toDateField } from '../helpers/template'
-import { dayLabel, whenLabel, withDay, withEndTime } from '../helpers/event-time'
+import { whenLabel, withEndTime } from '../helpers/event-time'
 import type { EventSidebarFormData } from '../composables/event-sidebar'
 import EventFormRow from './EventFormRow.vue'
 
 type Section = 'template' | 'when' | 'repeat' | 'priority'
 
 const FIELD = 'border-0 px-0 bg-transparent focus-visible:ring-0'
-const CHIP = 'min-h-9 cursor-pointer appearance-none rounded-md border border-border bg-background px-2.5 text-sm outline-none hover:border-primary focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:min-h-11 max-tablet:text-base max-tablet:[&::-webkit-calendar-picker-indicator]:hidden'
+const POPUP = { modal: 'z-1000' }
 
 const props = defineProps<{
   errors: Record<string, string>
@@ -47,16 +47,17 @@ const pickTemplate = (id: string) => {
   emit('pickTemplate', id)
 }
 
-const openDay = ref<'start' | 'end' | null>(null)
-const endsLater = computed(() => form.value.date.start?.toDateString() !== form.value.date.end?.toDateString())
-
-const toggleDay = (edge: 'start' | 'end') => {
-  openDay.value = openDay.value === edge ? null : edge
+const setDays = (date: EventSidebarFormData['date']) => {
+  const { all_day: allDay, startTime, endTime } = form.value
+  const isOneDay = date.start?.toDateString() === date.end?.toDateString()
+  form.value.date = isOneDay && !allDay ? withEndTime(date, startTime, endTime) : date
 }
 
-const setDay = (day: Date | undefined) => {
-  if (day && openDay.value) form.value.date = withDay(form.value.date, openDay.value, day)
-  openDay.value = null
+const dayOf = (field: string | undefined) => (field ? new Date(`${field}T00:00`) : undefined)
+const latestRepeatDay = computed(() => (form.value.date.start && form.value.repeat ? dayOf(latestRepeatUntil(form.value.date.start, form.value.repeat)) : undefined))
+
+const setLastDay = (day: Date | undefined) => {
+  if (day) form.value.repeatUntil = toDateField(day)
 }
 
 const setEndTime = (time: string) => {
@@ -68,7 +69,7 @@ const repeatSummary = computed(() => {
   const { repeat, repeatUntil } = form.value
   if (!repeat) return 'Does not repeat'
 
-  const until = repeatUntil ? new Date(`${repeatUntil}T00:00`) : null
+  const until = dayOf(repeatUntil)
   const rule = describeRecurrence(repeat).replace('Repeats ', '')
   return `${rule.charAt(0).toUpperCase()}${rule.slice(1)}${until ? `, until ${until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`
 })
@@ -99,28 +100,16 @@ const setPriority = (value: string) => {
 
     <EventFormRow icon="lucide:clock" :summary="whenLabel(form)" :is-open="isOpen('when')" test-id="event-form-when" @toggle="toggle('when')">
       <div class="space-y-3" data-testid="event-form-time">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" :class="[CHIP, openDay === 'start' && 'border-primary']" :aria-expanded="openDay === 'start'" data-testid="event-date-start" @click="toggleDay('start')">
-            {{ form.date.start ? dayLabel(form.date.start) : 'Choose a date' }}
-          </button>
-          <template v-if="!form.all_day">
-            <input v-model="form.startTime" type="time" aria-label="Start time" :class="CHIP" />
-            <span aria-hidden="true">–</span>
-            <input :value="form.endTime" type="time" aria-label="End time" :class="CHIP" @input="setEndTime(($event.target as HTMLInputElement).value)" />
-          </template>
-          <template v-if="endsLater || form.all_day">
-            <span v-if="form.all_day" aria-hidden="true">–</span>
-            <button type="button" :class="[CHIP, openDay === 'end' && 'border-primary']" :aria-expanded="openDay === 'end'" data-testid="event-date-end" @click="toggleDay('end')">
-              {{ form.date.end ? dayLabel(form.date.end) : 'Choose a date' }}
-            </button>
-          </template>
+        <SupaDatePickerRange :model-value="form.date" :error-message="errors.date" test-id="event-date" :ui="POPUP" @update:model-value="setDays" />
+        <div v-if="!form.all_day" class="flex items-center gap-2">
+          <SupaInput v-model="form.startTime" type="time" aria-label="Start time" />
+          <span aria-hidden="true">–</span>
+          <SupaInput :model-value="form.endTime" type="time" aria-label="End time" @update:model-value="setEndTime" />
         </div>
-
-        <SupaCalendar v-if="openDay" :key="openDay" :model-value="form.date[openDay] ?? new Date()" @update:model-value="setDay" />
 
         <SupaSwitch v-model="form.all_day" label="All day" />
 
-        <p v-if="errors.date || errors.time" class="text-sm text-error" role="alert" data-testid="event-time-error">{{ errors.date || errors.time }}</p>
+        <p v-if="errors.time" class="text-sm text-error" role="alert" data-testid="event-time-error">{{ errors.time }}</p>
       </div>
     </EventFormRow>
     <p v-if="isOneDate" class="pb-2 pl-[30px] text-sm text-black/60" data-testid="event-one-date">You are changing this date only.</p>
@@ -128,19 +117,16 @@ const setPriority = (value: string) => {
     <EventFormRow v-if="isNew" icon="lucide:repeat" :summary="repeatSummary" :is-empty="!form.repeat" :is-open="isOpen('repeat')" test-id="event-form-repeat" @toggle="toggle('repeat')">
       <div class="space-y-3">
         <RepeatField :model-value="form.repeat" :start="form.date.start" @update:model-value="(rule) => emit('setRepeat', rule)" />
-        <div v-if="form.repeat">
-          <label for="event-repeat-until" class="mb-1.5 block text-[13px] text-black/60">Last day</label>
-          <input
-            id="event-repeat-until"
-            v-model="form.repeatUntil"
-            type="date"
-            required
-            :min="form.date.start && toDateField(form.date.start)"
-            :max="form.date.start && latestRepeatUntil(form.date.start, form.repeat)"
-            class="block min-h-9 w-full min-w-0 appearance-none rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring max-tablet:text-base pointer-coarse:min-h-11"
-            data-testid="event-repeat-until"
-          />
-        </div>
+        <SupaDatePicker
+          v-if="form.repeat"
+          :model-value="dayOf(form.repeatUntil)"
+          label="Last day"
+          :min="form.date.start"
+          :max="latestRepeatDay"
+          test-id="event-repeat-until"
+          :ui="{ ...POPUP, label: 'text-[13px] font-normal text-black/60' }"
+          @update:model-value="setLastDay"
+        />
         <p v-if="errors.repeat" class="text-sm text-error" role="alert" data-testid="event-repeat-error">{{ errors.repeat }}</p>
       </div>
     </EventFormRow>
@@ -169,9 +155,7 @@ const setPriority = (value: string) => {
         <button type="button" class="min-h-9 min-w-0 flex-1 cursor-pointer truncate text-left text-sm hover:underline max-tablet:text-base pointer-coarse:min-h-11" data-testid="event-form-note" @click="emit('showNote')">
           {{ form.noteTitle.trim() || 'Untitled note' }}
         </button>
-        <button type="button" class="-mr-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-black/50 hover:bg-foreground/5 hover:text-foreground pointer-coarse:-mr-3.5 pointer-coarse:size-11" aria-label="Remove the note" @click="emit('closeNote')">
-          <SupaIcon name="lucide:x" :ui="{ icon: 'size-4' }" />
-        </button>
+        <SupaButton variant="transparent" size="sm" icon="lucide:x" aria-label="Remove the note" :ui="{ button: '-mr-2 w-8 shrink-0 text-black/50 hover:bg-foreground/5 hover:text-foreground pointer-coarse:-mr-3.5 pointer-coarse:size-11', icon: 'size-4' }" @click="emit('closeNote')" />
       </div>
       <button v-else type="button" class="min-h-9 w-full cursor-pointer text-left text-sm text-black/55 max-tablet:text-base hover:text-foreground pointer-coarse:min-h-11" data-testid="event-add-note" @click="emit('addNote')">
         {{ notes.length ? 'Add another note' : 'Add a note' }}
