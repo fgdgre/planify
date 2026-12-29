@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { endOf, startOf, timeOnDay, type PlannedEvent } from '@entities/calendar'
+import { endOf, PriorityMark, startOf, timeOnDay, type PlannedEvent } from '@entities/calendar'
+import type { EventPriority } from '@shared/lib/priority'
 import type { Note } from '@shared/types/note'
 import { timeOf } from '../helpers/labels'
 
@@ -9,6 +10,7 @@ const props = defineProps<{
   today: Date
   accounts: string
   color: string
+  priority: EventPriority
   notes: Note[]
   joinLink: string | null
   answerLink: string | null
@@ -44,6 +46,7 @@ const canAddNote = computed(() => !props.notes.length && !isMuted.value)
         <span class="min-w-0 text-[15px] leading-6 font-medium wrap-anywhere" :class="isMuted ? 'text-black/60' : 'text-black'">
           {{ event.title || '(No title)' }}
         </span>
+        <PriorityMark v-if="!isMuted" :priority="priority" short class="self-center" />
         <span v-if="planned.isDeclined" class="shrink-0 text-sm text-black/60" data-testid="dashboard-event-declined">Declined</span>
         <span v-else-if="planned.needsAnswer" class="shrink-0 text-sm text-black/60">No answer yet</span>
       </button>

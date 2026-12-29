@@ -23,7 +23,10 @@ vi.stubGlobal('definePageMeta', vi.fn())
 
 const block = (id: string) => ({ template: `<div data-testid="${id}"><slot /></div>` })
 
-vi.mock('@entities/calendar', async () => import('@entities/calendar/helpers/event-days'))
+vi.mock('@entities/calendar', async () => ({
+  ...(await import('@entities/calendar/helpers/event-days')),
+  PriorityMark: (await import('@entities/calendar/components/PriorityMark.vue')).default,
+}))
 vi.mock('@widgets/dashboard', async () => ({
   ...(await import('../../app/widgets/dashboard/helpers/labels')),
   DayEvent: (await import('../../app/widgets/dashboard/components/DayEvent.vue')).default,
@@ -41,6 +44,7 @@ vi.mock('@widgets/dashboard', async () => ({
       hiddenAccounts: ref(0),
       needsYou: ref(0),
       accountsOf: () => 'Acme',
+      priorityOf: ({ event }: { event: CalendarEvent }) => event.priority ?? 'normal',
       colorOf: () => 'red',
       notesOf: ({ event }: { event: CalendarEvent }) => notes.value[event.id] ?? [],
       joinLinkOf: ({ isOver }: { isOver: boolean }) => (isOver ? null : 'https://meet.google.com/abc'),

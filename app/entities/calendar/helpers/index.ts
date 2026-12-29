@@ -1,6 +1,7 @@
 import type { CalendarEventDisplay, EventAnswer } from '../types'
 import type { CalendarEventExternal } from '@schedule-x/calendar'
 import type { Database } from '@shared/api/supabase/types/database'
+import { isPriority } from '@shared/lib/priority'
 import { firstDayOf, lastDayOf } from './event-days'
 
 type CalendarEventRow = Database['public']['Tables']['calendar_events']['Row']
@@ -46,4 +47,6 @@ export const mapCalendarEventRowToDisplay = (event: CalendarEventRow): CalendarE
   source: event.is_internal ? 'internal' : 'google',
   cancelled: event.status === 'cancelled',
   declined: event.response_status === 'declined',
+  priority: isPriority(event.priority) ? event.priority : undefined,
+  repeats: Boolean(event.recurring_event_id),
 })

@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { firstDayOf, dayToDate, sourceIdOf, startOf, endOf, useCalendarFilters, useCalendarFiltersStore } from '@entities/calendar'
+import { firstDayOf, dayToDate, PriorityMark, sourceIdOf, startOf, endOf, useCalendarFilters, useCalendarFiltersStore } from '@entities/calendar'
 import type { CalendarEventDisplay, EventFilter } from '@entities/calendar'
-import { useSources } from '@features/settings'
+import { usePriorities, useSources } from '@features/settings'
 import { timesOf } from '@shared/lib/clock'
 
 defineEmits<{ open: [event: CalendarEventDisplay] }>()
 
-const NAMES: Record<keyof EventFilter, string> = { person: 'Person', account: 'Account', answer: 'My answer', note: 'Notes', kind: 'More' }
+const NAMES: Record<keyof EventFilter, string> = { person: 'Person', account: 'Account', answer: 'My answer', note: 'Notes', priority: 'Priority', kind: 'More' }
 
 const store = useCalendarFiltersStore()
 const { finding, activeFilters, searchQuery } = storeToRefs(store)
 const { foundEvents } = useCalendarFilters()
 const { sourceOf } = useSources()
+const { priorityOf } = usePriorities()
 
 const dayTitle = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -63,6 +64,7 @@ const groups = computed(() => {
               {{ event.all_day ? 'Whole day' : timesOf(startOf(event), endOf(event)) }}, {{ sourceOf(sourceIdOf(event))?.label }}
             </span>
           </span>
+          <PriorityMark :priority="priorityOf(event)" short />
           <span v-if="event.organizer_name" class="shrink-0 text-sm text-black/60 max-tablet:hidden">{{ event.organizer_name }}</span>
         </button>
       </div>

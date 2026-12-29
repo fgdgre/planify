@@ -28,7 +28,7 @@ defineEmits<{ open: []; read: [] }>()
           </span>
           <span class="block text-sm leading-5 wrap-anywhere text-black/60">
             <template v-if="change.before"><s>{{ change.before }}</s>{{ ' ' }}</template>
-            {{ [change.when, change.repeats, change.dates, change.author].filter(Boolean).join(', ') }}
+            {{ [change.when, change.priority, change.repeats, change.dates, change.author].filter(Boolean).join(', ') }}
           </span>
           <span v-if="source" class="flex items-center gap-1.5 text-sm leading-5 text-black/60">
             <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: source.color }" />

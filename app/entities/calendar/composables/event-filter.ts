@@ -21,7 +21,7 @@ export const useEventFilter = () => {
   const { showErrorToast } = useToast()
 
   const search = async (range?: ViewDateRange) => {
-    const { person, account, answer, note, kind } = store.filter
+    const { person, account, answer, note, kind, priority } = store.filter
     const { data, error } = await supabase.rpc(API.RPC.FILTER_EVENTS, {
       term: store.searchQuery.trim() || undefined,
       person,
@@ -30,6 +30,7 @@ export const useEventFilter = () => {
       answer,
       has_note: note ? note === 'with' : undefined,
       kind,
+      importance: priority,
       ...(range && { from_time: range.start, to_time: range.end, max_rows: GRID_ROWS }),
     })
 

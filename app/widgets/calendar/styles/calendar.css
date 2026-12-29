@@ -184,6 +184,23 @@
   font-weight: 600;
 }
 
+.planify-calendar :is(.is-high-priority, .is-low-priority) :is(.sx__time-grid-event-title, .sx__month-grid-event-title, .sx__date-grid-event-text, .sx__month-agenda-event__title, .sx__list-event-title)::before {
+  content: '' / 'High priority: ';
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 3px;
+  vertical-align: -2px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 11-5-5-5 5M17 18l-5-5-5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.planify-calendar .is-low-priority :is(.sx__time-grid-event-title, .sx__month-grid-event-title, .sx__date-grid-event-text, .sx__month-agenda-event__title, .sx__list-event-title)::before {
+  content: '' / 'Low priority: ';
+  transform: scaleY(-1);
+  opacity: 0.75;
+}
+
 .planify-calendar .sx__month-grid-day__header-date {
   font-size: 0.8125rem;
 }

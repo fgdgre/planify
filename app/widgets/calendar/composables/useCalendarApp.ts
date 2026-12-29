@@ -43,7 +43,7 @@ import { currentClock } from '@shared/lib/clock'
 import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useUserStore } from '@entities/user'
-import { useSettingsStore } from '@features/settings'
+import { usePriorities, useSettingsStore } from '@features/settings'
 
 const toMs = (v: unknown): number => {
   if (typeof v === 'string') return new Date(v.replace(/\[.*\]$/, '')).getTime()
@@ -94,6 +94,7 @@ export const useCalendarApp = () => {
   const { updateEvent } = useInternalEvents()
   const { isSearching, visibleEvents, matchesSearch } = useCalendarFilters()
   const { syncAllAccounts } = useGoogleCalendar()
+  const { priorityOf } = usePriorities()
 
   const isRefreshing = ref(false)
   const focusedEventId = ref<string | null>(typeof route.query.focus === 'string' ? route.query.focus : null)
@@ -248,6 +249,11 @@ export const useCalendarApp = () => {
     return [matchesSearch(event) ? 'is-search-match' : 'is-search-dim']
   }
 
+  const classesOf = (event: CalendarEventDisplay) => {
+    const priority = priorityOf(event)
+    return [...searchClassesOf(event), ...(priority === 'normal' || event.cancelled ? [] : [`is-${priority}-priority`])]
+  }
+
   const scrollToFocusedEvent = (id: string, attempt = 0) => {
     const element = findEventElement(calendarRoot(), id)
     if (element) {
@@ -274,8 +280,8 @@ export const useCalendarApp = () => {
     }
   })
 
-  watch([visibleEvents, isSearching, () => filtersStore.matchedIds, () => googleCalendarStore.accounts, focusedEventId], () => {
-    calendarApp.events.set(visibleEvents.value.map((e) => mapToScheduleXEvent(e, searchClassesOf(e))))
+  watch([visibleEvents, isSearching, () => filtersStore.matchedIds, () => googleCalendarStore.accounts, focusedEventId, () => settingsStore.preferences?.priorities], () => {
+    calendarApp.events.set(visibleEvents.value.map((e) => mapToScheduleXEvent(e, classesOf(e))))
   }, { immediate: true })
 
   watch(

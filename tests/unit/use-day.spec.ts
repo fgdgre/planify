@@ -34,6 +34,7 @@ vi.mock('@features/integrations/google-calendar', () => ({ useGoogleCalendar: ()
 vi.mock('@features/notes', () => ({ useNotes: () => ({ fetchNoteLinksForEvents: async () => [{ note_id: 'n1', calendar_event_id: 'copy' }] }) }))
 vi.mock('@features/settings', () => ({
   useAccountNames: () => ({ nameOf: ({ id }: { id: string }) => (id === 'acme' ? 'Work' : '') }),
+  usePriorities: () => ({ priorityOf: () => 'normal' }),
   useSettings: () => ({ getUserPreferences: vi.fn() }),
   useSettingsStore: () => ({ preferences: ref({ eventsColors: { acme: { lightColors: { main: 'blue' } } } }) }),
 }))

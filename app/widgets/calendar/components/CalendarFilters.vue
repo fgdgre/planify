@@ -2,6 +2,7 @@
 import { calendarSearchControls, INTERNAL_SOURCE_ID, registerControls, useCalendarFiltersStore } from '@entities/calendar'
 import type { EventAnswer, EventKind } from '@entities/calendar'
 import { useSources } from '@features/settings'
+import { PRIORITY_ITEMS } from '@shared/lib/priority'
 import { trackClick } from '@shared/lib/analytics'
 
 const SUGGESTIONS = 5
@@ -37,12 +38,14 @@ const notes = computed(() => [
   { value: 'with' as const, label: 'With notes', count: options.value?.with_note },
   { value: 'without' as const, label: 'Without notes', count: options.value?.without_note },
 ])
+const priorities = computed(() => PRIORITY_ITEMS.map((priority) => ({ ...priority, count: options.value?.priorities?.[priority.value] ?? 0 })))
 const kinds = computed(() => KINDS.map((kind) => ({ ...kind, count: options.value?.[kind.value] })))
 
 const fields = computed(() => [
   { name: 'person' as const, label: 'Person', items: people.value },
   { name: 'account' as const, label: 'Account', items: accounts.value },
   { name: 'answer' as const, label: 'My answer', items: answers.value },
+  { name: 'priority' as const, label: 'Priority', items: priorities.value },
   { name: 'note' as const, label: 'Notes', items: notes.value },
   { name: 'kind' as const, label: 'More', items: kinds.value },
 ])

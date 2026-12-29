@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { EventActions, EventDetailsPanel, EventNoteTile, firstDayOf, sourceIdOf, useCalendarFiltersStore, useEventLinks } from '@entities/calendar'
-import { useSources } from '@features/settings'
+import { EventActions, EventDetailsPanel, EventNoteTile, INTERNAL_SOURCE_ID, firstDayOf, sourceIdOf, useCalendarFiltersStore, useEventLinks } from '@entities/calendar'
+import { usePriorities, useSources } from '@features/settings'
 import { TabDetails } from '@features/notes'
 import { useEventSidebar } from '../composables/event-sidebar'
 import { resolveAppPath } from '@shared/api/demo'
+import { PRIORITY_ITEMS, priorityLabel } from '@shared/lib/priority'
 import { ROUTES } from '@shared/constants/routes'
 import { MOBILE_MEDIA_QUERY } from '@shared/constants/breakpoints'
 
 const {
+  changePriority,
   closeSidebar,
   deleteLinkedNote,
   deleting,
@@ -54,6 +56,14 @@ const openInCalendar = () => {
 }
 
 const { sourceOf } = useSources()
+const { defaultOf } = usePriorities()
+const defaultPriority = computed(() => defaultOf(selectedEvent.value ? sourceIdOf(selectedEvent.value) : INTERNAL_SOURCE_ID))
+const formPriority = computed({
+  get: () => formData.value.priority || 'default',
+  set: (value) => {
+    formData.value.priority = value === 'default' ? '' : value
+  },
+})
 const source = computed(() => (selectedEvent.value ? sourceOf(sourceIdOf(selectedEvent.value)) : undefined))
 const { joinLinkOf, originalLinkOf } = useEventLinks()
 const showsActions = computed(() => {
@@ -201,6 +211,15 @@ const handleNoteAction = (action: unknown) => {
           </p>
         </div>
 
+        <SupaDropdown
+          v-model="formPriority"
+          label="Priority"
+          :items="[...PRIORITY_ITEMS, { value: 'default', label: `Default (${priorityLabel(defaultPriority).toLowerCase()})` }]"
+          menu-align="start"
+          :ui="{ trigger: 'w-full pointer-coarse:min-h-11', menuContent: 'z-1000' }"
+          test-id="event-form-priority"
+        />
+
         <div v-if="eventNotes.length && !isNotePanelOpen" class="space-y-2 border-t border-border pt-3">
           <p class="text-sm font-medium text-foreground">Linked notes</p>
           <EventNoteTile
@@ -231,12 +250,14 @@ const handleNoteAction = (action: unknown) => {
         :selected-event="selectedEvent"
         :event-notes="eventNotes"
         :source="source"
+        :default-priority="defaultPriority"
         :open-note-id="isNotePanelOpen ? formData.noteId : null"
         :show-add-note="!isNotePanelOpen"
         @note-click="openNote"
         @add-note="openNotePanel"
         @show-person="showPerson"
         @show-event="showEvent"
+        @set-priority="changePriority"
       />
     </template>
 

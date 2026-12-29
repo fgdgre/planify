@@ -1,4 +1,5 @@
 import type { Database } from '@shared/api/supabase/types/database'
+import type { EventPriority } from '@shared/lib/priority'
 
 export type EventGuest = Database['public']['Tables']['event_guests']['Row']
 
@@ -10,6 +11,7 @@ export interface EventFilter {
   account?: string
   answer?: EventAnswer
   note?: 'with' | 'without'
+  priority?: EventPriority
   kind?: EventKind
 }
 
@@ -18,6 +20,7 @@ export type EventFilterOptions = {
   accounts: Record<string, number>
   answers: Partial<Record<EventAnswer, number>>
   own: number
+  priorities: Partial<Record<EventPriority, number>>
   with_note: number
   without_note: number
 } & Record<EventKind, number>
@@ -52,6 +55,8 @@ export interface CalendarEventDisplay {
   source: 'internal' | 'google'
   cancelled?: boolean
   declined?: boolean
+  priority?: EventPriority
+  repeats?: boolean
 }
 
 export type EventFormMode = 'create' | 'edit'

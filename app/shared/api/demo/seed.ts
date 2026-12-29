@@ -268,7 +268,7 @@ export function createSeed(now: Date): DemoSeed {
       reminder_lead_minutes: null,
       all_day: false,
       previous_start_at: null,
-      priority: null,
+      priority: spec.priority ?? null,
     }
   }
 
