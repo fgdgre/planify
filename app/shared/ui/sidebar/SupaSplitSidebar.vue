@@ -82,6 +82,7 @@ const columns = computed(() => (isSplit.value ? { gridTemplateColumns: `minmax(0
 
         <div
           class="flex min-w-0 items-center justify-between gap-3 pr-3"
+          data-testid="split-sidebar-context-header"
           :class="isSplit ? 'bg-placeholder/5 pl-6' : expanded ? 'shrink-0' : isMobile ? 'flex-1 pl-4' : 'flex-1 pl-6'"
         >
           <p v-if="isSplit || !expanded" class="truncate text-sm font-medium text-foreground">{{ title }}</p>

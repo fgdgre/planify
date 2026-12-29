@@ -36,3 +36,14 @@ for (const width of [390, 1280]) {
     })
   })
 }
+
+test('both parts of the panel header reach from its top to its line', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await page.goto('/demo/calendar')
+  await page.getByTestId('calendar-new-event').click()
+  await page.getByTestId('event-template').click()
+  await page.getByRole('menuitem', { name: 'Client call' }).click()
+
+  const part = page.getByTestId('split-sidebar-context-header').last()
+  await expect(part).toHaveCSS('height', '55px')
+})
