@@ -10,6 +10,10 @@ sources: [35]
 
 A template keeps what an event of one kind usually has: title, description, place, length, priority, and if wanted a time, days it repeats on and a note. Choosing one fills the form of a new event. Nothing is saved before the person presses Save, so a template is a start and not a rule.
 
+## Where they live
+
+In the form of a new event: its first section picks a template, makes one and opens the list to change or delete them. They were in Settings first, but a template is something a person writes, like a note, and not a way Planify behaves. They have no page of their own, because most people need only a few and rarely change them.
+
 ## Times
 
 A time the person clicked in the calendar is kept, because they just chose it. Only the length comes from the template. When a new event is opened without a time, the time of the template counts.

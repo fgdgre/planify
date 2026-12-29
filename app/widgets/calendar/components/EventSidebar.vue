@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { EventActions, EventDetailsPanel, INTERNAL_SOURCE_ID, firstDayOf, sourceIdOf, useCalendarFiltersStore, useCalendarStore, useEventLinks } from '@entities/calendar'
-import { TemplateModal, templateFromEvent, useEventTemplates, type TemplateForm } from '@features/event-templates'
+import { emptyTemplate, TemplateManager, TemplateModal, templateFromEvent, useEventTemplates, type TemplateForm } from '@features/event-templates'
 import { usePriorities, useSources } from '@features/settings'
 import { TabDetails } from '@features/notes'
 import { applyTime } from '../helpers/event-time'
@@ -67,6 +67,7 @@ const { sourceOf } = useSources()
 const { templates, load: loadTemplates } = useEventTemplates()
 const templateId = ref('')
 const templateToSave = ref<TemplateForm | null>(null)
+const isManagingTemplates = ref(false)
 const isNew = computed(() => activeMode.value === 'create')
 
 watch(isNew, (value) => {
@@ -226,6 +227,8 @@ const handleNoteAction = (action: unknown) => {
         :templates="templates"
         :template-id="templateId"
         @pick-template="pickTemplate"
+        @new-template="templateToSave = emptyTemplate()"
+        @manage-templates="isManagingTemplates = true"
         @submit="handleSubmit"
         @set-repeat="setRepeat"
         @open-note="(note) => { showNote(); void openNote(note) }"
@@ -271,5 +274,6 @@ const handleNoteAction = (action: unknown) => {
     </template>
   </SupaSplitSidebar>
 
+  <TemplateManager v-if="isManagingTemplates" @close="isManagingTemplates = false" />
   <TemplateModal v-if="templateToSave" :template="templateToSave" @close="templateToSave = null" />
 </template>

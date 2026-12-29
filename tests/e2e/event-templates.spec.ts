@@ -22,18 +22,39 @@ for (const width of [390, 1280]) {
       await expect(page.getByText(/^1[34] events deleted$/)).toBeVisible()
     })
 
-    test('are made in Settings', async ({ page }) => {
-      await page.goto('/demo/settings')
-      await expect(page.getByTestId('template-row')).toHaveCount(2)
+    test('are made and managed in the event form', async ({ page }) => {
+      await page.goto('/demo/calendar?action=create')
+      await page.getByRole('textbox', { name: 'Event title' }).fill('Half written')
+      await page.getByTestId('event-template').click()
       await page.getByTestId('template-new').click()
       await page.getByTestId('template-save').click()
       await expect(page.getByText('Name is required')).toBeVisible()
-
       await page.getByTestId('template-name').fill('Gym')
       await page.getByTestId('template-title').fill('Gym with Sam')
       await page.getByTestId('template-save').click()
-      await expect(page.getByTestId('template-row')).toHaveCount(3)
-      await expect(page.getByTestId('templates')).toContainText('Gym with Sam, 1 h')
+      await expect(page.getByRole('button', { name: 'Gym', exact: true })).toBeVisible()
+
+      await page.getByTestId('template-manage').click()
+      const manager = page.getByRole('dialog', { name: 'Templates' })
+      await expect(manager.getByTestId('template-row')).toHaveCount(3)
+      await expect(manager).toContainText('Gym with Sam, 1 h')
+      await manager.getByTestId('template-row').filter({ hasText: 'Gym' }).getByTestId('template-edit').click()
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('template-modal')).toHaveCount(0)
+      await expect(manager).toBeVisible()
+
+      for (let left = 2; left >= 0; left--) {
+        await manager.getByTestId('template-delete').first().click()
+        await page.getByTestId('template-delete-confirm').click()
+        await expect(manager.getByTestId('template-row')).toHaveCount(left)
+      }
+      await expect(manager.getByTestId('templates-empty')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(manager).toHaveCount(0)
+
+      await expect(page.getByTestId('event-template')).toBeVisible()
+      await expect(page.getByTestId('templates-none')).toBeVisible()
+      await expect(page.getByRole('textbox', { name: 'Event title' })).toHaveValue('Half written')
     })
   })
 }

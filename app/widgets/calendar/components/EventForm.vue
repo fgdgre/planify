@@ -13,6 +13,7 @@ import EventFormRow from './EventFormRow.vue'
 type Section = 'template' | 'when' | 'repeat' | 'priority'
 
 const FIELD = 'border-0 px-0 bg-transparent focus-visible:ring-0'
+const LINK = 'px-0 text-primary-deep hover:underline pointer-coarse:min-h-11'
 const POPUP = { modal: 'z-1000' }
 
 const props = defineProps<{
@@ -27,7 +28,7 @@ const props = defineProps<{
   templateId: string
 }>()
 
-const emit = defineEmits<{ submit: []; openNote: [note: Note]; addNote: []; showNote: []; closeNote: []; setRepeat: [rule: string | null]; pickTemplate: [id: string] }>()
+const emit = defineEmits<{ submit: []; openNote: [note: Note]; addNote: []; showNote: []; closeNote: []; setRepeat: [rule: string | null]; pickTemplate: [id: string]; newTemplate: []; manageTemplates: [] }>()
 
 const form = defineModel<EventSidebarFormData>({ required: true })
 
@@ -86,7 +87,7 @@ const setPriority = (value: string) => {
 <template>
   <form class="flex min-w-0 flex-col" data-testid="event-form" @submit.prevent="emit('submit')">
     <EventFormRow
-      v-if="isNew && templates.length"
+      v-if="isNew"
       icon="lucide:layout-template"
       :summary="templateName ?? 'Start from a template'"
       :is-empty="!templateName"
@@ -95,7 +96,12 @@ const setPriority = (value: string) => {
       class="mb-3 border-t-0! border-b pt-0!"
       @toggle="toggle('template')"
     >
-      <SupaChoices :model-value="templateId" :options="templateItems" :columns="2" label="Templates" test-id-prefix="template" class="max-h-60 overflow-y-auto" @update:model-value="pickTemplate" />
+      <SupaChoices v-if="templates.length" :model-value="templateId" :options="templateItems" :columns="2" label="Templates" test-id-prefix="template" class="max-h-60 overflow-y-auto" @update:model-value="pickTemplate" />
+      <p v-else class="text-sm text-black/60" data-testid="templates-none">A template fills in the form for events you create again and again.</p>
+      <div class="mt-2.5 flex flex-wrap gap-x-4">
+        <SupaButton variant="transparent" size="sm" test-id="template-new" :ui="{ button: LINK }" @click="emit('newTemplate')">New template</SupaButton>
+        <SupaButton v-if="templates.length" variant="transparent" size="sm" test-id="template-manage" :ui="{ button: LINK }" @click="emit('manageTemplates')">Manage templates</SupaButton>
+      </div>
     </EventFormRow>
 
     <SupaPageTitle v-model="form.title" label="Event title" placeholder="Event title" :error-message="errors.title" auto-focus class="mb-3" @next="emit('submit')" />

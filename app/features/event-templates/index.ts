@@ -1,5 +1,5 @@
 export { useEventTemplates } from './composables/event-templates'
-export { templateFromEvent } from './helpers/template-form'
+export { emptyTemplate, templateFromEvent } from './helpers/template-form'
 export type { EventTemplate, TemplateForm } from './helpers/template-form'
 export { default as TemplateModal } from './components/TemplateModal.vue'
-export { default as TemplateSettings } from './components/TemplateSettings.vue'
+export { default as TemplateManager } from './components/TemplateManager.vue'
