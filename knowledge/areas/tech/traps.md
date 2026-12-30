@@ -31,3 +31,7 @@ Each of these cost somebody hours. Read it once, and come back when something ma
 
 - The browser tests on GitHub are tied to one version of Ubuntu, because the test browser did not support the newest one.
 - After local copies of the project were made inside its folder, the development server ran out of open files. Keep them beside it.
+
+## The floating toolbar of the editor
+
+Tiptap's `BubbleMenu` takes its element out of the page. If it has a `v-if` itself, Vue later looks for a parent that is gone, and the whole panel stops reacting (`insertBefore` of null). Put the condition on an element around it.

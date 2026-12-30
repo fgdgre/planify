@@ -34,6 +34,7 @@ const props = withDefaults(
     errorMessage?: string
     forceMount?: boolean
     noShadow?: boolean
+    ghost?: boolean
     stickyPlaceholder?: boolean
     clearable?: boolean
     menuStretch?: boolean
@@ -103,6 +104,7 @@ watchEffect(() => {
             error: isError || Boolean(errorMessage),
             disabled,
             noShadow,
+            ghost,
             stickyPlaceholder,
             class: [ui?.trigger, selected && stickyPlaceholder && 'min-w-[180px]'],
           })

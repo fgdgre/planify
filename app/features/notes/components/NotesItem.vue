@@ -38,7 +38,8 @@ const where = computed(() => {
       <div class="-mt-1 -mr-2" @click.stop>
         <SupaDropdown
           :items="ACTIONS"
-          :ui="{ trigger: 'size-8 min-w-8 justify-center border-none p-0 shadow-none! pointer-coarse:size-11 pointer-coarse:min-w-11' }"
+          ghost
+          :ui="{ trigger: 'size-8 min-w-8 pointer-coarse:size-11 pointer-coarse:min-w-11' }"
           @update:model-value="(action) => action === 'delete' && emit('delete')"
         >
           <template #menuTrigger>

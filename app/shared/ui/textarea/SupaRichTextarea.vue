@@ -160,30 +160,31 @@ const tools = computed<ToolButton[]>(() => {
         @click.self="editor?.commands.focus('end')"
       />
 
-      <BubbleMenu
-        v-if="editor && isInteractive && !isTouch"
-        :editor="editor"
-        :append-to="menuParent"
-        :options="{ strategy: 'fixed', placement: 'top', offset: 8, flip: { padding: 8 }, shift: { padding: 8 } }"
-        class="z-50"
-      >
-        <div class="flex items-center gap-0.5 rounded-lg border border-border bg-modal p-1 shadow-lg" role="toolbar" aria-label="Format the selected text" data-testid="format-menu">
-          <button
-            v-for="tool in tools.slice(0, -2)"
-            :key="tool.name"
-            type="button"
-            :title="tool.title"
-            :aria-label="tool.title"
-            :aria-pressed="tool.isActive?.()"
-            class="inline-flex size-8 cursor-pointer items-center justify-center rounded text-foreground hover:bg-primary-soft"
-            :class="tool.isActive?.() && 'bg-primary-soft text-primary-deep'"
-            @mousedown.prevent
-            @click="tool.run"
-          >
-            <SupaIcon :name="tool.icon" size="xs" />
-          </button>
-        </div>
-      </BubbleMenu>
+      <div v-if="editor && isInteractive && !isTouch" class="contents">
+        <BubbleMenu
+          :editor="editor"
+          :append-to="menuParent"
+          :options="{ strategy: 'fixed', placement: 'top', offset: 8, flip: { padding: 8 }, shift: { padding: 8 } }"
+          class="z-50"
+        >
+          <div class="flex items-center gap-0.5 rounded-lg border border-border bg-modal p-1 shadow-lg" role="toolbar" aria-label="Format the selected text" data-testid="format-menu">
+            <button
+              v-for="tool in tools.slice(0, -2)"
+              :key="tool.name"
+              type="button"
+              :title="tool.title"
+              :aria-label="tool.title"
+              :aria-pressed="tool.isActive?.()"
+              class="inline-flex size-8 cursor-pointer items-center justify-center rounded text-foreground hover:bg-primary-soft"
+              :class="tool.isActive?.() && 'bg-primary-soft text-primary-deep'"
+              @mousedown.prevent
+              @click="tool.run"
+            >
+              <SupaIcon :name="tool.icon" size="xs" />
+            </button>
+          </div>
+        </BubbleMenu>
+      </div>
 
       <div v-if="isInteractive && isTouch" class="sticky bottom-0 -mx-1 flex flex-none items-center gap-0.5 overflow-x-auto border-t border-border bg-background py-1 [scrollbar-width:none]" role="toolbar" aria-label="Format the text" data-testid="format-bar">
         <button

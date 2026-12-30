@@ -4,7 +4,7 @@ defineEmits<{ toggle: [] }>()
 </script>
 
 <template>
-  <div class="border-t border-black/8 py-1.5">
+  <div class="border-t border-border py-1.5">
     <div class="flex items-start gap-3">
       <SupaIcon :name="icon" :ui="{ icon: 'mt-[9px] size-[18px] shrink-0 text-black/50 pointer-coarse:mt-[13px]' }" />
 

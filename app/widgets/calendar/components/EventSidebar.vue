@@ -214,12 +214,13 @@ const handleNoteAction = (action: unknown) => {
       <SupaDropdown
         v-if="formData.noteId"
         :items="NOTE_ACTIONS"
-        :ui="{ trigger: 'w-9 h-9 min-w-9 pointer-coarse:size-11 pointer-coarse:min-w-11 p-0 justify-center border-none shadow-none!', menuContent: 'z-1000' }"
+        ghost
+        :ui="{ trigger: 'size-9 min-w-9 pointer-coarse:size-11 pointer-coarse:min-w-11', menuContent: 'z-1000' }"
         @update:model-value="handleNoteAction"
       >
         <template #menuTrigger>
           <span class="sr-only">More</span>
-          <SupaIcon size="sm" name="pepicons-pencil:dots-y" />
+          <SupaIcon size="sm" name="lucide:ellipsis" />
         </template>
       </SupaDropdown>
       <SupaButton v-if="!isMobile" icon="heroicons:x-mark" variant="transparent" aria-label="Close the note" test-id="note-close" :ui="{ button: 'px-2', icon: 'size-5 text-foreground' }" @click="closeNote" />
