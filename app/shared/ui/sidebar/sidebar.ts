@@ -10,7 +10,7 @@ export const wrapper = tv({
     theme: {
       white: 'bg-background text-foreground',
       black: 'bg-sidebar-background text-sidebar-foreground',
-      panel: 'bg-panel text-foreground',
+      panel: 'bg-panel text-foreground [--border:var(--panel-border)] [--color-border:var(--panel-border)]',
     },
     position: {
       left: 'border-border border-r',

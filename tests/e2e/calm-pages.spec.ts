@@ -193,3 +193,26 @@ test('an opened event stands out in the calendar', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.locator('.sx__event:is(.is-selected, .is-beside)')).toHaveCount(0)
 })
+
+test('borders can be seen in the panel, and the menu of a note takes its color', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/demo/notes')
+  await page.getByTestId('note-card').first().click()
+  const menu = page.getByTestId('note-actions')
+  await expect(menu).toBeVisible()
+  const look = await menu.evaluate((element) => {
+    const channels = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+    const light = (color: string) => {
+      const [r, g, b] = channels(color).map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const panel = element.closest('aside')!
+    const header = panel.querySelector('[data-testid="sidebar-title-wrapper"]')!
+    return {
+      menu: getComputedStyle(element).backgroundColor,
+      contrast: (light(getComputedStyle(panel).backgroundColor) + 0.05) / (light(getComputedStyle(header).borderBottomColor) + 0.05),
+    }
+  })
+  expect(look.menu).toBe('rgba(0, 0, 0, 0)')
+  expect(look.contrast).toBeGreaterThan(1.45)
+})

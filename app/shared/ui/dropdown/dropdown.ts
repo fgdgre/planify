@@ -39,6 +39,10 @@ export const menuTrigger = tv({
       true: '',
       false: '',
     },
+    ghost: {
+      true: 'justify-center border-0 bg-transparent p-0 shadow-none! hover:bg-foreground/5',
+      false: '',
+    },
   },
   defaultVariants: {
     color: 'default',
