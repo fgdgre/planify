@@ -2,7 +2,7 @@
 import { trackClick } from '@shared/lib/analytics'
 import { resolveAppPath, useTourTarget } from '@shared/api/demo'
 import { ROUTES } from '@shared/constants/routes'
-import { DayEvent, NextEvent, WeekStrip, timeOf, timesOf, useDay } from '@widgets/dashboard'
+import { DayEvent, NextEvent, WeekStrip, freeLabel, timeOf, useDay } from '@widgets/dashboard'
 import { useUnreadNotifications } from '@entities/notification'
 import { RecentNotifications } from '@features/notification-center'
 import { FeedbackCheckIn } from '@features/feedback'
@@ -38,6 +38,7 @@ const {
   addNoteTo,
   openDay,
   openCalendar,
+  planFreeTime,
   createNote,
 } = useDay()
 
@@ -137,10 +138,25 @@ await load()
               @add-note="addNoteTo(planned)"
             />
             <template v-for="planned in day.events" :key="planned.event.id">
-              <li v-if="freeBefore(planned.event.id)" class="border-t border-black/8 py-2 pl-[92px] text-sm text-black/60" data-testid="home-free">
-                Free {{ timesOf(freeBefore(planned.event.id)!.from, freeBefore(planned.event.id)!.to) }}
+              <li v-if="day.nowBefore === planned.event.id && freeBefore(planned.event.id)?.isNow" class="flex items-center gap-2 text-xs leading-4 font-semibold text-red-700" data-testid="home-now">
+                <span><span class="sr-only">Now </span>{{ clock }}</span>
+                <span class="h-0.5 flex-1 rounded-full bg-red-600" />
               </li>
-              <li v-if="day.nowBefore === planned.event.id" class="flex items-center gap-2 text-xs leading-4 font-semibold text-red-700" data-testid="home-now">
+              <li v-if="freeBefore(planned.event.id)" class="flex items-center justify-between gap-3 border-t border-black/8 py-1.5 pl-[92px] text-sm" data-testid="home-free">
+                <span class="min-w-0" :class="freeBefore(planned.event.id)!.isNow ? 'font-medium text-emerald-800' : 'text-black/60'">{{ freeLabel(freeBefore(planned.event.id)!) }}</span>
+                <SupaButton
+                  variant="transparent"
+                  size="sm"
+                  test-id="home-plan"
+                  :aria-label="`Plan something, ${freeLabel(freeBefore(planned.event.id)!)}`"
+                  :ui="{ button: 'shrink-0 px-2 text-primary-deep hover:underline pointer-coarse:min-h-11' }"
+                  v-bind="trackClick('home_plan_free_time')"
+                  @click="planFreeTime(freeBefore(planned.event.id)!)"
+                >
+                  Plan something
+                </SupaButton>
+              </li>
+              <li v-if="day.nowBefore === planned.event.id && !freeBefore(planned.event.id)?.isNow" class="flex items-center gap-2 text-xs leading-4 font-semibold text-red-700" data-testid="home-now">
                 <span><span class="sr-only">Now </span>{{ clock }}</span>
                 <span class="h-0.5 flex-1 rounded-full bg-red-600" />
               </li>

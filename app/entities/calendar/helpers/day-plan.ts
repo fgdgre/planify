@@ -5,6 +5,8 @@ import { sourceIdOf } from './filters'
 
 const MINUTE = 60_000
 const SHORTEST_FREE_TIME = 60 * MINUTE
+const SHORTEST_FREE_NOW = 30 * MINUTE
+const MORNING_HOUR = 6
 const NEXT_TAKES_OVER = 10 * MINUTE
 
 export interface PlannedEvent {
@@ -21,6 +23,7 @@ export interface FreeTime {
   from: Date
   to: Date
   before: string
+  isNow: boolean
 }
 
 export interface DayPlan {
@@ -97,9 +100,10 @@ const freeTimeIn = (busy: PlannedEvent[], now: Date): FreeTime[] => {
 
   for (const planned of busy) {
     const start = startMs(planned)
-    if (busyUntil > now.getTime() && start - busyUntil >= SHORTEST_FREE_TIME) {
-      free.push({ from: new Date(busyUntil), to: new Date(start), before: planned.event.id })
-    }
+    const isNow = busyUntil <= now.getTime()
+    const from = isNow ? now.getTime() : busyUntil
+    const isWorthNaming = isNow ? now.getHours() >= MORNING_HOUR && start - from >= SHORTEST_FREE_NOW : start - from >= SHORTEST_FREE_TIME
+    if (isWorthNaming) free.push({ from: new Date(from), to: new Date(start), before: planned.event.id, isNow })
     busyUntil = Math.max(busyUntil, endMs(planned))
   }
 

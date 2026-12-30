@@ -111,7 +111,7 @@ describe('Home', () => {
 
     expect(day.indexOf('Standup')).toBeLessThan(day.indexOf('10:35'))
     expect(day.indexOf('10:35')).toBeLessThan(day.indexOf('Client call'))
-    expect(page.get('[data-testid="home-free"]').text()).toBe('Free 12:30–16:00')
+    expect(page.get('[data-testid="home-free"]').text()).toContain('Free for 3 h 30 min, 12:30–16:00')
     expect(page.findAll('[data-testid="home-overlap"]').map((node) => node.text())).toEqual(['Overlaps Client call by 30 min'])
   })
 

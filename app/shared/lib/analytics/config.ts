@@ -194,6 +194,7 @@ export const TRACKED_ELEMENTS = {
   dashboard_new_note: 'cta_click',
   dashboard_connect_google: 'cta_click',
   dashboard_open_calendar: 'link_click',
+  home_plan_free_time: 'link_click',
   dashboard_open_notes: 'link_click',
   dashboard_open_notifications: 'link_click',
   calendar_new_event: 'cta_click',

@@ -16,6 +16,8 @@ import '../styles/calendar.css'
 import 'temporal-polyfill/global'
 
 import {
+  belongsTogether,
+  calendarColor,
   calendarControls,
   conflictingIds,
   dayToDate,
@@ -26,7 +28,6 @@ import {
   lastDayOf,
   loadRangeFor,
   mapToScheduleXEvent,
-  readableColor,
   registerControls,
   scrollToWorkingHoursWhenRendered,
   showWeekView,
@@ -149,11 +150,11 @@ export const useCalendarApp = () => {
 
     const userId = userStore.user?.id
     if (userId) {
-      config[`internal_${userId}`] = readableColor(prefs?.eventsColors['internal'] ?? INTERNAL_CALENDAR_COLOR)
+      config[`internal_${userId}`] = calendarColor(`internal_${userId}`, prefs?.eventsColors['internal'] ?? INTERNAL_CALENDAR_COLOR)
     }
 
     accounts.forEach((account, index) => {
-      config[account.id] = readableColor(prefs?.eventsColors[account.id] ?? ACCOUNT_COLORS[index % ACCOUNT_COLORS.length]!)
+      config[account.id] = calendarColor(account.id, prefs?.eventsColors[account.id] ?? ACCOUNT_COLORS[index % ACCOUNT_COLORS.length]!)
     })
 
     return config
@@ -237,9 +238,17 @@ export const useCalendarApp = () => {
     return [matchesSearch(event) ? 'is-search-match' : 'is-search-dim']
   }
 
+  const selected = computed(() => (route.query.action ? undefined : visibleEvents.value.find(({ id }) => id === route.query.eventId)))
+
+  const selectionClassesOf = (event: CalendarEventDisplay) => {
+    if (!selected.value) return []
+    if (event.id === selected.value.id) return ['is-selected']
+    return belongsTogether(selected.value, event, conflicts.value) ? [] : ['is-beside']
+  }
+
   const classesOf = (event: CalendarEventDisplay) => {
     const priority = priorityOf(event)
-    return [...searchClassesOf(event), ...(priority === 'normal' || event.cancelled ? [] : [`is-${priority}-priority`]), ...(conflicts.value.has(event.id) ? ['is-conflict'] : [])]
+    return [...searchClassesOf(event), ...selectionClassesOf(event), ...(priority === 'normal' || event.cancelled ? [] : [`is-${priority}-priority`]), ...(conflicts.value.has(event.id) ? ['is-conflict'] : [])]
   }
 
   const scrollToFocusedEvent = (id: string, attempt = 0) => {
@@ -268,7 +277,7 @@ export const useCalendarApp = () => {
     }
   })
 
-  watch([visibleEvents, conflicts, isSearching, () => filtersStore.matchedIds, () => googleCalendarStore.accounts, focusedEventId, () => settingsStore.preferences?.priorities], () => {
+  watch([visibleEvents, conflicts, selected, isSearching, () => filtersStore.matchedIds, () => googleCalendarStore.accounts, focusedEventId, () => settingsStore.preferences?.priorities], () => {
     calendarApp.events.set(visibleEvents.value.map((e) => mapToScheduleXEvent(e, classesOf(e))))
   }, { immediate: true })
 

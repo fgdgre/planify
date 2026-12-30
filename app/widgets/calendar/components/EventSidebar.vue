@@ -248,6 +248,7 @@ const handleNoteAction = (action: unknown) => {
         :templates="templates"
         :template-id="templateId"
         @pick-template="pickTemplate"
+        @move="moveTo"
         @new-template="editTemplate(templateFromForm(formData))"
         @manage-templates="isManagingTemplates = true"
         @submit="handleSubmit"

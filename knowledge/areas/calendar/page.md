@@ -26,3 +26,5 @@ All events of all accounts on one grid. On a wide screen there are a day, a week
 ## Why the whole day is there
 
 The grid holds all 24 hours, so an event at night is never out of reach. It opens at working hours, and again when the date or view changes. In between, the scrolling of the person is left alone.
+
+The event whose panel is open has a ring, and the others step back, like in a search. What it overlaps stays in sight.

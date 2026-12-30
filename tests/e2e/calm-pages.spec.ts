@@ -160,7 +160,7 @@ test('the start times on Home follow the clock and stay on one line', async ({ p
     return Math.round(text.getBoundingClientRect().left)
   }
   const title = await page.getByTestId('home-event').first().getByRole('button').first().evaluate(textLeft)
-  expect(await page.getByTestId('home-free').first().evaluate(textLeft)).toBe(title)
+  expect(await page.getByTestId('home-free').first().locator('span').first().evaluate(textLeft)).toBe(title)
 
   const longest = await starts.first().evaluate((el) => {
     el.textContent = '12:58 AM'
@@ -170,4 +170,26 @@ test('the start times on Home follow the clock and stay on one line', async ({ p
   })
   expect(longest.lines).toBe(1)
   expect(longest.spare).toBeGreaterThanOrEqual(0)
+})
+
+test('accounts keep their own colors, also with the same old color name', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/demo/calendar')
+  const edge = (title: string) => page.locator('.sx__time-grid-event', { hasText: title }).first().evaluate((element) => getComputedStyle(element).borderLeftColor)
+  await expect(page.locator('.sx__time-grid-event', { hasText: 'Client call' }).first()).toBeVisible()
+  expect(await edge('Client call')).toBe('rgb(47, 120, 224)')
+  expect(await edge('Design sync')).toBe('rgb(31, 154, 84)')
+})
+
+test('an opened event stands out in the calendar', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/demo/calendar')
+  const event = (title: string) => page.locator('.sx__time-grid-event', { hasText: title }).first()
+  await event('Client call').click()
+  await expect(event('Client call')).toHaveClass(/is-selected/)
+  await expect(event('Dentist')).toHaveClass(/is-beside/)
+  await expect(event('Design sync')).not.toHaveClass(/is-beside/)
+
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.sx__event:is(.is-selected, .is-beside)')).toHaveCount(0)
 })

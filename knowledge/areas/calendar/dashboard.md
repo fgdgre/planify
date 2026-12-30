@@ -16,7 +16,7 @@ From top to bottom:
 
 - **The date**, how many events are left and from when the rest of the day is free
 - **Next:** the running or following event with a countdown, the first line of its note and a button to join the call. The following event takes over ten minutes before it starts. When today is over, it is the first event of the coming days.
-- **Today:** all events of the day with their account, their notes and a line for the current time. Free time of an hour or more between two events is named.
+- **Today:** all events of the day with their account, their notes and a line for the current time. Free time ahead is named with its length, and one click plans an event in it.
 - **What changed:** the newest notifications, and accounts that must be connected again. Reminders are left out, because the day itself is already on the page.
 - **This week:** one small bar for each event. A click opens that day in the calendar.
 

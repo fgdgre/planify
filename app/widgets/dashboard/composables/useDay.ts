@@ -21,6 +21,7 @@ import {
   useConflicts,
   useEventLinks,
   weekOf,
+  type FreeTime,
   type PlannedEvent,
 } from '@entities/calendar'
 import { useGoogleCalendarStore } from '@entities/google-account'
@@ -29,7 +30,7 @@ import { useGoogleCalendar } from '@features/integrations/google-calendar'
 import { useNotes } from '@features/notes'
 import { useAccountNames, usePriorities, useSettings, useSettingsStore } from '@features/settings'
 import { NEW_NOTE } from '@shared/constants/note-panel'
-import { dayTitle, daySummary, nextLabel } from '../helpers/labels'
+import { dayTitle, daySummary, nextLabel, planIn } from '../helpers/labels'
 
 const REFRESH_MS = 20_000
 const DAYS_AHEAD = 8
@@ -172,6 +173,11 @@ export const useDay = () => {
 
   const openDay = (date: Date) => router.push({ path: resolveAppPath(ROUTES.CALENDAR), query: { date: toLocalDay(date) } })
 
+  const planFreeTime = (free: FreeTime) => {
+    const { start, end } = planIn(free)
+    return router.push({ path: resolveAppPath(ROUTES.CALENDAR), query: { action: 'create', eventStart: start.toISOString(), eventEnd: end.toISOString() } })
+  }
+
   const openCalendar = () => router.push(resolveAppPath(ROUTES.CALENDAR))
 
   const createNote = () => router.push({ path: resolveAppPath(ROUTES.NOTES), query: { noteAction: 'create' } })
@@ -200,6 +206,7 @@ export const useDay = () => {
     addNoteTo,
     openDay,
     openCalendar,
+    planFreeTime,
     createNote,
   }
 }

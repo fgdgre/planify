@@ -3,7 +3,7 @@ import { trackClick } from '@shared/lib/analytics'
 import { useGoogleCalendarStore } from '@entities/google-account'
 import { useSettingsStore } from '@features/settings'
 import { useTourTarget } from '@shared/api/demo'
-import { ACCOUNT_COLORS, INTERNAL_CALENDAR_COLOR, INTERNAL_SOURCE_ID, sourceIdOf, useCalendarFiltersStore } from '@entities/calendar'
+import { ACCOUNT_COLORS, dotColors, INTERNAL_CALENDAR_COLOR, INTERNAL_SOURCE_ID, sourceIdOf, useCalendarFiltersStore } from '@entities/calendar'
 
 defineProps<{ collapsed?: boolean }>()
 
@@ -24,14 +24,6 @@ const counts = computed(() => {
   return result
 })
 
-const onWhite = (color: string) => {
-  const match = color.match(/rgba?\(([^)]+)\)/)
-  if (!match) return color
-  const [r, g, b, a = 1] = match[1]!.split(',').map((part) => Number(part.trim()))
-  const blend = (channel: number) => Math.round(channel * a + 255 * (1 - a))
-  return `rgb(${blend(r!)}, ${blend(g!)}, ${blend(b!)})`
-}
-
 const googleRows = computed(() =>
   accounts.value.map((account, index) => {
     const color = settingsStore.preferences?.eventsColors[account.id] ?? ACCOUNT_COLORS[index % ACCOUNT_COLORS.length]
@@ -39,7 +31,7 @@ const googleRows = computed(() =>
       id: account.id,
       name: account.email,
       tooltip: account.display_name || account.email,
-      color: onWhite(color?.lightColors.container ?? INTERNAL_CALENDAR_COLOR.lightColors.container),
+      color: dotColors((color ?? INTERNAL_CALENDAR_COLOR).lightColors.main),
     }
   })
 )
@@ -49,7 +41,7 @@ const planifyRows = computed(() => [
     id: INTERNAL_SOURCE_ID,
     name: 'Planify',
     tooltip: 'Planify',
-    color: onWhite((settingsStore.preferences?.eventsColors[INTERNAL_SOURCE_ID] ?? INTERNAL_CALENDAR_COLOR).lightColors.container),
+    color: dotColors((settingsStore.preferences?.eventsColors[INTERNAL_SOURCE_ID] ?? INTERNAL_CALENDAR_COLOR).lightColors.main),
   },
 ])
 
@@ -115,7 +107,7 @@ const toggleGroup = (rows: { id: string }[]) => {
         >
           <span
             class="size-3 rounded-full shrink-0 border-2"
-            :style="{ borderColor: row.color, backgroundColor: isHidden(row.id) ? 'transparent' : row.color }"
+            :style="{ borderColor: row.color.edge, backgroundColor: isHidden(row.id) ? 'transparent' : row.color.fill }"
           />
           <template v-if="!collapsed">
             <span class="truncate min-w-0 flex-1 text-left">{{ row.name }}</span>
@@ -141,7 +133,7 @@ const toggleGroup = (rows: { id: string }[]) => {
     >
       <span
         class="size-3 rounded-full shrink-0 border-2"
-        :style="{ borderColor: row.color, backgroundColor: isHidden(row.id) ? 'transparent' : row.color }"
+        :style="{ borderColor: row.color.edge, backgroundColor: isHidden(row.id) ? 'transparent' : row.color.fill }"
       />
       <template v-if="!collapsed">
         <span class="truncate min-w-0 flex-1 text-left">{{ row.name }}</span>

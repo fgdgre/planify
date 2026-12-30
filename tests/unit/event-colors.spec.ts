@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EVENT_PALETTE, eventColor, lookAlike, readableColor } from '@entities/calendar/constants/colors'
+import { calendarColor, dotColors, EVENT_PALETTE, eventColor, lookAlike, readableColor } from '@entities/calendar/constants/colors'
 
 const channels = (color: string) => color.match(/[\d.]+/g)!.map(Number)
 const light = ([r, g, b]: number[]) => [r!, g!, b!].map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
@@ -34,5 +34,26 @@ describe('colors saved before', () => {
     const saved = { colorName: 'Work', lightColors: { main: 'rgb(255, 0, 0)', container: 'rgba(255, 0, 0, 0.2)', onContainer: 'rgb(255, 0, 0)' } }
 
     expect(readableColor(saved)).toEqual({ colorName: 'Work', lightColors: eventColor('#ff0000').lightColors })
+  })
+})
+
+describe('colors on the screen', () => {
+  it('two accounts with the same old name keep their own colors', () => {
+    const saved = (main: string) => ({ ...eventColor('#ffffff'), colorName: 'blue', lightColors: { ...eventColor('#ffffff').lightColors, main } })
+    const [pink, black] = [calendarColor('id-1', saved('rgb(201, 63, 131)')), calendarColor('id-2', saved('rgb(0, 0, 0)'))]
+
+    expect([pink.colorName, black.colorName]).toEqual(['id-1', 'id-2'])
+    expect(black.lightColors).toEqual(eventColor('#000000').lightColors)
+  })
+
+  it('black looks black and not gray, dark colors keep their tint', () => {
+    expect(eventColor('#000000').lightColors).toEqual({ main: 'rgb(0, 0, 0)', container: 'rgba(38, 38, 38, 1)', onContainer: 'rgb(255, 255, 255)' })
+    expect(eventColor('#00006b').lightColors.container).toBe('rgba(0, 0, 107, 0.16)')
+    expect(eventColor('#8b84a0').lightColors.container).toBe('rgba(139, 132, 160, 0.16)')
+  })
+
+  it('a dark dot gets a light edge on the dark menu', () => {
+    expect(dotColors('rgb(201, 63, 131)')).toEqual({ fill: 'rgb(201, 63, 131)', edge: 'rgb(201, 63, 131)' })
+    expect(dotColors('rgb(0, 0, 0)')).toEqual({ fill: 'rgb(0, 0, 0)', edge: 'rgb(212, 212, 216)' })
   })
 })

@@ -65,15 +65,26 @@ describe('planDay', () => {
   })
 
   it('names free time of an hour or more, only ahead', () => {
-    expect(planDay(day, NOW).free).toEqual([{ from: at(12, 30), to: at(16), before: 'dentist' }])
-    expect(planDay(day, at(8)).free.map(({ before }) => before)).toEqual(['call', 'dentist'])
-    expect(planDay(day, at(13)).free).toEqual([])
+    expect(planDay(day, NOW).free).toEqual([{ from: at(12, 30), to: at(16), before: 'dentist', isNow: false }])
+    expect(planDay(day, at(8)).free.map(({ before }) => before)).toEqual(['standup', 'call', 'dentist'])
+  })
+
+  it('counts the time from now until the next event, from half an hour on', () => {
+    expect(planDay(day, at(13)).free).toEqual([{ from: at(13), to: at(16), before: 'dentist', isNow: true }])
+    expect(planDay(day, at(9, 20)).free[0]).toEqual({ from: at(9, 20), to: at(11), before: 'call', isNow: true })
+    expect(planDay(day, at(15, 31)).free).toEqual([])
+    expect(planDay([dentist], at(5)).free).toEqual([])
+    expect(planDay([dentist], at(6)).free).toHaveLength(1)
+  })
+
+  it('is not free now while an event is running', () => {
+    expect(planDay(day, at(11, 15)).free).toEqual([{ from: at(12, 30), to: at(16), before: 'dentist', isNow: false }])
   })
 
   it('does not call the time inside a long event free', () => {
     const workshop = event('workshop', at(11), at(17))
 
-    expect(planDay([workshop, sync, event('evening', at(18), at(19))], NOW).free).toEqual([{ from: at(17), to: at(18), before: 'evening' }])
+    expect(planDay([workshop, sync, event('evening', at(18), at(19))], NOW).free).toEqual([{ from: at(17), to: at(18), before: 'evening', isNow: false }])
   })
 
   it('counts what is left and says when the day ends', () => {
