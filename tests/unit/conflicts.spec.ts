@@ -14,7 +14,7 @@ vi.mock('@shared/api/supabase', () => ({ useDb: () => db }))
 vi.mock('@shared/lib/toast', () => ({ useToast: () => ({ showErrorToast: vi.fn() }) }))
 vi.mock('@entities/google-account', () => ({ useGoogleCalendarStore: () => ({ accounts: [] }) }))
 
-const { conflictingIds, conflictAdvice } = await import('@entities/calendar/helpers/conflicts')
+const { belongsTogether, conflictingIds, conflictAdvice } = await import('@entities/calendar/helpers/conflicts')
 const { useConflicts } = await import('@entities/calendar/composables/conflicts')
 const { mapCalendarEventRowToDisplay } = await import('@entities/calendar/helpers')
 const { default: EventFormOverlap } = await import('../../app/widgets/calendar/components/EventFormOverlap.vue')
@@ -48,6 +48,14 @@ describe('events at the same time', () => {
     expect(ids([call, { ...sync, declined: true }])).toEqual([])
     expect(ids([call, { ...sync, meeting_key: 'call' }])).toEqual([])
     expect(ids([call, sync], [pairKeyOf('sync', 'call')])).toEqual([])
+  })
+
+  it('an opened event keeps its clash and its copy in sight', () => {
+    const conflicts = conflictingIds([call, sync], new Set(), NOW)
+    expect(belongsTogether(call, sync, conflicts)).toBe(true)
+    expect(belongsTogether(call, sync, new Set())).toBe(false)
+    expect(belongsTogether(call, { ...call, id: 'copy' }, new Set())).toBe(true)
+    expect(belongsTogether(call, event('call-next', at(11), at(12), { meeting_key: 'call', start_at: at(15), end_at: at(16) }), new Set())).toBe(false)
   })
 
   it('says which one to keep, or that the person has to choose', () => {
@@ -146,7 +154,7 @@ describe('the warning in the event form', () => {
   })
 
   const show = async (over = {}, event: CalendarEventDisplay | null = null) => {
-    const warning = mount(EventFormOverlap, { props: { form: form(over) as never, event }, global: { stubs: { SupaIcon: true } } })
+    const warning = mount(EventFormOverlap, { props: { form: form(over) as never, event }, global: { stubs: { SupaIcon: true, SupaButton: { props: ['testId'], template: '<button :data-testid="testId"><slot /></button>' } } } })
     const settle = () => vi.waitFor(async () => { await flushPromises(); expect(warning.vm.isReady).toBe(true) })
     await settle()
     return { warning, settle }
@@ -154,14 +162,29 @@ describe('the warning in the event form', () => {
 
   it('names what the chosen time overlaps, and follows the time', async () => {
     const { warning, settle } = await show()
-    expect(warning.text()).toBe('Overlaps Budget call by 30 min')
+    expect(warning.text()).toBe('Overlaps Budget call by 30 minMove to 13:00–14:00, it is free')
 
     await warning.setProps({ form: form({ startTime: '12:15', endTime: '13:15' }) as never })
     await settle()
-    expect(warning.text()).toBe('Overlaps Lunch by 45 min')
+    expect(warning.get('[data-testid="event-form-overlap"]').text()).toBe('Overlaps Lunch by 45 min')
     await warning.setProps({ form: form({ startTime: '10:00', endTime: '13:00', repeat: 'RRULE:FREQ=DAILY' }) as never })
     await settle()
-    expect(warning.text()).toBe('Overlaps Budget call by 60 min and Lunch by 60 min on the first date')
+    expect(warning.get('[data-testid="event-form-overlap"]').text()).toBe('Overlaps Budget call by 60 min and Lunch by 60 min on the first date')
+  })
+
+  it('offers the next free time of that day', async () => {
+    const { warning, settle } = await show({ startTime: '11:00', endTime: '12:00' })
+    const button = warning.get('[data-testid="event-form-free"]')
+    expect(button.text()).toBe('Move to 13:00–14:00, it is free')
+    await button.trigger('click')
+    expect(warning.emitted('move')).toEqual([[{ start: new Date(time(13)), end: new Date(time(14)) }]])
+
+    await warning.setProps({ form: form({ startTime: '11:00', endTime: '11:30' }) as never })
+    await settle()
+    expect(warning.get('[data-testid="event-form-free"]').text()).toBe('Move to 11:30–12:00, it is free')
+    await warning.setProps({ form: form({ startTime: '10:00', endTime: '20:00' }) as never })
+    await settle()
+    expect(warning.find('[data-testid="event-form-free"]').exists()).toBe(false)
   })
 
   it('is quiet for free time, whole days and the event itself', async () => {

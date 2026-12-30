@@ -26,7 +26,7 @@ const props = defineProps<{
   templateId: string
 }>()
 
-const emit = defineEmits<{ submit: []; openNote: [note: Note]; addNote: []; showNote: []; closeNote: []; setRepeat: [rule: string | null]; pickTemplate: [id: string]; newTemplate: []; manageTemplates: [] }>()
+const emit = defineEmits<{ submit: []; openNote: [note: Note]; addNote: []; showNote: []; closeNote: []; setRepeat: [rule: string | null]; pickTemplate: [id: string]; newTemplate: []; manageTemplates: []; move: [period: { start: Date; end: Date }] }>()
 
 const form = defineModel<EventSidebarFormData>({ required: true })
 
@@ -106,7 +106,7 @@ const setEndTime = (time: string) => {
     </template>
 
     <template #after-time>
-      <EventFormOverlap :form="form" :event="event" />
+      <EventFormOverlap :form="form" :event="event" @move="(period) => emit('move', period)" />
       <p v-if="isOneDate" class="pb-2 pl-[30px] text-sm text-black/60" data-testid="event-one-date">You are changing this date only.</p>
     </template>
 

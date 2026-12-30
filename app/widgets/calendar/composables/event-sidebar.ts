@@ -387,7 +387,7 @@ export const useEventSidebar = () => {
   const moveTo = ({ start, end }: { start: Date; end: Date }) => {
     const wasUntouched = eventPart(formData.value) === eventAtStart.value
     formData.value = { ...formData.value, date: { start, end }, startTime: dateToTimeStr(start), endTime: dateToTimeStr(end) }
-    if (wasUntouched) eventAtStart.value = eventPart(formData.value)
+    if (wasUntouched && activeMode.value === 'create') eventAtStart.value = eventPart(formData.value)
   }
 
   const { mayLeave } = useUnsavedGuard({

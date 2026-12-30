@@ -1,4 +1,5 @@
-import { countdown, timeOf, timesOf } from '@shared/lib/clock'
+import { countdown, nextQuarter, timeOf, timesOf } from '@shared/lib/clock'
+import type { FreeTime } from '@entities/calendar'
 import type { Note } from '@shared/types/note'
 
 export { countdown, timeOf, timesOf }
@@ -23,6 +24,16 @@ export const nextLabel = (start: Date, end: Date, now: Date) => {
 
   const day = dayName(start, now)
   return day === 'Today' ? { lead: 'Next, in', value: countdown(start, now), time } : { lead: 'Next', value: day, time }
+}
+
+const HOUR = 3_600_000
+
+export const freeLabel = ({ from, to, isNow }: Pick<FreeTime, 'from' | 'to' | 'isNow'>) =>
+  `Free for ${countdown(to, from)}, ${isNow ? `until ${timeOf(to)}` : timesOf(from, to)}`
+
+export const planIn = ({ from, to }: Pick<FreeTime, 'from' | 'to'>) => {
+  const start = nextQuarter(from.getTime())
+  return { start: new Date(start), end: new Date(Math.min(start + HOUR, to.getTime())) }
 }
 
 export const daySummary = ({ events, wholeDay, left, freeFrom }: { events: unknown[]; wholeDay: unknown[]; left: number; freeFrom: Date | null }) => {

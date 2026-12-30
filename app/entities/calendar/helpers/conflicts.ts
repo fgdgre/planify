@@ -30,3 +30,8 @@ export const conflictAdvice = ({ priority, otherPriority, other }: { priority: E
   if (order > 0) return `${answer}This event has the higher priority.`
   return answer ? `${answer}It has the higher priority.` : `“${other.title}” has the higher priority.`
 }
+
+export const belongsTogether = (one: CalendarEventDisplay, two: CalendarEventDisplay, conflicts: Set<string>) => {
+  if (one.meeting_key === two.meeting_key) return one.start_at === two.start_at
+  return conflicts.has(one.id) && conflicts.has(two.id) && Date.parse(one.start_at) < Date.parse(two.end_at) && Date.parse(two.start_at) < Date.parse(one.end_at)
+}

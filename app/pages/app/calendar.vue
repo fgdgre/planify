@@ -121,6 +121,7 @@ const RESULT_VIEWS = [
 
 :deep(.sx__event.is-declined) {
   opacity: 0.5;
+  color: var(--color-foreground) !important;
   background: transparent !important;
   outline: 1px dashed currentColor;
   outline-offset: -1px;
@@ -134,6 +135,21 @@ const RESULT_VIEWS = [
 :deep(.sx__event.is-search-match) {
   box-shadow: 0 0 0 2px var(--color-primary, #2563eb);
   z-index: 10;
+}
+
+:deep(.sx__event.is-beside) {
+  opacity: 0.45;
+}
+
+:deep(.sx__event) {
+  transition: opacity 0.15s ease;
+}
+
+:deep(.sx__event.is-selected) {
+  z-index: 12;
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--color-primary-deep), 0 6px 18px rgb(9 9 11 / 0.25);
+  animation: focus-pulse 1.4s ease-out 1;
 }
 
 :deep(.sx__event.is-search-focus) {

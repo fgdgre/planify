@@ -231,7 +231,7 @@ export function createSeed(now: Date): DemoSeed {
         eventsColors: {
           internal: color('personal', [120, 120, 120]),
           [ACCOUNT_IDS.acme]: color('blue', [47, 120, 224]),
-          [ACCOUNT_IDS.studio]: color('green', [31, 154, 84]),
+          [ACCOUNT_IDS.studio]: color('blue', [31, 154, 84]),
           [ACCOUNT_IDS.personal]: color('red', [220, 107, 31]),
         },
       },

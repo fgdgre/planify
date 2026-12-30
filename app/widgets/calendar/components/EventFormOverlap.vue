@@ -2,6 +2,7 @@
 import { watchDebounced } from '@vueuse/core'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useConflicts, useOverlaps, type CalendarEventDisplay, type EventOverlap } from '@entities/calendar'
+import { timesOf } from '@shared/lib/clock'
 import type { EventSidebarFormData } from '../composables/event-sidebar'
 import { applyTime } from '../helpers/event-time'
 
@@ -10,10 +11,13 @@ const props = defineProps<{
   event?: CalendarEventDisplay | null
 }>()
 
-const { loadOverlaps } = useOverlaps()
+const emit = defineEmits<{ move: [period: { start: Date; end: Date }] }>()
+
+const { loadFreeTime, loadOverlaps } = useOverlaps()
 const { isKept } = useConflicts()
 
 const overlaps = shallowRef<EventOverlap[]>([])
+const free = shallowRef<{ start: Date; end: Date } | null>(null)
 const isReady = ref(false)
 
 const period = computed(() => {
@@ -30,12 +34,14 @@ const names = computed(() => {
 const check = async () => {
   const wanted = period.value
   const [start, end] = wanted.split(' ')
-  const found = start && end
-    ? await loadOverlaps({ meeting_key: props.event?.meeting_key ?? '', start_at: start, end_at: end, all_day: false })
-    : []
+  const planned = start && end ? { meeting_key: props.event?.meeting_key ?? '', start_at: start, end_at: end, all_day: false } : null
+  const isIgnored = (event: CalendarEventDisplay) => Boolean(props.event && isKept(props.event, event))
+  const found = planned ? (await loadOverlaps(planned)).filter(({ event }) => !isIgnored(event)) : []
+  const suggested = planned && found.length ? await loadFreeTime(planned, isIgnored) : null
   if (wanted !== period.value) return
 
-  overlaps.value = found.filter(({ event }) => !props.event || !isKept(props.event, event))
+  overlaps.value = found
+  free.value = suggested
   isReady.value = true
 }
 
@@ -54,5 +60,13 @@ defineExpose({ isReady })
       <SupaIcon name="lucide:triangle-alert" :ui="{ icon: 'mt-0.5 size-4 shrink-0' }" />
       <span>Overlaps {{ names }}{{ form.repeat ? ' on the first date' : '' }}</span>
     </p>
+    <SupaButton
+      v-if="names && free"
+      variant="transparent"
+      size="sm"
+      test-id="event-form-free"
+      :ui="{ button: '-mt-2 mb-1 ml-[30px] h-auto min-h-8 px-0 text-left text-primary-deep hover:underline pointer-coarse:min-h-11' }"
+      @click="emit('move', free)"
+    >Move to {{ timesOf(free.start, free.end) }}, it is free</SupaButton>
   </div>
 </template>

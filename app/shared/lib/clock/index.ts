@@ -36,3 +36,5 @@ export const countdown = (to: Date, now: Date) => {
 
   return [hours ? `${hours} h` : '', minutes % 60 ? `${minutes % 60} min` : ''].filter(Boolean).join(' ')
 }
+
+export const nextQuarter = (time: number) => Math.ceil(time / (15 * MINUTE)) * 15 * MINUTE
